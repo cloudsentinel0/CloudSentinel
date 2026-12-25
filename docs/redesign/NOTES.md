@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 and 2 are built and all checks pass.
-- **Next step:** step 3, storage (`plan/02`).
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 3 are built and all checks pass.
+- **Next step:** step 4, the call list and sign-in (`plan/03`).
 - **Waiting for the owner:** before step 9, yes or no to the look.
 
 ## The idea in five lines
@@ -105,6 +105,9 @@ The plan is right in all of these.
 - **Step 2:** `NOT` of a blind unknown must not stay blind, or a possible path vanishes when a Deny couldn't be read. The model keeps it blind.
 - **Step 2:** the model calls `10.0.0.0/8` "a large part of the internet". Only public addresses count now.
 - **Step 2:** `match x: case {...}` quietly skips data we don't have. Everything else raises, even `isinstance(x, dict)`.
+- **Step 3:** "keep the last 30 scans" alone would have thrown away the only S3 scan after thirty EC2 scans. What counts right now is always kept,
+  refusals too, or "we couldn't check it again" would turn into "nothing happened since".
+- **Step 3:** SQLite keeps the comments of `schema.sql` in the database file. Harmless, but a search for `111122223333` finds one.
 
 ## Log
 
@@ -121,3 +124,5 @@ The plan is right in all of these.
   import and old prompt were each noticed.
 - **2026-12-25** **Step 2 done:** `answers.py`, `ids.py`, `errors.py`, `network/addresses.py`, `collect/asks.py`. 156 tests in all, 10,000 random
   address sets agree with Python's own library. Of 35 rules broken by hand 32 were noticed, the other three change nothing.
+- **2026-12-25** **Step 3 done:** `settings.py`, `store/` (tables, data folder, saving, joining, clean-up, forget), `tools/break_store.py`. 252 tests in all.
+  A program killed while saving left a good database 20 times out of 20. 41 rules broken on purpose, all noticed. Two of them only after two more tests.

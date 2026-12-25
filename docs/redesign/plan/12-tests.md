@@ -293,7 +293,7 @@ because the attack step doesn't exist yet. They start to mean something in step 
 
 | Tool | Breaks | Who must notice | Step |
 |---|---|---|---|
-| `tools/break_store.py` | 14 rules for joining saved data | The twelve stories | 3 |
+| `tools/break_store.py` | 41 rules for saving and joining data | `tests/store` | 3 |
 | `tools/break_iam.py` | 56 permission rules | The 139 cases | 10, 11, 12 |
 | `tools/break_network.py` | 51 network rules (27, 17 and 7) | The 124 cases | 13, 14, 26 |
 | `tools/break_steps.py` | 109 conditions of attack steps, one at a time | The near misses | 16, 22 to 27 |

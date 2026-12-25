@@ -177,6 +177,7 @@ See `11-screens.md`, section 3.
 |---|---|---|
 | `check.py` | All checks side by side | 1 |
 | `break_store.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 10, 13, 15, 16, 19 |
+| `breaking.py` | What the break tools share: copy, break, run the tests | 3 |
 | `make_policy.py` | Builds `scanner-policy.json` from the catalogue | 4 |
 | `check_catalogue.py` | Does every call, parameter and list exist in boto3? | 4 |
 | `anonymise.py` | Turns the owner's saved scan of the lab into a test account | 7 |

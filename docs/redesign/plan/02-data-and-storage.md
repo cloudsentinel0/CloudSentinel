@@ -106,7 +106,8 @@ Rules for the database:
 
 1. `STRICT` tables, foreign keys on, WAL mode, 5 second busy timeout.
 2. Ordinary tables with a unique index. `WITHOUT ROWID` doubled the size in our test.
-3. Times are UTC text in one format (`2026-12-24T10:15:00Z`), so sorting text sorts time.
+3. Times are UTC text in one format (`2026-12-24T10:15:00.000Z`), so sorting text sorts time. Thousandths, because many replies come within
+   one second.
 4. Version number in `PRAGMA user_version`. A newer app copies the database to `backup/`, then runs `002.sql`, `003.sql` and
    so on, each in one transaction. An older app that meets a newer database stops with a clear message.
 5. Contents first, then the row: write `….part`, flush, rename, then insert. A crash leaves at worst an unused file.
@@ -123,6 +124,7 @@ class Known:
     reply: Reply                         # the newest one with usable contents, else the newest refusal
     reply_id: int
     refused_at: datetime | None          # a later try that failed
+    refusal_id: int | None               # that try, so clean-up keeps it
 ```
 
 The rules, each one tested by a story and by breaking it on purpose:
@@ -136,7 +138,10 @@ The rules, each one tested by a story and by breaking it on purpose:
 | 5 | Accounts never mix. Regions never mix. Replies of global services (IAM, Organizations, the bucket list) have region `global` and are shared | |
 | 6 | `as_of` gives the picture of an earlier moment | Comparing scans, and repeating an old result exactly |
 
-For rule 4 the catalogue gets one more field on lists, `born`, which names the field with the creation time:
+A list that was refused, that has missing pages or that comes without its list field never says that something is gone.
+
+For rule 4 the catalogue gets one more field on lists, `born`, which names the field with the creation time. Until step 4 brings the catalogue,
+`LISTS` in `store/replies.py` holds the one for buckets:
 
 | Thing | Known by | `born` |
 |---|---|---|
@@ -207,7 +212,8 @@ From `store_check.py`. They become `tests/store/test_joining.py`.
 
 ## 8. Keeping and deleting
 
-- Keep the last 30 scans of each account and region, plus every reply that a kept result uses. `clean_up()` runs after a scan.
+- Keep the last 30 scans of each account and region, every reply that a kept result uses, and every reply and refusal that counts right now.
+  Without the last part, thirty EC2 scans would push out the one S3 scan from last month. `clean_up()` runs after a scan.
 - "Forget this account" in Settings deletes its rows and files, all AI texts and the copies in `backup/`, then runs `VACUUM` and empties the
   WAL file. Files shared with another account stay.
 - `account.name` is the name of the sign-in that was used last, so the page can say "lab, 111122223333".
@@ -219,15 +225,15 @@ From `store_check.py`. They become `tests/store/test_joining.py`.
 
 | File | Functions |
 |---|---|
-| `store/db.py` | `data_folder(override) -> Path`, `open_store(folder) -> Store`, `migrate(connection)`, `Store.write()` (transaction), `Store.read()`, `Store.close()` |
-| `store/replies.py` | `start_scan(...)`, `save_reply(scan_id, reply) -> int`, `end_scan(...)`, `mark_interrupted()`, `cut_off(account, region, now) -> datetime | None`, `newest(...)`, `tried(scan_id) -> set[Ask]`, `load(hash) -> dict`, `clean_up(keep=30)`, `forget(account_id)` |
+| `store/db.py` | `data_folder(override) -> Path`, `open_store(folder, now) -> Store` (also marks scans that were cut off), `migrate(db, backup, now)`, `Store.write()` (transaction), `Store.read()`, `Store.alone()` (files and rows together), `Store.close()` |
+| `store/replies.py` | each takes the store first: `start_scan(...)`, `save_reply(scan, reply) -> int`, `end_scan(...)`, `cut_off(account, region, now) -> datetime | None`, `newest(...)`, `tried(scan) -> set[Ask]`, `clean_up(keep=30)`, `forget(account) -> (scans, files)`. And `load(folder, hash) -> dict | None`, None when the file is missing or damaged |
 | `store/results.py` | `save_result(result) -> str`, `result(analysis_id)`, `last_result(account, region, before=None)`, `paths(...)`, `path(key)`, `saved_text(key)`, `save_text(key, body)` |
 | `store/marks.py` | `set_mark(...)`, `remove_mark(...)`, `marks(account_id) -> Marks` |
 | `account/picture.py` | `Picture` as above |
 
 ## 10. Done when
 
-- [ ] All twelve stories pass, and all 14 broken versions in `mutate_store.py` are noticed. In step 3 the stories check which replies count,
+- [ ] All twelve stories pass, and all broken versions in `tools/break_store.py` are noticed. In step 3 the stories check which replies count,
       in step 16 also their paths, because that needs attack steps.
 - [ ] `SIGKILL` in the middle of a scan leaves a database that opens, 20 times out of 20 (a test starts a child process and kills it at random moments).
 - [ ] Refuses a data folder inside a git repo. Files are 0600.
