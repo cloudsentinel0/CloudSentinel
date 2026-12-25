@@ -38,3 +38,16 @@ cloudsentinel.db
 *.scan.json
 scan_output/
 results/
+
+# The scanner's data must never end up in git, wherever someone puts it
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+raw/
+hash.key
+# Built web files
+src/cloudsentinel/web_dist/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

@@ -266,11 +266,11 @@ def _run_scan_and_analyze(
     user_prompt = bundle["llm_request"]["user_prompt"]
 
     # Provider-specific contract selection:
-    # - Claude: CLAUDE.md passed explicitly via --system-prompt flag
+    # - Claude: analyst_prompt.md passed explicitly via --system-prompt flag
     # - Codex: AGENTS.md auto-loaded from cwd (no embedding needed)
     system_prompt: str | None = None
     if resolved_provider == "claude":
-        claude_md = PROJECT_ROOT / "CLAUDE.md"
+        claude_md = Path(__file__).parent / "analyst_prompt.md"
         if claude_md.exists():
             system_prompt = claude_md.read_text(encoding="utf-8")
 
