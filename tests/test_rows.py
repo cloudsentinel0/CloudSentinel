@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 TABLE = ROOT / "docs" / "redesign" / "plan" / "12-tests.md"
 
-STEPS_DONE = {1, 2, 3, 4}
+STEPS_DONE = {1, 2, 3, 4, 5}
 
 
 @dataclass(frozen=True, slots=True)

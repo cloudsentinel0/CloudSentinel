@@ -53,7 +53,9 @@ The number in brackets is the build step.
 
 ```text
 tests/
-  conftest.py             the lock, a clock that stands still, an empty data folder (1), load("lab1") (5)
+  conftest.py             the lock, a clock that stands still, an empty data folder (1)
+  saved.py                load("lab1") (5)
+  fake_aws.py             answers for real boto3 clients, and a clock that makes waiting free (5)
   test_lock.py            a test that calls AWS fails at once (1)
   test_imports.py         arrows between the packages go one way (1)
   test_old_app.py         the old app still loads the same prompt text (1, goes in step 30)

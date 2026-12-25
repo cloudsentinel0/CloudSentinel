@@ -134,8 +134,11 @@ that every permission exists and only reads. `tools/known_fields.json` holds the
 # collect/reader.py
 class AwsReader(Protocol):
     def read(self, ask: Ask, stop: Event) -> Reply: ...
-class LiveReader:   def __init__(self, session: AwsSession, lanes: Lanes, clock: Clock): ...
-class ReplayReader: def __init__(self, folder: Path, unknown: Literal["fail", "denied"] = "fail"): ...
+class LiveReader:   def __init__(self, session, lanes, clock, *, regions: Mapping[str, bool] | None = None, most=200_000): ...
+# collect/replay.py
+class ReplayReader: def __init__(self, replies: Iterable[Reply], unknown: Literal["fail", "denied"] = "fail"): ...
+# collect/together.py: many asks side by side, with the second chance after 30 seconds
+def read_all(reader, asks, *, workers, stop, done) -> None      # `done(reply)` always comes from the calling thread
 ```
 
 `LiveReader.read` does: look up the call → wait for its lane → call AWS page by page → sort the outcome → **take logins out**
@@ -159,7 +162,7 @@ class ReplayReader: def __init__(self, folder: Path, unknown: Literal["fail", "d
 
 ### Errors (`collect/errors.py`)
 
-`classify(error, call) -> tuple[Status, code, text]`, in this order:
+`classify(error, call, *, region_on, in_region, signing_in) -> Outcome(status, code, text)`, in this order:
 
 | Status | Codes |
 |---|---|
@@ -167,14 +170,17 @@ class ReplayReader: def __init__(self, folder: Path, unknown: Literal["fail", "d
 | sign-in ended | See section 2. Stops the scan, never becomes "denied" |
 | throttled | `Throttling`, `ThrottlingException`, `ThrottledException`, `RequestThrottledException`, `RequestThrottled`, `TooManyRequestsException`, `RequestLimitExceeded`, `BandwidthLimitExceeded`, `SlowDown`, `PriorRequestNotComplete`, `EC2ThrottledException`, `ProvisionedThroughputExceededException`, `LimitExceededException` |
 | denied | `AccessDenied`, `AccessDeniedException`, `UnauthorizedOperation`, `AuthorizationError`, `UnauthorizedException`, `Forbidden`, HTTP 403 |
-| region off | `OptInRequired`. Also `AuthFailure`, `InvalidClientTokenId`, `UnrecognizedClientException` in a region that `DescribeRegions` calls "not opted in" |
-| unsupported | `ServiceNotInRegionError`, `EndpointProviderError`, or the service isn't in boto3's list for this region |
+| region off | `OptInRequired`. Also `AuthFailure`, `InvalidClientTokenId`, `UnrecognizedClientException` in a region that `DescribeRegions` calls "not opted in". If we couldn't list the regions, such a code is `failed`: the key or the region, we can't tell |
+| unsupported | `ServiceNotInRegionError`, `EndpointProviderError`, or both together: no such address, and the service isn't in boto3's list for this region. The list alone has gaps |
 | timeout | `ReadTimeoutError`, `ConnectTimeoutError`, `EndpointConnectionError`, `ConnectionClosedError`, HTTP 5xx after all retries |
 | failed | Everything else. Keep code and text |
 
 - From a "denied" text we also keep **who** refused, when AWS says so: "with an explicit deny in a service control policy".
   Then the screen can say "your organization blocks this" and not "add this permission".
 - EC2 adds a long encoded message. It is cut off.
+- boto3 sends a call nine times when the sign-in has expired, which keeps a person waiting for most of a minute. We let it try once
+  more, because it may have got a new sign-in, and then stop.
+- The time of a reply is the moment before its first page was asked for.
 - A bucket in another region: the client for `where: item` uses `BucketRegion` from the bucket list, else
   `GetBucketLocation` (an empty answer means `us-east-1`, `EU` means `eu-west-1`).
 - A service that doesn't exist in a region is not a hole. It is "nothing there", and coverage says so.
@@ -192,7 +198,8 @@ AWS counts calls per account, and the owner's own tools use the same budget. So 
 | CloudTrail events | 0.5 | 1 |
 | S3 settings, KMS and everything else | 5 | 4 |
 
-`Lanes.wait(lane, stop)` blocks until it is our turn. After a "too many calls" the lane halves its speed and grows back after a
+`Lanes.place(lane, region, stop)` is one of the places side by side, `Lanes.wait(lane, region, stop)` blocks until it is our turn for a
+page. boto3 tries again by itself and tells nobody, so we listen to every single answer it gets. After a "too many calls" the lane halves its speed and grows back after a
 quiet minute. When all retries are used up, the ask goes to the end of the queue and gets one more chance after 30 seconds.
 At most 8 worker threads in total.
 

@@ -21,11 +21,11 @@ from botocore.model import OperationNotFoundError
 from botocore.session import get_session
 
 from cloudsentinel.collect.catalogue import Call, load
+from cloudsentinel.collect.pages import CUT, TOKENS, token_parameter
 
 KNOWN = Path(__file__).with_name("known_fields.json")
 # GetX and friends only read. LookupEvents, SearchTransitGatewayRoutes and SimulatePrincipalPolicy too.
 READS = re.compile(r"(Describe|Get|List|Lookup|Search|Simulate)[A-Z]")
-TOKENS = {"NextToken", "nextToken", "Marker", "NextMarker", "ContinuationToken", "position"}
 
 core = get_session()
 
@@ -84,7 +84,7 @@ def _paging(call: Call, reply: Any, takes: Mapping[str, Any]) -> Iterator[str]:
             yield "boto3 can't page this one, name the token instead"
             return
         keys = pages["result_key"] if isinstance(pages["result_key"], list) else [pages["result_key"]]
-        if call.rows and set(call.rows) != set(keys):
+        if set(call.rows) != set(keys):  # a list that isn't named would lose its second page
             yield f"boto3 pages through {keys}, we say {list(call.rows)}"
         if call.size:
             limit = pages.get("limit_key")
@@ -97,10 +97,14 @@ def _paging(call: Call, reply: Any, takes: Mapping[str, Any]) -> Iterator[str]:
     if call.page in {"all", "one"}:
         if pages:
             yield "it comes in pages, use page: auto"
-        elif there := TOKENS & set(reply.members if reply else {}):
+        elif there := {*TOKENS, *CUT} & set(reply.members if reply else {}):
             yield f"the reply has {sorted(there)}, so it comes in pages"
     elif find(reply, call.page) is None:
         yield f"the reply has no token {call.page}"
+    elif token_parameter(call.page) not in takes:
+        yield f"the call takes no {token_parameter(call.page)}"
+    elif not call.rows:
+        yield "only the first page would be kept without 'rows'"
 
 
 def fields(calls: Mapping[str, Call]) -> dict[str, list[str]]:

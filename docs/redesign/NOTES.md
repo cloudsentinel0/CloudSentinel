@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 4 are built and all checks pass.
-- **Next step:** step 5, the reader (`plan/03`, section 5). The owner said yes to steps 4, 5 and 6.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 5 are built and all checks pass.
+- **Next step:** step 6, taking logins out (`plan/03`, section 8). The owner said yes to steps 4, 5 and 6.
 - **Waiting for the owner:** before step 9, yes or no to the look.
 
 ## The idea in five lines
@@ -112,6 +112,10 @@ The plan is right in all of these.
 - **Step 4:** an ended `aws login` already fails while the client is being made, before any call. Every `client()` stands inside the `try`.
 - **Step 4:** boto3 asks for a second-factor code in the terminal and waits. In an app with a browser that looks like a freeze.
 - **Step 4:** users and roles can be made again under the same name too, not only buckets.
+- **Step 5:** boto3 repeats a call nine times when the sign-in has expired. That looks like a freeze, so we stop it after one repeat.
+- **Step 5:** boto3's list of services per region has gaps. "Not in the list" alone never means "doesn't exist here".
+- **Step 5:** answering boto3 at the last moment before sending tests more than botocore's `Stubber`: reading the reply, and its own
+  repeats, stay real. The `Stubber`'s check of shapes is used for the saved accounts.
 
 ## Log
 
@@ -133,3 +137,6 @@ The plan is right in all of these.
 - **2026-12-25** **Step 4 done:** the list of 128 calls, a guard that refuses every other call before it is sent, the read-only policy (115
   permissions, checked again against AWS's own list), sign-in with the profiles of the AWS CLI, and a text for each sign-in problem. 354 tests.
   27 rules broken on purpose, all noticed.
+- **2026-12-25** **Step 5 done:** the reader. Every page until the end, every AWS error sorted into one of nine outcomes, speed limits per
+  service, a second chance after 30 seconds, and the first saved account (`tests/accounts/lab1`, made up). 545 tests. 70 rules for
+  signing in and reading broken on purpose, all noticed.

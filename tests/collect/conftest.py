@@ -1,13 +1,17 @@
 """A made-up home folder with AWS files."""
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 import pytest
+from fake_aws import FakeAws, FakeTime
 from play_aws import KEY
 
 from cloudsentinel.aws.session import AwsSession
 from cloudsentinel.collect.catalogue import load
+from cloudsentinel.collect.lanes import Lanes
+from cloudsentinel.collect.reader import LiveReader
 
 AwsFiles = Callable[..., None]
 
@@ -33,3 +37,29 @@ def aws_files(home: Path) -> AwsFiles:
 def session(aws_files: AwsFiles) -> AwsSession:
     aws_files("[profile lab]\nregion = us-east-1\n", f"[lab]\n{KEY}")
     return AwsSession.open("lab", load())
+
+
+@pytest.fixture
+def aws(session: AwsSession) -> FakeAws:
+    fake = FakeAws()
+    fake.listen(session, ("ec2", "us-east-1"), ("s3", "us-east-1"), ("iam", "us-east-1"))
+    return fake
+
+
+@pytest.fixture
+def time(now: datetime, monkeypatch: pytest.MonkeyPatch) -> FakeTime:
+    fake = FakeTime(now)
+    monkeypatch.setattr(
+        "botocore.endpoint.time.sleep", fake.stop.wait
+    )  # boto3 waits between its own attempts
+    return fake
+
+
+@pytest.fixture
+def lanes(time: FakeTime) -> Lanes:
+    return Lanes(time.monotonic)
+
+
+@pytest.fixture
+def reader(session: AwsSession, lanes: Lanes, time: FakeTime) -> LiveReader:
+    return LiveReader(session, lanes, time.now, regions={"us-east-1": True, "me-south-1": False}, most=5)

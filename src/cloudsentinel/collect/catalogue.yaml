@@ -53,7 +53,7 @@ Servers and network:
   network-firewall:DescribeFirewall: {batch: 5, about: "firewall {FirewallArn}", page: one, takes: [FirewallArn]}
   network-firewall:DescribeFirewallPolicy: {batch: later, about: "firewall policy {FirewallPolicyArn}", page: one, takes: [FirewallPolicyArn]}
   network-firewall:DescribeRuleGroup: {batch: later, about: "firewall rules {RuleGroupArn}", page: one, takes: [RuleGroupArn]}
-  network-security-manager:ListPolicies: {batch: later, about: internet gateway firewall policies (preview), page: auto}
+  network-security-manager:ListPolicies: {batch: later, about: internet gateway firewall policies (preview), page: auto, rows: policies}
   network-security-manager:GetPolicy: {batch: later, about: "internet gateway firewall policy {policyIdentifier} (preview)", page: one, takes: [policyIdentifier]}
 
 Front doors:

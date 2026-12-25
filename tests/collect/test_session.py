@@ -375,5 +375,8 @@ def test_regions_that_may_not_be_listed(session: AwsSession, now: datetime) -> N
 
 
 def test_which_services_exist_in_a_region(session: AwsSession) -> None:
-    assert {"ec2", "s3", "kms"} <= session.services("us-east-1")
-    assert "network-security-manager" not in session.services("mx-central-1")
+    assert session.offers("ec2", "us-east-1")
+    assert not session.offers("ec2", "mars")
+    assert not session.offers(
+        "network-security-manager", "us-east-1"
+    )  # it exists. Such gaps are why we ask twice

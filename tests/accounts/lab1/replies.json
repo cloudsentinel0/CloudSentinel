@@ -1,0 +1,1189 @@
+[
+ {
+  "service": "sts",
+  "operation": "GetCallerIdentity",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "UserId": "AIDAEXAMPLEAUDITOR001",
+   "Account": "111122223333",
+   "Arn": "arn:aws:iam::111122223333:user/auditor"
+  }
+ },
+ {
+  "service": "organizations",
+  "operation": "DescribeOrganization",
+  "region": "global",
+  "params": {},
+  "status": "none",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "error_code": "AWSOrganizationsNotInUseException",
+  "pages": 1,
+  "content": null
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeVpcBlockPublicAccessOptions",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "VpcBlockPublicAccessOptions": {
+    "AwsAccountId": "111122223333",
+    "AwsRegion": "us-east-1",
+    "State": "default-state",
+    "InternetGatewayBlockMode": "off"
+   }
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeVpcBlockPublicAccessExclusions",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "VpcBlockPublicAccessExclusions": []
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeInstances",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "Reservations": [
+    {
+     "ReservationId": "r-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "Groups": [],
+     "Instances": [
+      {
+       "InstanceId": "i-0a1b2c3d4e5f60001",
+       "ImageId": "ami-0c02fb55956c7d316",
+       "InstanceType": "t2.micro",
+       "State": {
+        "Code": 16,
+        "Name": "running"
+       },
+       "LaunchTime": "2026-12-24T12:00:00+00:00",
+       "VpcId": "vpc-0a1b2c3d4e5f60001",
+       "SubnetId": "subnet-0a1b2c3d4e5f60001",
+       "PublicIpAddress": "203.0.113.10",
+       "PrivateIpAddress": "10.0.1.10",
+       "IamInstanceProfile": {
+        "Arn": "arn:aws:iam::111122223333:instance-profile/acme-payments-api-prod-profile",
+        "Id": "AIPAEXAMPLEPROFILE001"
+       },
+       "MetadataOptions": {
+        "State": "applied",
+        "HttpTokens": "optional",
+        "HttpPutResponseHopLimit": 1,
+        "HttpEndpoint": "enabled"
+       },
+       "SecurityGroups": [
+        {
+         "GroupId": "sg-0a1b2c3d4e5f60001",
+         "GroupName": "acme-payments-api-sg"
+        }
+       ],
+       "NetworkInterfaces": [],
+       "BlockDeviceMappings": [
+        {
+         "DeviceName": "/dev/xvda",
+         "Ebs": {
+          "VolumeId": "vol-0a1b2c3d4e5f60001",
+          "Status": "attached"
+         }
+        }
+       ],
+       "Tags": [
+        {
+         "Key": "Name",
+         "Value": "acme-payments-api-prod-01"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeNetworkInterfaces",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "NetworkInterfaces": [
+    {
+     "NetworkInterfaceId": "eni-0a1b2c3d4e5f60001",
+     "SubnetId": "subnet-0a1b2c3d4e5f60001",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "Status": "in-use",
+     "InterfaceType": "interface",
+     "SourceDestCheck": true,
+     "RequesterManaged": false,
+     "Description": "",
+     "Groups": [
+      {
+       "GroupId": "sg-0a1b2c3d4e5f60001",
+       "GroupName": "acme-payments-api-sg"
+      }
+     ],
+     "Attachment": {
+      "InstanceId": "i-0a1b2c3d4e5f60001",
+      "InstanceOwnerId": "111122223333",
+      "Status": "attached",
+      "DeviceIndex": 0
+     },
+     "PrivateIpAddress": "10.0.1.10",
+     "Ipv6Addresses": [],
+     "PrivateIpAddresses": [
+      {
+       "Primary": true,
+       "PrivateIpAddress": "10.0.1.10",
+       "Association": {
+        "PublicIp": "203.0.113.10",
+        "IpOwnerId": "amazon"
+       }
+      }
+     ]
+    },
+    {
+     "NetworkInterfaceId": "eni-0a1b2c3d4e5f60002",
+     "SubnetId": "subnet-0a1b2c3d4e5f60003",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "Status": "in-use",
+     "InterfaceType": "interface",
+     "SourceDestCheck": true,
+     "RequesterManaged": true,
+     "RequesterId": "amazon-rds",
+     "Description": "RDSNetworkInterface",
+     "Groups": [
+      {
+       "GroupId": "sg-0a1b2c3d4e5f60001",
+       "GroupName": "acme-payments-api-sg"
+      }
+     ],
+     "PrivateIpAddress": "10.0.3.20",
+     "Ipv6Addresses": [],
+     "PrivateIpAddresses": [
+      {
+       "Primary": true,
+       "PrivateIpAddress": "10.0.3.20",
+       "Association": {
+        "PublicIp": "203.0.113.20",
+        "IpOwnerId": "amazon-rds"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeSecurityGroups",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "SecurityGroups": [
+    {
+     "GroupId": "sg-0a1b2c3d4e5f60001",
+     "GroupName": "acme-payments-api-sg",
+     "Description": "Managed by Terraform",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "IpPermissions": [
+      {
+       "IpProtocol": "tcp",
+       "FromPort": 22,
+       "ToPort": 22,
+       "IpRanges": [
+        {
+         "CidrIp": "0.0.0.0/0"
+        }
+       ],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": []
+      },
+      {
+       "IpProtocol": "tcp",
+       "FromPort": 8080,
+       "ToPort": 8080,
+       "IpRanges": [
+        {
+         "CidrIp": "0.0.0.0/0"
+        }
+       ],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": []
+      },
+      {
+       "IpProtocol": "tcp",
+       "FromPort": 3306,
+       "ToPort": 3306,
+       "IpRanges": [
+        {
+         "CidrIp": "0.0.0.0/0"
+        }
+       ],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": []
+      }
+     ],
+     "IpPermissionsEgress": [
+      {
+       "IpProtocol": "-1",
+       "IpRanges": [
+        {
+         "CidrIp": "0.0.0.0/0"
+        }
+       ],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": []
+      }
+     ],
+     "Tags": []
+    },
+    {
+     "GroupId": "sg-0a1b2c3d4e5f60009",
+     "GroupName": "default",
+     "Description": "default VPC security group",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "IpPermissions": [],
+     "IpPermissionsEgress": [
+      {
+       "IpProtocol": "-1",
+       "IpRanges": [
+        {
+         "CidrIp": "0.0.0.0/0"
+        }
+       ],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": []
+      }
+     ],
+     "Tags": []
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeVpcs",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "Vpcs": [
+    {
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "CidrBlock": "10.0.0.0/16",
+     "State": "available",
+     "IsDefault": false,
+     "OwnerId": "111122223333",
+     "CidrBlockAssociationSet": [],
+     "Ipv6CidrBlockAssociationSet": [],
+     "Tags": [
+      {
+       "Key": "Name",
+       "Value": "acme-payments-prod-vpc"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeSubnets",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 4,
+  "content": {
+   "Subnets": [
+    {
+     "SubnetId": "subnet-0a1b2c3d4e5f60001",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "CidrBlock": "10.0.1.0/24",
+     "AvailabilityZone": "us-east-1a",
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "Tags": [
+      {
+       "Key": "Name",
+       "Value": "acme-payments-edge-public-a"
+      }
+     ],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0a1b2c3d4e5f60001"
+    },
+    {
+     "SubnetId": "subnet-0a1b2c3d4e5f60004",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "CidrBlock": "10.0.4.0/24",
+     "AvailabilityZone": "us-east-1b",
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "Tags": [
+      {
+       "Key": "Name",
+       "Value": "acme-payments-edge-public-b"
+      }
+     ],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0a1b2c3d4e5f60004"
+    },
+    {
+     "SubnetId": "subnet-0a1b2c3d4e5f60002",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "CidrBlock": "10.0.2.0/24",
+     "AvailabilityZone": "us-east-1a",
+     "MapPublicIpOnLaunch": false,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "Tags": [
+      {
+       "Key": "Name",
+       "Value": "acme-payments-app-private-a"
+      }
+     ],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0a1b2c3d4e5f60002"
+    },
+    {
+     "SubnetId": "subnet-0a1b2c3d4e5f60003",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "CidrBlock": "10.0.3.0/24",
+     "AvailabilityZone": "us-east-1b",
+     "MapPublicIpOnLaunch": false,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "Tags": [
+      {
+       "Key": "Name",
+       "Value": "acme-payments-data-private-b"
+      }
+     ],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0a1b2c3d4e5f60003"
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeRouteTables",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "RouteTables": [
+    {
+     "RouteTableId": "rtb-0a1b2c3d4e5f60000",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "Routes": [
+      {
+       "DestinationCidrBlock": "10.0.0.0/16",
+       "GatewayId": "local",
+       "Origin": "CreateRouteTable",
+       "State": "active"
+      }
+     ],
+     "Tags": [],
+     "PropagatingVgws": [],
+     "Associations": [
+      {
+       "Main": true,
+       "RouteTableAssociationId": "rtbassoc-00",
+       "RouteTableId": "rtb-0a1b2c3d4e5f60000",
+       "AssociationState": {
+        "State": "associated"
+       }
+      }
+     ]
+    },
+    {
+     "RouteTableId": "rtb-0a1b2c3d4e5f60001",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "Tags": [],
+     "PropagatingVgws": [],
+     "Routes": [
+      {
+       "DestinationCidrBlock": "10.0.0.0/16",
+       "GatewayId": "local",
+       "Origin": "CreateRouteTable",
+       "State": "active"
+      },
+      {
+       "DestinationCidrBlock": "0.0.0.0/0",
+       "GatewayId": "igw-0a1b2c3d4e5f60001",
+       "Origin": "CreateRoute",
+       "State": "active"
+      }
+     ],
+     "Associations": [
+      {
+       "Main": false,
+       "RouteTableAssociationId": "rtbassoc-01",
+       "RouteTableId": "rtb-0a1b2c3d4e5f60001",
+       "SubnetId": "subnet-0a1b2c3d4e5f60001",
+       "AssociationState": {
+        "State": "associated"
+       }
+      },
+      {
+       "Main": false,
+       "RouteTableAssociationId": "rtbassoc-02",
+       "RouteTableId": "rtb-0a1b2c3d4e5f60001",
+       "SubnetId": "subnet-0a1b2c3d4e5f60003",
+       "AssociationState": {
+        "State": "associated"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeNetworkAcls",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "NetworkAcls": [
+    {
+     "NetworkAclId": "acl-0a1b2c3d4e5f60000",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "IsDefault": true,
+     "OwnerId": "111122223333",
+     "Entries": [
+      {
+       "RuleNumber": 100,
+       "Egress": false,
+       "Protocol": "-1",
+       "RuleAction": "allow",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 32767,
+       "Egress": false,
+       "Protocol": "-1",
+       "RuleAction": "deny",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 100,
+       "Egress": true,
+       "Protocol": "-1",
+       "RuleAction": "allow",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 32767,
+       "Egress": true,
+       "Protocol": "-1",
+       "RuleAction": "deny",
+       "CidrBlock": "0.0.0.0/0"
+      }
+     ],
+     "Tags": [],
+     "Associations": [
+      {
+       "NetworkAclAssociationId": "aclassoc-00",
+       "NetworkAclId": "acl-0a1b2c3d4e5f60000",
+       "SubnetId": "subnet-0a1b2c3d4e5f60001"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-01",
+       "NetworkAclId": "acl-0a1b2c3d4e5f60000",
+       "SubnetId": "subnet-0a1b2c3d4e5f60004"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-02",
+       "NetworkAclId": "acl-0a1b2c3d4e5f60000",
+       "SubnetId": "subnet-0a1b2c3d4e5f60002"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-03",
+       "NetworkAclId": "acl-0a1b2c3d4e5f60000",
+       "SubnetId": "subnet-0a1b2c3d4e5f60003"
+      }
+     ]
+    },
+    {
+     "NetworkAclId": "acl-0a1b2c3d4e5f60001",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "IsDefault": false,
+     "OwnerId": "111122223333",
+     "Entries": [
+      {
+       "RuleNumber": 100,
+       "Egress": false,
+       "Protocol": "-1",
+       "RuleAction": "allow",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 32767,
+       "Egress": false,
+       "Protocol": "-1",
+       "RuleAction": "deny",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 100,
+       "Egress": true,
+       "Protocol": "-1",
+       "RuleAction": "allow",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 32767,
+       "Egress": true,
+       "Protocol": "-1",
+       "RuleAction": "deny",
+       "CidrBlock": "0.0.0.0/0"
+      }
+     ],
+     "Tags": [],
+     "Associations": []
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeInternetGateways",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "InternetGateways": [
+    {
+     "InternetGatewayId": "igw-0a1b2c3d4e5f60001",
+     "OwnerId": "111122223333",
+     "Tags": [],
+     "Attachments": [
+      {
+       "State": "available",
+       "VpcId": "vpc-0a1b2c3d4e5f60001"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeLoadBalancers",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "LoadBalancers": [
+    {
+     "LoadBalancerArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:loadbalancer/app/acme-payments-edge-prod-alb/50dc6c495c0c9188",
+     "LoadBalancerName": "acme-payments-edge-prod-alb",
+     "DNSName": "acme-payments-edge-prod-alb-1.us-east-1.elb.amazonaws.com",
+     "Scheme": "internet-facing",
+     "Type": "application",
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "State": {
+      "Code": "active"
+     },
+     "IpAddressType": "ipv4",
+     "SecurityGroups": [
+      "sg-0a1b2c3d4e5f60001"
+     ],
+     "AvailabilityZones": [
+      {
+       "ZoneName": "us-east-1a",
+       "SubnetId": "subnet-0a1b2c3d4e5f60001"
+      },
+      {
+       "ZoneName": "us-east-1b",
+       "SubnetId": "subnet-0a1b2c3d4e5f60004"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeListeners",
+  "region": "us-east-1",
+  "params": {
+   "LoadBalancerArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:loadbalancer/app/acme-payments-edge-prod-alb/50dc6c495c0c9188"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "Listeners": [
+    {
+     "ListenerArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:listener/app/acme-payments-edge-prod-alb/50dc6c495c0c9188/f2f7dc8efc522ab2",
+     "LoadBalancerArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:loadbalancer/app/acme-payments-edge-prod-alb/50dc6c495c0c9188",
+     "Port": 80,
+     "Protocol": "HTTP",
+     "DefaultActions": [
+      {
+       "Type": "forward",
+       "TargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:targetgroup/acme-payments-api-prod-tg/73e2d6bc24d8a067"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeRules",
+  "region": "us-east-1",
+  "params": {
+   "ListenerArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:listener/app/acme-payments-edge-prod-alb/50dc6c495c0c9188/f2f7dc8efc522ab2"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "Rules": []
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeTargetGroups",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "TargetGroups": [
+    {
+     "TargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:targetgroup/acme-payments-api-prod-tg/73e2d6bc24d8a067",
+     "TargetGroupName": "acme-payments-api-prod-tg",
+     "Protocol": "HTTP",
+     "Port": 8080,
+     "VpcId": "vpc-0a1b2c3d4e5f60001",
+     "TargetType": "instance",
+     "LoadBalancerArns": [
+      "arn:aws:elasticloadbalancing:us-east-1:111122223333:loadbalancer/app/acme-payments-edge-prod-alb/50dc6c495c0c9188"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeTargetHealth",
+  "region": "us-east-1",
+  "params": {
+   "TargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:111122223333:targetgroup/acme-payments-api-prod-tg/73e2d6bc24d8a067"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "TargetHealthDescriptions": [
+    {
+     "Target": {
+      "Id": "i-0a1b2c3d4e5f60001",
+      "Port": 8080
+     },
+     "HealthCheckPort": "8080",
+     "TargetHealth": {
+      "State": "healthy"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "service": "ssm",
+  "operation": "DescribeInstanceInformation",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "InstanceInformationList": []
+  }
+ },
+ {
+  "service": "rds",
+  "operation": "DescribeDBInstances",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "DBInstances": [
+    {
+     "DBInstanceIdentifier": "acme-orders-db-prod-01",
+     "Engine": "mysql",
+     "DBInstanceStatus": "available",
+     "PubliclyAccessible": true,
+     "StorageEncrypted": false,
+     "AvailabilityZone": "us-east-1b",
+     "Endpoint": {
+      "Address": "acme-orders-db-prod-01.example.us-east-1.rds.amazonaws.com",
+      "Port": 3306
+     },
+     "VpcSecurityGroups": [
+      {
+       "VpcSecurityGroupId": "sg-0a1b2c3d4e5f60001",
+       "Status": "active"
+      }
+     ],
+     "IAMDatabaseAuthenticationEnabled": false,
+     "DBInstanceArn": "arn:aws:rds:us-east-1:111122223333:db:acme-orders-db-prod-01",
+     "DBSubnetGroup": {
+      "DBSubnetGroupName": "acme-db-subnet-group",
+      "VpcId": "vpc-0a1b2c3d4e5f60001",
+      "Subnets": [
+       {
+        "SubnetIdentifier": "subnet-0a1b2c3d4e5f60003",
+        "SubnetStatus": "Active"
+       },
+       {
+        "SubnetIdentifier": "subnet-0a1b2c3d4e5f60002",
+        "SubnetStatus": "Active"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "service": "iam",
+  "operation": "GetAccountAuthorizationDetails",
+  "region": "global",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "UserDetailList": [
+    {
+     "Path": "/",
+     "UserName": "auditor",
+     "UserId": "AIDAEXAMPLEAUDITOR001",
+     "Arn": "arn:aws:iam::111122223333:user/auditor",
+     "CreateDate": "2026-12-24T12:00:00+00:00",
+     "GroupList": [],
+     "AttachedManagedPolicies": []
+    }
+   ],
+   "GroupDetailList": [],
+   "RoleDetailList": [
+    {
+     "Path": "/",
+     "RoleName": "acme-payments-api-prod-role",
+     "RoleId": "AROAEXAMPLEROLE000001",
+     "Arn": "arn:aws:iam::111122223333:role/acme-payments-api-prod-role",
+     "CreateDate": "2026-12-24T12:00:00+00:00",
+     "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+         "Service": "ec2.amazonaws.com"
+        }
+       }
+      ]
+     },
+     "AttachedManagedPolicies": [],
+     "Tags": [],
+     "RolePolicyList": [
+      {
+       "PolicyName": "terraform-20261224120000000000000001",
+       "PolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+         {
+          "Action": [
+           "s3:ListBucket"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::acme-customer-records-prod-111122223333-us-east-1"
+         },
+         {
+          "Action": [
+           "s3:GetObject",
+           "s3:PutObject"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::acme-customer-records-prod-111122223333-us-east-1/*"
+         },
+         {
+          "Action": [
+           "s3:GetObject"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::acme-payments-backups-prod-111122223333-us-east-1/*"
+         }
+        ]
+       }
+      }
+     ],
+     "InstanceProfileList": [
+      {
+       "Path": "/",
+       "InstanceProfileName": "acme-payments-api-prod-profile",
+       "InstanceProfileId": "AIPAEXAMPLEPROFILE001",
+       "Arn": "arn:aws:iam::111122223333:instance-profile/acme-payments-api-prod-profile",
+       "CreateDate": "2026-12-24T12:00:00+00:00",
+       "Roles": [
+        {
+         "Path": "/",
+         "RoleName": "acme-payments-api-prod-role",
+         "RoleId": "AROAEXAMPLEROLE000001",
+         "Arn": "arn:aws:iam::111122223333:role/acme-payments-api-prod-role",
+         "CreateDate": "2026-12-24T12:00:00+00:00"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "Policies": [],
+   "IsTruncated": false
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "ListBuckets",
+  "region": "global",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 3,
+  "content": {
+   "Buckets": [
+    {
+     "Name": "acme-customer-records-prod-111122223333-us-east-1",
+     "CreationDate": "2026-12-24T12:00:00+00:00",
+     "BucketRegion": "us-east-1"
+    },
+    {
+     "Name": "acme-payments-backups-prod-111122223333-us-east-1",
+     "CreationDate": "2026-12-24T12:00:00+00:00",
+     "BucketRegion": "us-east-1"
+    },
+    {
+     "Name": "acme-edge-logs-prod-111122223333-us-east-1",
+     "CreationDate": "2026-12-24T12:00:00+00:00",
+     "BucketRegion": "us-east-1"
+    }
+   ],
+   "Owner": {
+    "ID": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  }
+ },
+ {
+  "service": "s3control",
+  "operation": "GetPublicAccessBlock",
+  "region": "us-east-1",
+  "params": {
+   "AccountId": "111122223333"
+  },
+  "status": "none",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "error_code": "NoSuchPublicAccessBlockConfiguration",
+  "pages": 1,
+  "content": null
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketPolicy",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-customer-records-prod-111122223333-us-east-1"
+  },
+  "status": "none",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "error_code": "NoSuchBucketPolicy",
+  "pages": 1,
+  "content": null
+ },
+ {
+  "service": "s3",
+  "operation": "GetPublicAccessBlock",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-customer-records-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "PublicAccessBlockConfiguration": {
+    "BlockPublicAcls": true,
+    "IgnorePublicAcls": true,
+    "BlockPublicPolicy": true,
+    "RestrictPublicBuckets": true
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketOwnershipControls",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-customer-records-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "OwnershipControls": {
+    "Rules": [
+     {
+      "ObjectOwnership": "BucketOwnerEnforced"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketEncryption",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-customer-records-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "ServerSideEncryptionConfiguration": {
+    "Rules": [
+     {
+      "ApplyServerSideEncryptionByDefault": {
+       "SSEAlgorithm": "AES256"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketPolicy",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-payments-backups-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "Policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": [\"s3:GetObject\"], \"Resource\": \"arn:aws:s3:::acme-payments-backups-prod-111122223333-us-east-1/*\"}]}"
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetPublicAccessBlock",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-payments-backups-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "PublicAccessBlockConfiguration": {
+    "BlockPublicAcls": false,
+    "IgnorePublicAcls": false,
+    "BlockPublicPolicy": false,
+    "RestrictPublicBuckets": false
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketOwnershipControls",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-payments-backups-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "OwnershipControls": {
+    "Rules": [
+     {
+      "ObjectOwnership": "BucketOwnerEnforced"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketEncryption",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-payments-backups-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "ServerSideEncryptionConfiguration": {
+    "Rules": [
+     {
+      "ApplyServerSideEncryptionByDefault": {
+       "SSEAlgorithm": "AES256"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketPolicy",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-edge-logs-prod-111122223333-us-east-1"
+  },
+  "status": "none",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "error_code": "NoSuchBucketPolicy",
+  "pages": 1,
+  "content": null
+ },
+ {
+  "service": "s3",
+  "operation": "GetPublicAccessBlock",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-edge-logs-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "PublicAccessBlockConfiguration": {
+    "BlockPublicAcls": true,
+    "IgnorePublicAcls": true,
+    "BlockPublicPolicy": true,
+    "RestrictPublicBuckets": true
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketOwnershipControls",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-edge-logs-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "OwnershipControls": {
+    "Rules": [
+     {
+      "ObjectOwnership": "BucketOwnerEnforced"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "GetBucketEncryption",
+  "region": "global",
+  "params": {
+   "Bucket": "acme-edge-logs-prod-111122223333-us-east-1"
+  },
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "ServerSideEncryptionConfiguration": {
+    "Rules": [
+     {
+      "ApplyServerSideEncryptionByDefault": {
+       "SSEAlgorithm": "AES256"
+      }
+     }
+    ]
+   }
+  }
+ }
+]

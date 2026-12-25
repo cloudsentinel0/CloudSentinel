@@ -1,0 +1,9 @@
+# Every start and every target is listed. A missing pair fails the test (step 17).
+starts: [internet, anyone]
+pairs:
+  - {from: internet, gets: reads, to: acme-customer-records-prod-111122223333-us-east-1, answer: path}
+  - {from: internet, gets: reads, to: acme-payments-backups-prod-111122223333-us-east-1, answer: path}
+  - {from: anyone, gets: reads, to: acme-payments-backups-prod-111122223333-us-east-1, answer: path}
+  - {from: internet, gets: reads, to: acme-edge-logs-prod-111122223333-us-east-1, answer: no path, why: "the role's policy doesn't name it"}
+  - {from: anyone, gets: reads, to: acme-customer-records-prod-111122223333-us-east-1, answer: no path, why: "no public statement"}
+  - {from: anyone, gets: reads, to: acme-edge-logs-prod-111122223333-us-east-1, answer: no path, why: "no public statement"}

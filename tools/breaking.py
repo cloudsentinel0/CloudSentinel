@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,8 +25,8 @@ class Break:
     new: str
 
 
-def _noticed(b: Break, tests: str) -> str | None:
-    """None if a test failed, else what is wrong."""
+def _noticed(b: Break, tests: str, near: str | None) -> str | None:
+    """None if a test failed, else what is wrong. `near` is where the rule is most likely tested, so it goes first."""
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder)
         for part in ("src", "tests", "tools"):
@@ -36,24 +37,41 @@ def _noticed(b: Break, tests: str) -> str | None:
         if text.count(b.old) != 1:
             return f"the text to break stands there {text.count(b.old)} times"
         file.write_text(text.replace(b.old, b.new))
-        done = subprocess.run(
-            [sys.executable, "-B", "-m", "pytest", "-x", "-m", "not slow", "-p", "no:cacheprovider", tests],
-            cwd=copy,
-            env={**os.environ, "PYTHONPATH": str(copy / "src")},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    if done.returncode == TESTS_FAILED:
-        return None
-    return "NOT NOTICED" if done.returncode == 0 else f"the tests didn't run (exit code {done.returncode})"
+        code = 0
+        for place in (near, tests) if near else (tests,):
+            code = _pytest(copy, place)
+            if code == TESTS_FAILED:
+                return None
+    return "NOT NOTICED" if code == 0 else f"the tests didn't run (exit code {code})"
 
 
-def run(breaks: list[Break], tests: str) -> int:
-    with ThreadPoolExecutor(
-        max(2, (os.cpu_count() or 4) // 3)
-    ) as pool:  # leaves room for a second tool beside it
-        results = list(pool.map(lambda b: _noticed(b, tests), breaks))
+def _pytest(copy: Path, tests: str) -> int:
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-x",
+            "-m",
+            "not slow",
+            "-p",
+            "no:cacheprovider",
+            "-p",
+            "no:xdist",
+            tests,
+        ],
+        cwd=copy,
+        env={**os.environ, "PYTHONPATH": str(copy / "src"), "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True,
+        check=False,
+    ).returncode
+
+
+def run(breaks: list[Break], tests: str, near: Mapping[str, str] | None = None) -> int:
+    """`near`: for a source file, the test file to run before all others."""
+    side_by_side = max(2, (os.cpu_count() or 4) // 2)
+    with ThreadPoolExecutor(side_by_side) as pool:
+        results = list(pool.map(lambda b: _noticed(b, tests, (near or {}).get(b.file)), breaks))
     for b, problem in zip(breaks, results, strict=True):
         if problem:
             print(f"{problem}: {b.what} ({b.file})")

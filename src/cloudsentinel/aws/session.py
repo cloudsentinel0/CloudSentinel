@@ -204,14 +204,13 @@ class AwsSession:
             return "us-west-2"  # it only answers there
         return HOME.get(partition, self.region or HOME["aws"])
 
-    def services(self, region: str) -> set[str]:
-        """What boto3 knows to exist in a region."""
-        partition = self._core.get_partition_for_region(region)
-        return {
-            s
-            for s in self._core.get_available_services()
-            if region in self._core.get_available_regions(s, partition)
-        }
+    def offers(self, service: str, region: str) -> bool:
+        """Does boto3 know this service there? Its list has gaps, so a "no" proves nothing by itself."""
+        try:
+            partition = self._core.get_partition_for_region(region)
+        except boto.UnknownRegionError:
+            return False
+        return region in self._core.get_available_regions(service, partition)
 
     def regions(self, now: datetime) -> list[Region] | None:
         """Every region of this account, on or off. None if this sign-in may not list them."""
