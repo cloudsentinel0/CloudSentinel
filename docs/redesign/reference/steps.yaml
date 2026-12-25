@@ -1,0 +1,497 @@
+# The attack steps CloudSentinel knows. One entry = one thing an attacker can do and what they gain.
+#
+# needs   things that must all be true, checked from top to bottom. The first one is something the attacker already has.
+# gives   what the attacker has afterwards
+# who     which variable is the one doing it (its permissions are checked)
+# say     the sentence on the screen
+# assumes something AWS settings can never show. A path may contain one of these at most
+# changes the step changes the account. destructive = it also breaks or stops something
+# stop    fix templates that take one of the needs away (see plan/08-fixes.md)
+# covers  where the idea comes from: IN/OUT = research/03-attack-steps.md, others = pathfinding.cloud IDs
+# batch   build order, see PLAN.md
+#
+# Capital letters are variables: X identity, R role, U user, I server, B bucket, S secret, P parameter, T table, D database,
+# F function, V disk, N snapshot, M image, L launch template, G group, K found login, E someone outside.
+
+# ------------------------------------------------------------------ getting in
+- id: NET-FOOTHOLD
+  batch: 1
+  needs: ["outside(E)", "reaches(E, I)"]
+  gives: runs_code(I)
+  say: "Someone on the internet gets into {I}"
+  assumes: "a stolen key, a weak login or a flaw in whatever listens on {I}"
+  stop: [close-port, limit-port, vpc-block-public-access]
+  covers: [IN-1, IN-2, IN-4]
+- id: KEY-LEAK
+  batch: 2
+  needs: ["outside(E)", "active_key(U)"]
+  gives: holds(U)
+  say: "The access key of {U} leaks"
+  assumes: "someone finds the access key of {U}"
+  stop: [deactivate-key]
+  covers: []
+- id: TRUST-ANYONE
+  batch: 4
+  needs: ["outside(E)", "outsider_can(E, sts:AssumeRole, R)"]
+  gives: holds(R)
+  say: "{E} switches to {R}"
+  stop: [remove-trust, add-trust-condition]
+  covers: [OUT-19, sts-001]
+
+# ------------------------------------------------------------------ from a server to its role
+- id: EC2-ROLE-CREDENTIALS
+  batch: 1
+  needs: ["runs_code(I)", "server_role(I, R)", "metadata_on(I)"]
+  gives: holds(R)
+  say: "{I} hands out the credentials of {R}"
+  stop: [detach-role]
+  covers: [OUT-1, IN-3]
+
+# ------------------------------------------------------------------ from an identity to a server
+- id: SSM-SEND-COMMAND
+  batch: 2
+  who: X
+  needs: ["holds(X)", "can(X, ssm:SendCommand, I)", "ssm_online(I)"]
+  gives: runs_code(I)
+  say: "{X} runs a command on {I} through Systems Manager"
+  changes: true
+  stop: [remove-permission]
+  covers: [IN-5, ssm-002]
+- id: SSM-START-SESSION
+  batch: 2
+  who: X
+  needs: ["holds(X)", "can(X, ssm:StartSession, I)", "ssm_online(I)"]
+  gives: runs_code(I)
+  say: "{X} opens a session on {I} through Systems Manager"
+  stop: [remove-permission]
+  covers: [IN-6, ssm-001]
+- id: EC2-CONNECT-PUSH-KEY
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can(X, ec2-instance-connect:SendSSHPublicKey, I)", "ssh_open_for(X, I)", "connect_installed(I)"]
+  gives: runs_code(I)
+  say: "{X} pushes a short-lived SSH key to {I}"
+  changes: true
+  stop: [remove-permission, close-port]
+  covers: [IN-8, IN-9, ec2instanceconnect-003]
+- id: EC2-REPLACE-USER-DATA
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can(X, ec2:ModifyInstanceAttribute, I)", "can(X, ec2:StopInstances, I)", "can(X, ec2:StartInstances, I)", "root_on_ebs(I)"]
+  gives: runs_code(I)
+  say: "{X} stops {I}, changes its start script and starts it again"
+  changes: true
+  destructive: true
+  stop: [remove-permission]
+  covers: [IN-11, ec2-002]
+- id: EC2-REPLACE-ROOT-DISK
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can(X, ec2:CreateReplaceRootVolumeTask, I)", "running(I)", "root_on_ebs(I)"]
+  gives: runs_code(I)
+  say: "{X} swaps the system disk of {I} for a prepared one"
+  changes: true
+  destructive: true
+  stop: [remove-permission]
+  covers: [IN-15]
+- id: EC2-SWAP-PROFILE
+  batch: 5
+  who: X
+  needs: ["holds(X)", "runs_code(I)", "can_any(X, ec2:AssociateIamInstanceProfile|ec2:ReplaceIamInstanceProfileAssociation, I)", "can_pass(X, R, ec2.amazonaws.com)", "in_profile(R)"]
+  gives: holds(R)
+  say: "{X} puts {R} on {I}, a server they already control"
+  changes: true
+  stop: [remove-permission, limit-pass-role]
+  covers: [IN-13]
+- id: EC2-LAUNCH-TEMPLATE
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can(X, ec2:CreateLaunchTemplateVersion, L)", "group_follows(X, G, L)", "template_role(L, R)"]
+  gives: holds(R)
+  say: "{X} changes {L}; the next server that {G} starts runs their code as {R}"
+  changes: true
+  stop: [remove-permission, pin-template-version]
+  covers: [IN-12, ec2-005]
+
+# ------------------------------------------------------------------ from an identity to another identity
+- id: STS-ASSUME-ROLE
+  batch: 2
+  who: X
+  needs: ["holds(X)", "can(X, sts:AssumeRole, R)"]
+  gives: holds(R)
+  say: "{X} switches to {R}"
+  stop: [remove-permission, remove-trust]
+  covers: [OUT-14, sts-001]
+- id: IAM-ATTACH-ROLE-POLICY
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:AttachRolePolicy, R)"]
+  gives: boosted(R)
+  say: "{X} attaches an administrator policy to {R}"
+  changes: true
+  stop: [remove-permission, add-boundary]
+  covers: [OUT-16, iam-009, iam-014]
+- id: IAM-PUT-ROLE-POLICY
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:PutRolePolicy, R)"]
+  gives: boosted(R)
+  say: "{X} writes an administrator policy into {R}"
+  changes: true
+  stop: [remove-permission, add-boundary]
+  covers: [OUT-16, iam-005, iam-017]
+- id: IAM-NEW-POLICY-VERSION
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:CreatePolicyVersion, J)", "attached_to(J, Y)"]
+  gives: boosted(Y)
+  say: "{X} rewrites policy {J}, which {Y} uses"
+  changes: true
+  stop: [remove-permission]
+  covers: [OUT-16, iam-001, iam-016]
+- id: IAM-ATTACH-USER-POLICY
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can_any(X, iam:AttachUserPolicy|iam:PutUserPolicy, U)"]
+  gives: boosted(U)
+  say: "{X} gives {U} administrator rights"
+  changes: true
+  stop: [remove-permission, add-boundary]
+  covers: [OUT-16, iam-007, iam-008, iam-015, iam-018]
+- id: IAM-BOOST-GROUP
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can_any(X, iam:AttachGroupPolicy|iam:PutGroupPolicy, G)", "member_of(U, G)"]
+  gives: boosted(U)
+  say: "{X} gives group {G} administrator rights, and {U} is in it"
+  changes: true
+  stop: [remove-permission]
+  covers: [OUT-16, iam-010, iam-011]
+- id: IAM-JOIN-GROUP
+  batch: 3
+  who: X
+  needs: ["holds(X)", "holds(U)", "can(X, iam:AddUserToGroup, G)", "copy_in_group(U, G, C)"]
+  gives: holds(C)
+  say: "{X} adds {U} to group {G}"
+  changes: true
+  stop: [remove-permission]
+  covers: [OUT-16, iam-013]
+- id: USE-BOOSTED
+  batch: 3
+  needs: ["holds(Y)", "boosted(Y)", "stronger_copy(Y, C)"]
+  gives: holds(C)
+  say: "{Y} now has administrator rights"
+  covers: []
+- id: IAM-CHANGE-TRUST
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:UpdateAssumeRolePolicy, R)", "could_assume_if_trusted(X, R)"]
+  gives: holds(R)
+  say: "{X} makes {R} trust them, then switches to it"
+  changes: true
+  destructive: true
+  stop: [remove-permission]
+  covers: [OUT-16, iam-012, iam-019, iam-020, iam-021]
+- id: IAM-CREATE-ACCESS-KEY
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:CreateAccessKey, U)", "key_slot_free(X, U)"]
+  gives: holds(U)
+  say: "{X} makes a new access key for {U}"
+  changes: true
+  stop: [remove-permission]
+  covers: [OUT-16, iam-002, iam-003]
+- id: IAM-SET-PASSWORD
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can_set_password(X, U)", "no_second_factor(U)"]
+  gives: holds(U)
+  say: "{X} sets a console password for {U} and signs in"
+  changes: true
+  destructive: true
+  stop: [remove-permission, require-mfa]
+  covers: [OUT-16, iam-004, iam-006]
+- id: IAM-NEW-ADMIN-USER
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:CreateUser, new)", "can_any(X, iam:AttachUserPolicy|iam:PutUserPolicy, new)", "can(X, iam:CreateAccessKey, new)", "new_admin(W)"]
+  gives: holds(W)
+  say: "{X} creates a new administrator"
+  changes: true
+  stop: [remove-permission, add-boundary]
+  covers: [OUT-16]
+- id: IAM-NEW-ADMIN-ROLE
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, iam:CreateRole, new)", "can_any(X, iam:AttachRolePolicy|iam:PutRolePolicy, new)", "new_admin(W)"]
+  gives: holds(W)
+  say: "{X} creates a new administrator role that trusts them"
+  changes: true
+  stop: [remove-permission, add-boundary]
+  covers: [OUT-16]
+- id: BECOME-ADMIN
+  batch: 2
+  who: X
+  needs: ["holds(X)", "is_admin(X, A)"]
+  gives: admin(A)
+  say: "{X} controls the whole account"
+  stop: [remove-admin]
+  covers: []
+
+# ------------------------------------------------------------------ new or existing compute that carries a role
+- id: EC2-LAUNCH-WITH-ROLE
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can_pass(X, R, ec2.amazonaws.com)", "in_profile(R)", "can_any(X, ec2:RunInstances|ec2:RequestSpotInstances, new)"]
+  gives: holds(R)
+  say: "{X} starts a new server that carries {R}"
+  changes: true
+  stop: [limit-pass-role]
+  covers: [IN-18, OUT-15, ec2-001, ec2-003]
+- id: LAMBDA-CREATE-WITH-ROLE
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can_pass(X, R, lambda.amazonaws.com)", "can(X, lambda:CreateFunction, new)", "can_any(X, lambda:InvokeFunction|lambda:AddPermission|lambda:CreateEventSourceMapping, new)"]
+  gives: holds(R)
+  say: "{X} creates a function that runs as {R}"
+  changes: true
+  stop: [limit-pass-role]
+  covers: [OUT-15, lambda-001, lambda-002, lambda-006]
+- id: LAMBDA-CHANGE-CODE
+  batch: 3
+  who: X
+  needs: ["holds(X)", "can(X, lambda:UpdateFunctionCode, F)", "function_role(F, R)", "gets_run(X, F)"]
+  gives: holds(R)
+  say: "{X} replaces the code of {F}, which runs as {R}"
+  changes: true
+  destructive: true
+  stop: [remove-permission]
+  covers: [OUT-9, lambda-003, lambda-004, lambda-005]
+- id: CFN-CREATE-WITH-ROLE
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can_pass(X, R, cloudformation.amazonaws.com)", "can(X, cloudformation:CreateStack, new)"]
+  gives: holds(R)
+  say: "{X} creates a stack that acts as {R}"
+  changes: true
+  stop: [limit-pass-role]
+  covers: [OUT-13, OUT-15, cloudformation-001]
+- id: CFN-UPDATE-STACK
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can(X, cloudformation:UpdateStack, Z)", "stack_role(Z, R)"]
+  gives: holds(R)
+  say: "{X} updates stack {Z}, which acts as {R}"
+  changes: true
+  destructive: true
+  stop: [remove-permission]
+  covers: [OUT-13, cloudformation-002]
+- id: ECS-RUN-WITH-ROLE
+  batch: 5
+  who: X
+  needs: ["holds(X)", "can_pass(X, R, ecs-tasks.amazonaws.com)", "can(X, ecs:RegisterTaskDefinition, new)", "can_any(X, ecs:RunTask|ecs:StartTask|ecs:CreateService, new)", "cluster_ready(X)"]
+  gives: holds(R)
+  say: "{X} starts a container that runs as {R}"
+  changes: true
+  stop: [limit-pass-role]
+  covers: [OUT-11, OUT-15, ecs-001, ecs-002, ecs-003, ecs-004]
+- id: ANY-SERVICE-WITH-ROLE
+  batch: 6
+  who: X
+  needs: ["holds(X)", "can_pass_to_service(X, R, Q)"]
+  gives: holds(R)
+  say: "{X} makes the service {Q} act as {R}"
+  changes: true
+  stop: [limit-pass-role]
+  covers: [OUT-15, apprunner-001, batch-001, bedrock-001, braket-001, codebuild-001, datapipeline-001, emr-001, emrserverless-001, gamelift-001, glue-003, imagebuilder-001, kinesisanalytics-001, omics-001, sagemaker-001, scheduler-001, ssm-003, stepfunctions-001]
+
+# ------------------------------------------------------------------ data: buckets
+- id: S3-READ
+  batch: 1
+  who: X
+  needs: ["holds(X)", "can(X, s3:GetObject, B)"]
+  gives: reads(B)
+  say: "{X} reads files in {B}"
+  stop: [remove-permission, limit-permission]
+  covers: [OUT-2]
+- id: S3-PUBLIC-READ
+  batch: 1
+  needs: ["outside(E)", "anyone_can(s3:GetObject, B)"]
+  gives: reads(B)
+  say: "Anyone can read files in {B}"
+  stop: [remove-public-statement, block-public-access]
+  covers: [OUT-2]
+- id: S3-OUTSIDER-READ
+  batch: 4
+  needs: ["outside(E)", "outsider_can(E, s3:GetObject, B)"]
+  gives: reads(B)
+  say: "{E} reads files in {B}"
+  stop: [remove-outsider-statement]
+  covers: [OUT-19]
+- id: S3-WRITE
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can_any(X, s3:PutObject|s3:DeleteObject, B)"]
+  gives: writes(B)
+  say: "{X} changes or deletes files in {B}"
+  changes: true
+  stop: [remove-permission, limit-permission]
+  covers: []
+- id: S3-PUBLIC-WRITE
+  batch: 4
+  needs: ["outside(E)", "anyone_can(s3:PutObject|s3:DeleteObject, B)"]
+  gives: writes(B)
+  say: "Anyone can change or delete files in {B}"
+  changes: true
+  stop: [remove-public-statement, block-public-access]
+  covers: []
+- id: S3-REWRITE-POLICY
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can(X, s3:PutBucketPolicy, B)", "can_decrypt(X, B)"]
+  gives: reads(B)
+  say: "{X} rewrites the policy of {B} so that they can read it"
+  changes: true
+  stop: [remove-permission]
+  covers: []
+
+# ------------------------------------------------------------------ data: secrets, parameters, tables
+- id: SECRET-READ
+  batch: 2
+  who: X
+  needs: ["holds(X)", "can(X, secretsmanager:GetSecretValue, S)"]
+  gives: reads(S)
+  say: "{X} reads the secret {S}"
+  stop: [remove-permission, limit-permission]
+  covers: [OUT-3]
+- id: PARAMETER-READ
+  batch: 2
+  who: X
+  needs: ["holds(X)", "can_any(X, ssm:GetParameter|ssm:GetParameters|ssm:GetParameterHistory|ssm:GetParametersByPath, P)", "secret_parameter(P)"]
+  gives: reads(P)
+  say: "{X} reads the parameter {P}"
+  stop: [remove-permission, limit-permission]
+  covers: [OUT-4]
+- id: DDB-READ
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can_any(X, dynamodb:Scan|dynamodb:PartiQLSelect|dynamodb:ExportTableToPointInTime, T)"]
+  gives: reads(T)
+  say: "{X} reads the table {T}"
+  stop: [remove-permission, limit-permission]
+  covers: [OUT-7]
+
+# ------------------------------------------------------------------ data: databases
+- id: RDS-LOGIN-WITH-SECRET
+  batch: 4
+  needs: ["reads(S)", "login_secret(S, D)", "runs_code(I)", "inside(I, D)"]
+  gives: reads(D)
+  say: "With the password from {S}, {I} opens {D}"
+  stop: [remove-permission, close-db-port]
+  covers: [OUT-6]
+- id: RDS-LOGIN-WITH-SECRET-PUBLIC
+  batch: 4
+  needs: ["reads(S)", "login_secret(S, D)", "outside(E)", "reaches_db(E, D)"]
+  gives: reads(D)
+  say: "With the password from {S}, anyone on the internet opens {D}"
+  stop: [remove-permission, close-db-port]
+  covers: [OUT-6]
+- id: RDS-IAM-LOGIN
+  batch: 4
+  who: X
+  needs: ["holds(X)", "iam_login_on(D)", "can(X, rds-db:connect, D)", "runs_code(I)", "inside(I, D)"]
+  gives: reads(D)
+  say: "{X} signs in to {D} without a password, from {I}"
+  stop: [remove-permission, close-db-port]
+  covers: [OUT-6]
+- id: RDS-RESET-PASSWORD
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can(X, rds:ModifyDBInstance, D)", "runs_code(I)", "inside(I, D)"]
+  gives: reads(D)
+  say: "{X} sets a new password on {D} and opens it from {I}"
+  changes: true
+  destructive: true
+  stop: [remove-permission]
+  covers: [OUT-6]
+- id: RDS-SHARE-SNAPSHOT
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can(X, rds:CreateDBSnapshot, D)", "can(X, rds:ModifyDBSnapshotAttribute, new)", "db_key_can_leave(X, D)"]
+  gives: reads(D)
+  say: "{X} copies {D} and shares the copy with another account"
+  changes: true
+  stop: [remove-permission]
+  covers: [OUT-6]
+- id: RDS-SHARED-SNAPSHOT
+  batch: 4
+  needs: ["outside(E)", "db_snapshot_shared(N, E)", "db_snapshot_of(N, D)"]
+  gives: reads(D)
+  say: "{E} restores {N}, a copy of {D}"
+  stop: [unshare-snapshot]
+  covers: [OUT-6, OUT-19]
+
+# ------------------------------------------------------------------ data: disks and images
+- id: DISK-READ-SNAPSHOT
+  batch: 4
+  who: X
+  needs: ["holds(X)", "snapshot_of(N, V)", "can(X, ebs:ListSnapshotBlocks, N)", "can(X, ebs:GetSnapshotBlock, N)"]
+  gives: reads(V)
+  say: "{X} reads {N}, a copy of disk {V}, block by block"
+  stop: [remove-permission]
+  covers: [IN-14, OUT-8]
+- id: DISK-COPY
+  batch: 4
+  who: X
+  needs: ["holds(X)", "disk_in_use(V)", "can(X, ec2:CreateSnapshot, V)", "can_open_new_snapshot(X, V)"]
+  gives: reads(V)
+  say: "{X} makes a copy of disk {V} and reads it"
+  changes: true
+  stop: [remove-permission]
+  covers: [IN-14, OUT-8]
+- id: DISK-SHARED-SNAPSHOT
+  batch: 4
+  needs: ["outside(E)", "snapshot_shared(N, E)", "snapshot_of(N, V)"]
+  gives: reads(V)
+  say: "{E} copies {N}, which holds disk {V}"
+  stop: [unshare-snapshot]
+  covers: [IN-14, OUT-8, OUT-19]
+- id: IMAGE-SHARED
+  batch: 4
+  needs: ["outside(E)", "image_shared(M, E)"]
+  gives: reads(M)
+  say: "{E} starts a server from your image {M} and reads its disk"
+  stop: [unshare-image]
+  covers: [IN-16, OUT-19]
+
+# ------------------------------------------------------------------ logins left lying around
+- id: USER-DATA-FROM-SERVER
+  batch: 4
+  needs: ["runs_code(I)", "metadata_on(I)", "user_data_login(I, K)"]
+  gives: found(K)
+  say: "The start script of {I} contains {K}"
+  stop: [move-login-to-secret]
+  covers: [OUT-20]
+- id: USER-DATA-BY-API
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can(X, ec2:DescribeInstanceAttribute, I)", "user_data_login(I, K)"]
+  gives: found(K)
+  say: "{X} reads the start script of {I}, which contains {K}"
+  stop: [move-login-to-secret, remove-permission]
+  covers: [OUT-20]
+- id: LAMBDA-SETTINGS
+  batch: 4
+  who: X
+  needs: ["holds(X)", "can_any(X, lambda:GetFunction|lambda:GetFunctionConfiguration, F)", "settings_login(F, K)"]
+  gives: found(K)
+  say: "{X} reads the settings of {F}, which contain {K}"
+  stop: [move-login-to-secret, remove-permission]
+  covers: [OUT-9, OUT-20]
+- id: USE-FOUND-KEY
+  batch: 4
+  needs: ["found(K)", "key_belongs_to(K, U)"]
+  gives: holds(U)
+  say: "{K} is a working access key of {U}"
+  stop: [deactivate-key]
+  covers: [OUT-20]

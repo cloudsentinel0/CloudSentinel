@@ -1,0 +1,63 @@
+# Each rule = one way to gain one thing. Capital letters are variables. The same letter is always the same thing.
+- id: NET-FOOTHOLD
+  needs: ["outside(E)", "reaches(E, I)"]
+  gives: runs_code(I)
+  say: "Someone on the internet gets into {I}"
+  assumes: "a stolen key, a weak login or a flaw in whatever listens on {I}"
+- id: EC2-ROLE-CREDENTIALS
+  needs: ["runs_code(I)", "server_role(I, R)", "metadata_on(I)"]
+  gives: holds(R)
+  say: "{I} hands out the credentials of {R}"
+- id: SSM-SEND-COMMAND
+  who: X
+  needs: ["holds(X)", "can(X, ssm:SendCommand, T)", "server_of(T, I)", "ssm_online(I)", "can(X, ssm:SendCommand, arn:aws:ssm:us-east-1::document/AWS-RunShellScript)"]
+  gives: runs_code(I)
+  say: "{X} runs a command on {I} through Systems Manager"
+  changes: true
+- id: STS-ASSUME-ROLE
+  who: X
+  needs: ["holds(X)", "can(X, sts:AssumeRole, R)"]
+  gives: holds(R)
+  say: "{X} switches to {R}"
+- id: IAM-ATTACH-ROLE-POLICY
+  who: X
+  needs: ["holds(X)", "can(X, iam:AttachRolePolicy, R)"]
+  gives: boosted(R)
+  say: "{X} attaches AdministratorAccess to {R}"
+  changes: true
+- id: USE-BOOSTED-ROLE
+  needs: ["holds(R)", "boosted(R)", "stronger_copy(R, B)"]
+  gives: holds(B)
+  say: "{R} now has more rights"
+- id: EC2-LAUNCH-WITH-ROLE
+  who: X
+  needs: ["holds(X)", "can(X, iam:PassRole, R)", "in_profile(R)", "can(X, ec2:RunInstances, *)"]
+  gives: holds(R)
+  say: "{X} starts a new server that carries {R}"
+  changes: true
+- id: LAMBDA-CHANGE-CODE
+  who: X
+  needs: ["holds(X)", "can(X, lambda:UpdateFunctionCode, F)", "function_role(F, R)"]
+  gives: holds(R)
+  say: "{X} replaces the code of {F}, which runs as {R}"
+  changes: true
+  destructive: true
+- id: S3-READ
+  who: X
+  needs: ["holds(X)", "can(X, s3:GetObject, B)"]
+  gives: reads(B)
+  say: "{X} reads files in {B}"
+- id: S3-PUBLIC-READ
+  needs: ["outside(E)", "anyone_can(s3:GetObject, B)"]
+  gives: reads(B)
+  say: "Anyone can read files in {B}"
+- id: SECRET-READ
+  who: X
+  needs: ["holds(X)", "can(X, secretsmanager:GetSecretValue, S)", "secret_key(S, K)", "can_use_key(X, K)"]
+  gives: reads(S)
+  say: "{X} reads the secret {S}"
+- id: BECOME-ADMIN
+  who: X
+  needs: ["holds(X)", "is_admin(X, A)"]
+  gives: admin(A)
+  say: "{X} controls the whole account"

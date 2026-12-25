@@ -1,0 +1,117 @@
+# CloudSentinel redesign: running notes
+
+Read this file first, before any work on the redesign. Update it at the end of every step.
+It must never hold AWS keys, real scan output, real account numbers or personal details.
+
+| File | What it holds |
+|---|---|
+| `NOTES.md` | This file: where we are, what was decided and why, what is still open, a dated log |
+| `PLAN.md` | What we build, in which order, and the rules for each step. Start here after this file |
+| `plan/00` to `plan/12` | The details: shapes, tools, storage, reading, permissions, network, attack steps, engine, fixes, AI text, API, screens, tests |
+| `research/` | Seven research reports with sources, 139 permission cases, 93 network cases, and 31 new network cases that the model still gets wrong |
+| `reference/` | A small working model that proves the hard ideas. Not product code. Its `README.md` says how to run it |
+| `mockup/` | The new look. Open `mockup/index.html`. To approve before any screen is built |
+
+## Where we are
+
+- **Stage:** the owner approved the plan on 2026-12-25. Step 1 is built and all checks pass.
+- **Next step:** step 2, three answers and address sets (`plan/04` section 2, `plan/05`).
+- **Waiting for the owner:** yes to step 2, and before step 9 yes or no to the look.
+
+## The idea in five lines
+
+1. The user picks a service (EC2 first) and a region, with read-only access.
+2. We read that service, then follow its real connections: server to role, role to the exact bucket it can read, and so on until nothing new turns up.
+3. Code compares what we read with our knowledge base of attack steps, and joins the steps that really fit together into a path.
+4. Every arrow in a path carries the setting that proves it. What we could not check is shown as "unknown", never guessed.
+5. The screen shows the path, the proof and a tested fix. AI only writes the explanation.
+
+## How we work
+
+- One small step at a time. Each step is approved before it starts. Approval of one step is not approval of the next.
+- Only the owner runs scans against AWS, from the browser. Tests run on saved or made-up data.
+- Mockups are approved before new UI is built.
+- Every finished step is committed and pushed to the branch `redesign` before the next one starts, so each step can be undone.
+- Accuracy comes before speed. A slow scan is fine, a wrong answer is not.
+- The project is a way to learn. When something is worth understanding, explain it.
+
+## Decisions
+
+"Owner" means the owner said it. "Plan" means it was proposed in the plan, which the owner approved on 2026-12-25.
+
+| Date | Who | Decision | Why |
+|---|---|---|---|
+| 2026-12-24 | Owner | Code finds the paths. AI writes text only in version 1 | Same input must give the same answer, with proof. AI can do more later, once we can test it |
+| 2026-12-24 | Owner | It is a full redesign. Any backend or frontend file may be replaced | The old pipeline sends raw output to a model and hopes. The old screens were not good enough |
+| 2026-12-24 | Owner | Accuracy is the main thing, time doesn't matter | |
+| 2026-12-24 | Owner | Earlier scans must still be there when another service is scanned later | EC2 today and S3 tomorrow must connect |
+| 2026-12-24 | Owner | The old skill files aren't needed in the new design | They only told the AI what to look for in raw output. Code does that now. They go in step 30, because the old app still loads them |
+| 2026-12-24 | Owner | The look must be of today: glass, like the newest products, built from things that exist | Frontend is a solved problem |
+| 2026-12-24 | Plan | Three answers everywhere: denied, unknown, allowed | "Could not read" must never look like "not there" |
+| 2026-12-24 | Plan | SQLite for storage, the graph is built in memory. No Neo4j | One account is small. Accuracy comes from the rules, not from the database |
+| 2026-12-24 | Plan | Read-only access. We hand over a tested fix, the owner applies it | A scanner that can write is a much bigger risk |
+| 2026-12-24 | Plan | boto3 instead of the AWS CLI | Exact error codes, so "refused" and "not set" can be told apart |
+| 2026-12-24 | Plan | New code in new folders (`src/`, `web/`, `tests/`). The old app stays until step 30 | There is always something that runs |
+| 2026-12-24 | Plan | The rules ask for the data. No list of connected services, no fixed depth, a safety stop at 6 rounds | A hard stop at 4 hops misses real paths without saying so |
+| 2026-12-24 | Plan | An identity that controls the whole account is followed no further | One problem gave eight paths in the lab, now it gives one |
+| 2026-12-24 | Plan | Every fact is saved with its time and joined by fixed rules (`plan/02`) | A deleted and re-created bucket must never look public because the old one was |
+| 2026-12-25 | Plan | Every scan reads again whatever it needs. Using recent facts as they are is a setting, off by default | With one hour as the limit, a bucket opened five minutes after a scan would have been missed without a word |
+| 2026-12-25 | Owner | Each step gets its own commit and push | To see the history and to go back at any time |
+| 2026-12-25 | Owner | Three design skills may be installed before step 9: `emilkowalski/skills`, `vercel-labs/agent-skills@web-design-guidelines`, `shadcn-ui/ui@shadcn` | They help while building the screens |
+| 2026-12-25 | Plan | At most two fixes stand in front of a path: the best that stops it now, the best that fixes the cause | A long list of fixes helps nobody |
+
+## Open questions
+
+- Licence for the project, and open or closed source (before step 31).
+- Whose AI account pays for the explanations when other people use the tool.
+
+## What the research taught us
+
+- **01 EC2 data:** 54 kinds of calls describe an instance and everything around it. The internet can come in through more doors than "public IP plus open port": load balancers, CloudFront private origins, Global Accelerator, IPv6, SSM.
+- **02 IAM decisions:** AWS permission checks can be written as one small function with three answers. 139 worked cases test it.
+- **03 Attack steps:** 21 ways into a server and 20 ways out, each with its exact conditions and look-alikes that are not real.
+- **04 Path model:** attackers collect things (a server, a role, a key). A path is a chain of steps where each step names who does it. One arrow per permission gives hundreds of false paths.
+- **05 Scale:** one account fits on a laptop. What matters on day one is saving full identity, time and coverage with every record.
+- **06 Fixes:** test each fix on a copy of the saved data. Never call something "safe" or "unused".
+- **07 Frontend:** glass works in a browser if only floating things are glass and long text sits on a plain plate. The parts we use, with version and licence, are listed there.
+
+## What the working model taught us
+
+- **Lab:** exactly 3 paths. Closing port 22 alone, or 8080 alone, or 3306 alone closes none of them. All three together close 2 of 3. The third needs the public bucket statement gone.
+- **Refused calls:** at first a refused call silently removed paths. Now unread data raises an error when it is used, and that becomes "unknown" with the name of the call.
+- **Several ways:** listing only the best proof hid 1 of 3 paths. Now all different ways are listed, up to 25, and it says when it stopped.
+- **Made-up names:** the probe for "is this an administrator" must use a name that exists nowhere, or it hides a real refusal.
+- **ARNs without an account number** (buckets): whoever asks must say who owns the thing. Guessing gave wrong answers.
+- **Tests need tests:** breaking rules on purpose found holes in the permission, network and storage tests.
+- **Order matters until you prove it doesn't:** two functions with the same role counted as one step, so the same account in another order could say "possible" instead of "confirmed". Fixed, and `order_check.py` shuffles everything now.
+- **Writing down edge cases finds mistakes:** 30 rare network setups were judged wrong, a stopped server still had paths, and old bucket facts could hide a new hole.
+
+## Where the model and the plan differ
+
+The plan is right in all of these.
+
+- **Network:** cases N94 to N124 (N95 is a guard). `research/network-cases-new.json`, `plan/05`, section 12.
+- **Made-up names:** in the plan `new` is one name for a whole step, and stronger copies end in `#admin` or `#in:group`. The model still writes `+` (`plan/06`).
+- **Database login with IAM** (`RDS-IAM-LOGIN`) gives at most "possible". `steps.yaml` doesn't mark that yet (step 25).
+- **Three gaps in `steps.yaml`:** listing functions also shows their settings (step 25), a running ECS task can get another role, and a change set can start a stack with a role (both step 26).
+
+## What building taught us
+
+- **Step 1:** the old app preselects Codex, which the plan had wrong (`plan/01`, section 1). With Claude selected it works as before.
+- **Step 1:** a test lock must also write down what it blocked. Code in a thread can swallow the error, and the test would pass.
+- **Step 1:** the lock can't see connections made in C (`awscrt`) or by programs a test starts. They find no keys, but keep it in mind
+  in step 4.
+
+## Log
+
+- **2026-12-24** Research finished and saved here. Prototype on the Terraform lab finds exactly its 3 real paths. Full redesign agreed.
+- **2026-12-24** Owner asked if the skill files are still needed: no. Their 80 path ideas were compared with the new attack steps. Each one is either covered, a finding, a note, or left for later with a reason (`plan/06-attack-steps.md`).
+- **2026-12-24** The call list is final: 128 AWS calls, all exist in boto3 1.45.8, all only read. The scanner's own policy allows 115 permissions and denies 24 that would open contents (`reference/scanner-policy.json`).
+- **2026-12-24** Working model grew to 55 attack steps, 43 lab variants, refused calls, joining scans over days, taking logins out, and the local API's door.
+- **2026-12-24** Modern frontend parts researched (`research/07-frontend.md`) and the mockup built with them.
+- **2026-12-25** Plan written: `PLAN.md` and `plan/00` to `plan/12`, 188 numbered edge cases, 12 lab scans for the owner.
+- **2026-12-25** While writing it, three mistakes in the working model were found. Two are fixed (order of the search, stopped servers). 30 rare network setups became test cases for steps 13, 14 and 26. All 26 checks pass.
+- **2026-12-25** Reuse of facts for up to an hour was taken out as the default: it could miss something new.
+- **2026-12-25** Owner approved the plan. **Step 1 done:** project files, `CLAUDE.md` as project rules, the old prompt moved unchanged to
+  `backend/analyst_prompt.md`, test lock, import rules, edge-case table check, `tools/check.py`. 27 tests. A broken format rule, type, test,
+  import and old prompt were each noticed.
