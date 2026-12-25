@@ -36,9 +36,9 @@ class Answer: value: Value; because: tuple[Proof, ...] = (); missing: tuple[Miss
 |---|---|
 | `ALL(*answers)` | The lowest wins: every check must pass. Nothing to check = allowed |
 | `ANY(*answers)` | The highest wins: one way is enough. No way = denied. A real "maybe" beats a blind one |
-| `NOT(answer)` | Swaps yes and no. Unknown stays unknown |
+| `NOT(answer)` | Swaps yes and no. Unknown stays unknown, but is no longer blind: "nothing we read matches the Deny" speaks for the attacker |
 | `yes(...)`, `no(...)`, `unknown(...)` | Make an answer |
-| `Unread(ask, what)` | Stands in for data we don't have. Looking at it in any way raises `NotRead`, so it can never pass for an empty list |
+| `Unread(ask, what)` | Stands in for data we don't have. Looking at it in any way raises `NotRead`, so it can never pass for an empty list. `match` with `{...}` or `[...]` is the one thing Python lets through, so a test forbids it in the package |
 | `guarded(fn, *args)` | Runs one check. `NotRead` becomes "unknown", with the name of the call |
 
 **Never stop at the first unknown.** Go on with the next check. If a later one says no, the answer is a sure no. (Case 087:

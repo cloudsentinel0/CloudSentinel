@@ -59,7 +59,7 @@ tests/
   test_old_app.py         the old app still loads the same prompt text (1, goes in step 30)
   test_rows.py            every row of section 8 has a test as soon as its step is done (1)
   core/
-    test_answers.py  test_ids.py  test_addresses.py  test_errors.py                         (2)
+    test_answers.py  test_ids.py  test_addresses.py  test_errors.py  test_asks.py           (2)
   store/
     test_schema.py        every table and check, an older and a newer database (3)
     test_joining.py       the twelve stories from 02: which reply counts and how old it is (3), their paths (16)

@@ -14,9 +14,9 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Step 1 is built and all checks pass.
-- **Next step:** step 2, three answers and address sets (`plan/04` section 2, `plan/05`).
-- **Waiting for the owner:** yes to step 2, and before step 9 yes or no to the look.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 and 2 are built and all checks pass.
+- **Next step:** step 3, storage (`plan/02`).
+- **Waiting for the owner:** before step 9, yes or no to the look.
 
 ## The idea in five lines
 
@@ -102,6 +102,10 @@ The plan is right in all of these.
 - **Step 1:** the lock can't see connections made in C (`awscrt`) or by programs a test starts. They find no keys, but keep it in mind
   in step 4.
 
+- **Step 2:** `NOT` of a blind unknown must not stay blind, or a possible path vanishes when a Deny couldn't be read. The model keeps it blind.
+- **Step 2:** the model calls `10.0.0.0/8` "a large part of the internet". Only public addresses count now.
+- **Step 2:** `match x: case {...}` quietly skips data we don't have. Everything else raises, even `isinstance(x, dict)`.
+
 ## Log
 
 - **2026-12-24** Research finished and saved here. Prototype on the Terraform lab finds exactly its 3 real paths. Full redesign agreed.
@@ -115,3 +119,5 @@ The plan is right in all of these.
 - **2026-12-25** Owner approved the plan. **Step 1 done:** project files, `CLAUDE.md` as project rules, the old prompt moved unchanged to
   `backend/analyst_prompt.md`, test lock, import rules, edge-case table check, `tools/check.py`. 27 tests. A broken format rule, type, test,
   import and old prompt were each noticed.
+- **2026-12-25** **Step 2 done:** `answers.py`, `ids.py`, `errors.py`, `network/addresses.py`, `collect/asks.py`. 156 tests in all, 10,000 random
+  address sets agree with Python's own library. Of 35 rules broken by hand 32 were noticed, the other three change nothing.

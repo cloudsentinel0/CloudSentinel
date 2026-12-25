@@ -270,6 +270,9 @@ extend-exclude = ["backend", "frontend", "docs"]     # the old app and the worki
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "PTH", "TID"]
 
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120     # code is wrapped at 110 by the formatter. This is for comments
+
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 "tools/*" = ["S603"]     # these start our own checks, never a command from outside

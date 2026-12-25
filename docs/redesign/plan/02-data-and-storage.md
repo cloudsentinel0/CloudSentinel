@@ -45,7 +45,7 @@ class Status(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Ask:
-    service: str; operation: str; region: str; params: tuple[tuple[str, str], ...]
+    service: str; operation: str; region: str; params: tuple[tuple[str, str | tuple[str, ...]], ...]
     @classmethod
     def make(cls, service, operation, region, **params) -> "Ask": ...   # sorts, turns lists into sorted tuples
 
