@@ -22,7 +22,7 @@ MAY_USE: dict[str, set[str]] = {
     "engine": {"answers"},
     "aws": BASE,
     "fixes": BASE | {"iam", "network.addresses", "account", "engine.result", "collect.asks"},
-    "account": BASE | {"collect.asks", "collect.catalogue"},
+    "account": BASE | {"collect.asks", "collect.catalogue", "collect.refusals"},
     "knowledge": BASE | {"account", "iam", "network", "engine.rules"},
     "analyse": BASE | {"account", "knowledge", "engine", "fixes"},
     "collect": BASE | {"aws", "store"},
@@ -31,7 +31,7 @@ MAY_USE: dict[str, set[str]] = {
     "explain": BASE | {"engine.result", "engine.rules"},
     "api": BASE
     | {"scan", "store", "analyse", "explain", "aws"}
-    | {"collect.reader", "collect.progress", "fixes.trial", "engine.result"},
+    | {"collect.reader", "collect.progress", "fixes.trial", "engine.result", "account.coverage"},
     "__main__": BASE | {"api", "collect.live", "store"},
 }
 

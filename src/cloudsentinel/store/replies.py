@@ -123,20 +123,61 @@ def tried(store: Store, scan: str) -> set[Ask]:
         return {_ask(row) for row in db.execute("SELECT * FROM reply WHERE scan_id = ?", (scan,))}
 
 
-def cut_off(store: Store, account: str, region: str, now: datetime) -> datetime | None:
+def cut_off(
+    store: Store, account: str, region: str, now: datetime, *, before: str | None = None
+) -> datetime | None:
     """When the last scan here began, if it was cut off less than an hour ago. What it read still counts as read now.
 
-    Otherwise a scan that takes longer than a sign-in lasts could never end.
+    Otherwise a scan that takes longer than a sign-in lasts could never end. `before`: the last one before this scan.
     """
     with store.read() as db:
         row = db.execute(
             "SELECT status, started_at, (SELECT max(read_at) FROM reply WHERE scan_id = scan.id) AS last"
-            " FROM scan WHERE account_id = ? AND region = ? ORDER BY started_at DESC, rowid DESC LIMIT 1",
-            (account, region),
+            " FROM scan WHERE account_id = ?1 AND region = ?2"
+            " AND (?3 IS NULL OR rowid < (SELECT rowid FROM scan WHERE id = ?3))"
+            " ORDER BY started_at DESC, rowid DESC LIMIT 1",
+            (account, region, before),
         ).fetchone()
     if row is None or row["status"] not in ("interrupted", "partial") or row["last"] is None:
         return None
     return from_text(row["started_at"]) if now - from_text(row["last"]) < CAN_BE_FINISHED else None
+
+
+@dataclass(frozen=True, slots=True)
+class Answer:
+    """What came back in the end, without the contents."""
+
+    ask: Ask
+    status: Status
+    error_code: str | None
+    error_text: str | None
+
+
+def last_answers(store: Store, account: str, region: str) -> list[Answer] | None:
+    """What the newest scan here asked, and the last answer to each question. None: nothing was ever read here.
+
+    A scan that finishes a cut-off one asks only for the rest, so both count. One that read nothing doesn't count:
+    a sign-in that fails must not hide the good scan before it.
+    """
+    with store.read() as db:
+        rows = db.execute(
+            "SELECT id, started_at FROM scan WHERE account_id = ? AND region = ?"
+            " AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id) ORDER BY started_at DESC, rowid DESC LIMIT 2",
+            (account, region),
+        ).fetchall()
+    if not rows:
+        return None
+    newest_one, *before = rows
+    started = from_text(newest_one["started_at"])
+    went_on = before and cut_off(store, account, region, started, before=newest_one["id"])
+    scans = [row["id"] for row in (rows if went_on else rows[:1])]
+    last: dict[Ask, Answer] = {}
+    with store.read() as db:
+        for scan in reversed(scans):
+            for row in db.execute("SELECT * FROM reply WHERE scan_id = ? ORDER BY read_at, id", (scan,)):
+                ask = _ask(row)
+                last[ask] = Answer(ask, Status(row["status"]), row["error_code"], row["error_text"])
+    return list(last.values())
 
 
 # ---- what do we know right now?

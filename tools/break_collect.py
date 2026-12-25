@@ -59,7 +59,7 @@ BREAKS = [
     Break("a refusal without a known code", E, "if code in DENIED or number == 403:", "if code in DENIED:"),
     Break("AWS's own trouble is our mistake", E, "if number >= 500", "if number >= 5000"),
     Break("no connection means no such service", E, "and not in_region:", "and True:"),
-    Break("offers a permission that can't help", E, 'case "organization":', 'case "nobody":'),
+    Break("offers a permission that can't help", "collect/refusals.py", 'case "organization":', 'case "nobody":'),
     Break("keeps the long coded message", E, 'return re.sub(r"\\s*Encoded authorization failure message:.*", "", text, flags=re.S)', "return text"),
     # Pages
     Break("stops at an empty page", G, "        empty = 0 if _count(page, call) else empty + 1\n", "        if not _count(page, call):\n            break\n        empty = 0\n"),

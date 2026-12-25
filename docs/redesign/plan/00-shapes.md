@@ -83,9 +83,9 @@ class IdentityView: thing: Thing; state: ...; title: str; say: str; ways_in: lis
 class Finding: key: str; kind: str; thing: Thing; title: str; say: str; severity: Severity; checks: list[Check]; fixes: list[str]; change: Change
 class OpenEnd: where: str; cause: str; permission: str | None
 class Notice: kind: str; text: str; settle_by: str
-class Coverage: calls: list[CallLine]; not_read: list[Gap]; regions_not_looked: list[str]; services_not_covered: list[str]; missing_permissions: list[str]
-class CallLine: group: str; say: str; answered: int; refused: int
-class Gap: what: str; means: str; cause: str; permission: str | None      # what is missing, what that means for the result, why, how to fix it
+class Coverage: calls: list[CallLine]; not_read: list[Gap]; missing_permissions: list[str]      # step 17 adds regions_not_looked, services_not_covered: list[str]
+class CallLine: group: str; say: str; answered: int; missed: int      # missed: refused, no answer, or only half of one
+class Gap: what: str; refused: bool; count: int; cause: str; permission: str | None      # what, how many of them, why, how to fix it. Step 17 adds `means`: what it does to the result
 Change = Literal["first", "new", "same", "changed", "came_back", "newly_visible", "rule_change"]        # gone paths are in Comparison
 class Comparison: before: str | None; new: list[str]; gone: list[GonePath]; changed: list[str]; not_checked: list[str]
 class GonePath: path_key: str; title: str; why: Literal["changed", "rule_change"]; say: str; proofs: list[Proof]

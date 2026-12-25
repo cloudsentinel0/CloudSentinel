@@ -177,6 +177,11 @@
     --lq-tint: #1c1930;
     --lq-tint-deep: #1c1930;
   }
+  *,
+  ::before,
+  ::after {
+    backdrop-filter: none !important;
+  }
 }
 @media (prefers-contrast: more) {
   :root {

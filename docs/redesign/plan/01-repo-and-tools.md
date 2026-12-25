@@ -74,6 +74,7 @@ src/cloudsentinel/
     together.py           many calls side by side, and a second chance (5)
     pages.py              follow pages until the end (5)
     errors.py             which AWS error means what (5)
+    refusals.py           who refused, and what helps. Without the AWS library, so account/ may use it (9)
     lanes.py              speed limits per service (5)
     logins.py             what a login looks like (6)
     redact.py             where to look, and what stays in its place (6)
@@ -163,7 +164,7 @@ iam, network                 -> answers, ids               nothing else. No AWS,
 engine                       -> answers                    nothing else
 fixes                        -> answers, ids, iam, network.addresses, account, engine.result, collect.asks
                                                            never store or analyse: the analysis is handed in as a function
-account                      -> answers, ids, collect.asks, collect.catalogue
+account                      -> answers, ids, collect.asks, collect.catalogue, collect.refusals
 knowledge                    -> answers, account, iam, network, engine.rules
 analyse                      -> account, knowledge, engine, fixes
 collect                      -> answers, ids, aws, store   never engine or knowledge

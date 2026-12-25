@@ -14,12 +14,11 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 and pieces 9a to 9c are built and all checks pass.
-- **Next step:** 9d "What we read" (`plan/11`). The owner said yes to the rest of step 9 as far as the mockup shows it.
-  The owner's first real scan comes at the end of 9d.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** the owner's first real scan, from the browser. Then what is left of step 9: the pictures below, and row 1 and 169 of
+  `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 10 waits for its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
   during a scan. The pictures are in `mockup/README.md`. Until then a sign-in problem is plain text under the bar.
-- **Moved from 9b to 9d:** "Last read on …" with "Show that result" on the Start page, because the page it leads to comes with 9d.
 
 ## The idea in five lines
 
@@ -151,6 +150,13 @@ The plan is right in all of these.
 - **Step 9c:** "No servers" is only said when the page got the whole list. The event names at most 60 things and a number for the rest.
 - **Step 9c:** mypy doesn't notice when a text is handed to a pydantic field that allows fewer values. So two lists that must be equal need a test.
 - **Not built, no picture yet:** the list behind "Show every call" on the Scan page.
+- **Step 9d:** "What we read" shows the newest scan that read something, together with the cut-off one that it finished. A sign-in that fails
+  must not hide the good scan before it.
+- **Step 9d:** 1,500 buckets refused for the same reason are one gap with a number, not 1,500 lines.
+- **Step 9d:** with "reduce transparency" on, the surfaces were solid but still blurred what is behind them, for nothing. A test of the
+  computed style found it.
+- **Step 9d:** a bar that floats doesn't make the page wider. On a phone a button hung outside the window, and the width test was green. A look at
+  the picture found it. The test now measures each element.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -197,3 +203,7 @@ The plan is right in all of these.
 - **2026-12-25** **Step 9c done, without the map:** the Scan page. Rounds, counters, slowing down, Stop, a lost connection, and every way a scan can
   end. It is built only from the live events, so a reload shows the same. 207 web tests, 28 tests in a real Chrome, 70 rules of the page broken on
   purpose, all noticed.
+- **2026-12-25** **Step 9d done, up to the owner's scan:** "What we read" with every gap, its reason and the missing permission, one button that
+  copies them all as a policy, the bar with links and times, and tests that visit every page: strange names, keyboard only, axe, no motion, no
+  see-through surfaces, 320 px, content policy. Nothing was tried with AWS yet.
+  930 Python tests, 254 web tests, 48 tests in a real Chrome. 90 rules of the page and 19 of its backend broken on purpose, all noticed.

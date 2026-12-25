@@ -46,6 +46,18 @@ class ScanLine(BaseModel):
     problem: Problem | None
 
 
+class ScannedRegion(BaseModel):
+    region: str
+    last_scan: ScanLine
+
+
+class AccountLine(BaseModel):
+    id: str
+    number: str
+    name: str | None  # the sign-in it was last scanned with
+    regions: list[ScannedRegion]
+
+
 class RegionLine(BaseModel):
     name: str
     on: bool

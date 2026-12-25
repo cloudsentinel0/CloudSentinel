@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "AccountLine": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/ScannedRegion"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "regions"
+        ],
+        "title": "AccountLine",
+        "type": "object"
+      },
+      "CallLine": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "say",
+          "answered",
+          "missed"
+        ],
+        "title": "CallLine",
+        "type": "object"
+      },
       "CheckIn": {
         "properties": {
           "profile": {
@@ -125,6 +191,39 @@
         "title": "CodeIn",
         "type": "object"
       },
+      "Coverage": {
+        "description": "What a gap means for the result comes in step 17, together with the regions and services we didn't look at.",
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/CallLine"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "missing_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Permissions",
+            "type": "array"
+          },
+          "not_read": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Not Read",
+            "type": "array"
+          }
+        },
+        "required": [
+          "calls",
+          "not_read",
+          "missing_permissions"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
       "Done": {
         "description": "`analysis` is the result to go to. There is none before step 17.",
         "properties": {
@@ -210,6 +309,46 @@
           "problem"
         ],
         "title": "Failed",
+        "type": "object"
+      },
+      "Gap": {
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "permission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "boolean"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "refused",
+          "count",
+          "cause",
+          "permission"
+        ],
+        "title": "Gap",
         "type": "object"
       },
       "PictureGrew": {
@@ -554,6 +693,23 @@
         "title": "ScanLine",
         "type": "object"
       },
+      "ScannedRegion": {
+        "properties": {
+          "last_scan": {
+            "$ref": "#/components/schemas/ScanLine"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "last_scan"
+        ],
+        "title": "ScannedRegion",
+        "type": "object"
+      },
       "SeenThing": {
         "properties": {
           "id": {
@@ -731,6 +887,87 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/accounts": {
+      "get": {
+        "description": "Newest scan first, accounts and regions alike.",
+        "operationId": "accounts_api_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountLine"
+                  },
+                  "title": "Response Accounts Api Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Accounts"
+      }
+    },
+    "/api/accounts/{account}/coverage": {
+      "get": {
+        "operationId": "what_we_read_api_accounts__account__coverage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "title": "Region",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coverage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "What We Read"
+      }
+    },
     "/api/check": {
       "post": {
         "description": "Two calls to AWS. Nothing is saved.",

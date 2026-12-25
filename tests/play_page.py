@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TypedDict
 
 import uvicorn
-from scans import Ticking
+from scans import Ticking, refused
 from served import SOON, SavedAws, Served
 
 import cloudsentinel.scan
@@ -31,6 +31,7 @@ class Different(TypedDict, total=False):
     profiles: list[str]
     regions: None  # this sign-in may not list them
     trouble: bool  # the sign-in has ended
+    refuse: list[str]  # calls that AWS refuses: "s3:GetBucketPolicy"
 
 
 class App:
@@ -62,6 +63,10 @@ class App:
         aws.hold_after = self.different.get("hold")
         if "regions" in self.different:
             aws.regions = None
+        if refuse := self.different.get("refuse"):
+            aws.replies = [
+                refused(r.ask) if f"{r.ask.service}:{r.ask.operation}" in refuse else r for r in aws.replies
+            ]
         if "profiles" in self.different:
             names = self.different["profiles"]
             aws.profiles = lambda: [Profile(name, "sso", None) for name in names]  # type: ignore[method-assign]

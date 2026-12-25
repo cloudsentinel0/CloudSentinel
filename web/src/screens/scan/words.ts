@@ -1,5 +1,6 @@
 import { count, type Story } from "../../api/events";
-import { few, many } from "../../parts/numbers";
+import { many } from "../../parts/numbers";
+import { summary } from "../words";
 
 const THINGS: Record<NonNullable<Story["things"]>[number]["kind"], [string, string]> = {
   server: ["server", "servers"],
@@ -16,9 +17,7 @@ export function title({ end, answers, ...story }: Story): string {
     return end.problem ? "This result is not complete" : "Stopped. This result is not complete";
   if (!answers.size) return "Done"; // an old scan, only its end is left
   const { read, missed } = count({ end, answers, ...story });
-  return missed
-    ? `Done. We read ${many(read, "setting")} and missed ${few(missed)}`
-    : `Done. We read all ${many(read, "setting")} we asked for`;
+  return `Done. ${summary(read, missed)}`;
 }
 
 /** Only what was seen. While it runs, "no servers" means "not so far". */

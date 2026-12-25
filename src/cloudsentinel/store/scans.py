@@ -20,6 +20,12 @@ class ScanRow:
     error: str | None  # a Problem as JSON
 
 
+def account_names(store: Store) -> dict[str, str | None]:
+    """The sign-in that each account was last scanned with: "lab"."""
+    with store.read() as db:
+        return {row["id"]: row["name"] for row in db.execute("SELECT id, name FROM account")}
+
+
 def scans(store: Store, *, account: str | None = None, scan: str | None = None) -> list[ScanRow]:
     """Newest first: all, those of one account, or the one with this ID."""
     with store.read() as db:

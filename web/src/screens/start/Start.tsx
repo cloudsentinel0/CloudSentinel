@@ -1,13 +1,14 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Refused } from "../../api/client";
-import { type Checked, useCheck, useProfiles, useStartScan } from "../../api/queries";
+import { type Checked, type Scan, useCheck, useProfiles, useStartScan } from "../../api/queries";
 import { Button } from "../../parts/Button";
 import { Pane } from "../../parts/Glass";
 import { Name } from "../../parts/Name";
 import { visible } from "../../parts/names";
 import { Pick } from "../../parts/Pick";
 import { Problem } from "../../parts/Problem";
+import { moment } from "../../parts/when";
 import { HOW, isRegion, place, spaced } from "./words";
 
 const SERVICES = [
@@ -152,7 +153,10 @@ export function Start() {
           ) : start.error ? (
             <Trouble error={start.error} />
           ) : known ? (
-            <Account known={known} region={region} />
+            <>
+              <Account known={known} region={region} />
+              {known.last_scan && <LastScan scan={known.last_scan} />}
+            </>
           ) : null}
         </div>
         <p className="mt-2 max-w-[66ch] text-small text-muted">
@@ -175,6 +179,31 @@ function Account({ known, region }: { known: Checked; region: string | null }) {
       {region && isRegion(region) ? `, in ${region}` : null}
       {known.hint && <span className="mt-1 block max-w-[66ch]">{known.hint}</span>}
     </>
+  );
+}
+
+function LastScan({ scan }: { scan: Scan }) {
+  const link = "text-text underline underline-offset-4";
+  if (scan.status === "running")
+    return (
+      <span className="mt-1 block">
+        A scan is running.{" "}
+        <Link to="/scan/$scan" params={{ scan: scan.id }} className={link}>
+          Show it
+        </Link>
+      </span>
+    );
+  return (
+    <span className="mt-1 block">
+      Last read on {moment(scan.started_at, Date.now())}, in {scan.region}.{" "}
+      <Link
+        to="/a/$account/$region/read"
+        params={{ account: scan.account, region: scan.region }}
+        className={link}
+      >
+        Show that result
+      </Link>
+    </span>
   );
 }
 

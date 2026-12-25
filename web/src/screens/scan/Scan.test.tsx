@@ -121,6 +121,18 @@ test("a scan from its first second to its end", async () => {
   expect(screen.queryByRole("button", { name: "Stop scan" })).toBeNull();
 });
 
+test("the end leads to what was read", async () => {
+  open();
+  await waitFor(() => expect(heading()).toBe("Signing in"));
+  tell(story(begun(), reply("a"), { kind: "done", analysis: null }));
+  await userEvent.click(await screen.findByRole("button", { name: "Show what we read" }));
+  expect(went).toHaveBeenCalledWith({
+    to: "/a/$account/$region/read",
+    params: { account: LINE.account, region: "us-east-1" },
+  });
+  expect(asked.filter((one) => one === "GET /api/scans/s1").length).toBeGreaterThan(1); // its state is new
+});
+
 test("nothing missed, and more things than fit in one message", () => {
   open();
   tell(story(begun(), reply("a"), { kind: "picture", things: [bucket], more: 299 }, { kind: "done" }));
@@ -151,9 +163,11 @@ test.each([
   ["failed", "The scan failed"],
 ])("%s with a problem: what happened, what to do, the command", async (kind, title) => {
   open();
+  await waitFor(() => expect(heading()).toBe("Signing in"));
   tell(story(begun(), reply("a"), { kind, problem: PROBLEM }));
   expect(heading()).toBe(title);
   for (const text of [PROBLEM.what, PROBLEM.do, PROBLEM.command, "Everything we read is saved."]) says(text);
+  expect(screen.queryByRole("button", { name: /^Show/ }) === null).toBe(kind === "failed");
   await userEvent.click(screen.getByRole("button", { name: "Scan again" }));
   expect(went).toHaveBeenCalledWith({ to: "/start" });
 });

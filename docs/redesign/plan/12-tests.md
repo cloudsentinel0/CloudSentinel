@@ -525,7 +525,7 @@ when a step is done, each of its rows must have a test with that number.
 | 184 | The port is taken | The next free one. If the person named the port: an error | `api/test_start` | 8 |
 | 185 | The browser doesn't open by itself | The link is in the terminal | `api/test_start` | 8 |
 | 186 | The AWS CLI is missing, or too old for `aws login` | How to get it, and the other ways to sign in | `collect/test_session` | 4 |
-| 187 | The web files were never built | The one command to build them, not an empty page | `api/test_start` | 9 |
+| 187 | The web files were never built | The one command to build them, not an empty page | `api/test_door` | 9 |
 | 188 | A computer that never saw it | Works from the README alone | by hand | 31 |
 
 ## 9. Speed

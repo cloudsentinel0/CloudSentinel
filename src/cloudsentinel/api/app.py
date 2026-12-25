@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from cloudsentinel.api.context import Context
-from cloudsentinel.api.routes import scans, session
+from cloudsentinel.api.routes import accounts, scans, session
 from cloudsentinel.api.runner import not_found
 from cloudsentinel.api.shell import Shell
 from cloudsentinel.errors import Problem, UserProblem
@@ -48,6 +48,7 @@ def build_routes(context: Context) -> FastAPI:
     )
     guarded.include_router(session.inside(context))
     guarded.include_router(scans.inside(context))
+    guarded.include_router(accounts.inside(context))
 
     @guarded.api_route("/{rest:path}", methods=EVERY_METHOD, include_in_schema=False)
     def nothing_here(rest: str) -> None:

@@ -6,7 +6,10 @@ import type { Checked, Profile } from "../../api/queries";
 import { newQueryClient } from "../../api/queries";
 
 const went = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => went }));
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => went,
+  Link: ({ to, children }: { to: string; children: string }) => <a href={to}>{children}</a>,
+}));
 const { Start } = await import("./Start");
 
 const LAB: Profile = { name: "lab", kind: "keys", region: "eu-west-1" };
@@ -168,6 +171,23 @@ test("regions that are switched off aren't offered", async () => {
   await user.click(box("Region"));
   const offered = (await screen.findAllByRole("option")).map((one) => one.textContent);
   expect(offered).toEqual(["eu-west-1, Ireland", "zz-new-1"]);
+});
+
+const LAST = { id: "s0", account: CHECKED.account, region: "eu-west-1", started_at: "2020-12-23T12:00:00Z" };
+test.each([
+  [
+    "done",
+    /Last read on 23 December 2020, .* in eu-west-1\./,
+    "Show that result",
+    "/a/$account/$region/read",
+  ],
+  ["running", /A scan is running\./, "Show it", "/scan/$scan"],
+])("the last scan of this account is %s", async (status, words, link, to) => {
+  routes["/api/check"] = () => ({ ...CHECKED, last_scan: { ...LAST, status } });
+  open();
+  await choose("AWS profile on this computer", /lab/);
+  await screen.findByText(words);
+  expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe(to);
 });
 
 test("a scan is running already: the button leads there", async () => {

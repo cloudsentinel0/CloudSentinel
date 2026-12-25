@@ -11,8 +11,9 @@ from cloudsentinel.aws.problems import connection_problem
 from cloudsentinel.aws.session import AwsSession
 from cloudsentinel.collect.asks import Ask, Status
 from cloudsentinel.collect.catalogue import call
-from cloudsentinel.collect.errors import LONGEST, Outcome, advice, classify, readable, refused_by, shorten
+from cloudsentinel.collect.errors import LONGEST, Outcome, classify, readable, shorten
 from cloudsentinel.collect.reader import LiveReader
+from cloudsentinel.collect.refusals import advice, refused_by
 from cloudsentinel.errors import UserProblem
 
 VPCS = call("ec2", "DescribeVpcs")

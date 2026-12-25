@@ -4,7 +4,7 @@ import { Pane } from "./Glass";
 /** The floating bar on every page. What stands on it comes from the page around it. */
 export function Bar({ children }: { children?: ReactNode }) {
   return (
-    <header className="fixed inset-x-0 top-3 z-50 mx-auto w-[min(76rem,100%-1.5rem)]">
+    <header className="group fixed inset-x-0 top-3 z-50 mx-auto w-[min(76rem,100%-1.5rem)]">
       <Pane
         radius={26}
         refraction={70}
@@ -14,7 +14,7 @@ export function Bar({ children }: { children?: ReactNode }) {
       >
         <span className="flex items-center gap-2.5 pr-2">
           <Mark />
-          <span className="heading text-[0.9688rem]" translate="no">
+          <span className="heading text-[0.9688rem] group-has-[nav]:max-md:sr-only" translate="no">
             CloudSentinel
           </span>
         </span>

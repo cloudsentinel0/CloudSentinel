@@ -46,6 +46,7 @@ class Call:
     batch: int | str
     about: str
     page: str
+    group: str = ""  # the heading in the file, and the line on "What we read"
     rows: tuple[str, ...] = ()
     size: int | None = None
     send: Mapping[str, Any] = field(default_factory=dict)
@@ -96,18 +97,18 @@ def lists() -> tuple[ListOf, ...]:
 def read(text: str) -> dict[str, Call]:
     """Checks the file while reading it. A typo must stop the app, not quietly change what we read."""
     calls: dict[str, Call] = {}
-    for group in yaml.safe_load(text).values():
+    for heading, group in yaml.safe_load(text).items():
         for name, fields in group.items():
             if name in calls:
                 raise ValueError(f"{name} is in the catalogue twice")
             try:
-                calls[name] = _call(name, dict(fields))
+                calls[name] = _call(name, heading, dict(fields))
             except (KeyError, TypeError, ValueError) as error:
                 raise ValueError(f"{name} in the catalogue: {error}") from error
     return calls
 
 
-def _call(name: str, f: dict[str, Any]) -> Call:
+def _call(name: str, group: str, f: dict[str, Any]) -> Call:
     service, operation = name.split(":")
     may = f.pop("may", f"{SIGNED_AS.get(service, service)}:{operation}")
     rows = f.pop("rows", [])
@@ -117,6 +118,7 @@ def _call(name: str, f: dict[str, Any]) -> Call:
         batch=f.pop("batch"),
         about=f.pop("about"),
         page=f.pop("page"),
+        group=group,
         rows=(rows,) if isinstance(rows, str) else tuple(rows),
         size=f.pop("size", None),
         send=MappingProxyType(f.pop("send", {})),

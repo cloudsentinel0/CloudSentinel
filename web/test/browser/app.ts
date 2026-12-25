@@ -19,6 +19,7 @@ export interface Different {
   profiles?: string[];
   regions?: null;
   trouble?: boolean;
+  refuse?: string[];
 }
 
 /** Each test has its own app on its own port. On every page: no request leaves it, and the console stays empty. */
@@ -80,3 +81,23 @@ export async function looksRight(page: Page) {
 }
 
 export { expect };
+
+/** The link works once. */
+export async function openAndScan(page: Page, app: App) {
+  await page.goto(app.link);
+  await startScan(page);
+}
+
+/** Picks the first profile, the region and EC2, and starts. */
+export async function startScan(page: Page) {
+  for (const [what, which] of [
+    ["AWS profile on this computer", /./],
+    ["Region", /us-east-1/],
+    ["Start from", /EC2/],
+  ] as const) {
+    await page.getByRole("combobox", { name: what }).click();
+    await page.getByRole("option", { name: which }).first().click();
+  }
+  await page.getByRole("button", { name: "Start scan" }).click();
+  await expect(page).toHaveURL(/\/scan\/[^/]+$/); // a small account is read before anybody sees it running
+}

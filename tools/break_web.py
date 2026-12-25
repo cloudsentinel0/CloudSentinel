@@ -15,6 +15,14 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 C, S, A, G, Y = "api/client.ts", "api/session.ts", "App.tsx", "parts/Bar.tsx", "styles.css"
 T, N, P = "screens/start/Start.tsx", "parts/names.ts", "parts/Button.tsx"
 Q, W = "api/queries.ts", "screens/start/words.ts"
+R, U, X, AGO, K, SUM = (
+    "screens/read/Read.tsx",
+    "screens/read/words.ts",
+    "screens/Top.tsx",
+    "parts/when.ts",
+    "parts/Copy.tsx",
+    "screens/words.ts",
+)
 E, L, V, M = "api/events.ts", "screens/scan/Scan.tsx", "screens/scan/words.ts", "parts/numbers.ts"
 NEAR = {
     C: "src/api/client.test.ts",
@@ -27,6 +35,10 @@ NEAR = {
     E: "src/api/events.test.ts",
     **dict.fromkeys((L, V), "src/screens/scan/Scan.test.tsx"),
     M: "src/parts/numbers.test.ts",
+    **dict.fromkeys((R, U, K), "src/screens/read/Read.test.tsx"),
+    X: "src/screens/Top.test.tsx",
+    AGO: "src/parts/when.test.ts",
+    SUM: "src/screens/read/Read.test.tsx",
 }
 
 BREAKS = [
@@ -128,7 +140,7 @@ BREAKS = [
     Break("the problem isn't shown", L, "      {problem && (", "      {false && problem && ("),
     Break("refusals go unsaid", L, "{refused > 0 && (", "{refused < 0 && ("),
     Break("the scan is over and still busy", L, "const busy = !end && ", "const busy = "),
-    Break("missed settings go unsaid", V, "return missed\n", "return !missed\n"),
+    Break("missed settings go unsaid", SUM, "  missed\n", "  !missed\n"),
     Break("a stopped scan looks complete", V, 'if (end.kind === "stopped")', 'if (end.kind === "failed")'),
     Break("no servers is said although there may be some", V, "  if (more) return", "  if (more < 0) return"),
     Break(
@@ -138,6 +150,42 @@ BREAKS = [
         'thing.kind === "none")) return seen;',
     ),
     Break("a comma is missing", M, 'n.toLocaleString("en-US")', "String(n)"),
+    # What we read, and the bar
+    Break("the gaps are missing", R, "<Gaps gaps={gaps} />", ""),
+    Break("the reason is missing", R, "{gap.cause}</span>", "</span>"),
+    Break("the permission is missing", R, "{gap.permission && (", "{false && ("),
+    Break("a gap's name hides signs", R, "{visible(gap.what)}", "{gap.what}"),
+    Break("missed calls look answered", R, "{line.missed.toLocaleString", "{line.answered.toLocaleString"),
+    Break("an unfinished scan looks complete", R, "{unfinished && ", "{false && "),
+    Break("the state of another account counts", R, "one.id === account", "true"),
+    Break(
+        "no answer is called a refusal",
+        U,
+        "not_read.filter((gap) => gap.refused).map((gap) => gap.count));\n  const other",
+        "not_read.map((gap) => gap.count));\n  const other",
+    ),
+    Break(
+        "a gap counts once, however many it stands for",
+        U,
+        "not_read.filter((gap) => !gap.refused).map((gap) => gap.count)",
+        "not_read.filter((gap) => !gap.refused).map(() => 1)",
+    ),
+    Break("almost nothing was read, and nobody says so", U, "refused > 4 * read", "refused < 0"),
+    Break("the policy allows everything", U, "Action: permissions", 'Action: "*"'),
+    Break("copying failed, and nobody says so", K, 'become("refused");', ""),
+    Break("the text isn't selected", K, "box?.select()", "undefined"),
+    Break("a second scan is offered while one runs", X, "{here && !running && ", "{here && "),
+    Break(
+        "the bar leads to an older result",
+        X,
+        "a.last_scan.started_at < b.last_scan.started_at",
+        "a.last_scan.started_at > b.last_scan.started_at",
+    ),
+    Break("an old result looks new", X, 'old(at, now) ? "text-honey"', 'old(at, now) ? "text-soft"'),
+    Break("the bar never hears that the scan ended", Q, "? 3000", "? false"),
+    Break("the bar asks for ever", Q, "? 3000\n        : false", "? 3000\n        : 3000"),
+    Break("a clock that is behind", AGO, "if (past < MINUTE)", "if (past < MINUTE && past >= 0)"),
+    Break("another year isn't said", AGO, "year(at) !== year(new Date(now))", "false"),
 ]
 
 

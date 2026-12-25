@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/api/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description Newest scan first, accounts and regions alike.
+         */
+        get: operations["accounts_api_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What We Read */
+        get: operations["what_we_read_api_accounts__account__coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/check": {
         parameters: {
             query?: never;
@@ -131,6 +168,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountLine */
+        AccountLine: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Number */
+            number: string;
+            /** Regions */
+            regions: components["schemas"]["ScannedRegion"][];
+        };
+        /** CallLine */
+        CallLine: {
+            /** Answered */
+            answered: number;
+            /** Group */
+            group: string;
+            /** Missed */
+            missed: number;
+            /** Say */
+            say: string;
+        };
         /** CheckIn */
         CheckIn: {
             /** Profile */
@@ -169,6 +228,18 @@ export interface components {
             code: string;
         };
         /**
+         * Coverage
+         * @description What a gap means for the result comes in step 17, together with the regions and services we didn't look at.
+         */
+        Coverage: {
+            /** Calls */
+            calls: components["schemas"]["CallLine"][];
+            /** Missing Permissions */
+            missing_permissions: string[];
+            /** Not Read */
+            not_read: components["schemas"]["Gap"][];
+        };
+        /**
          * Done
          * @description `analysis` is the result to go to. There is none before step 17.
          */
@@ -190,6 +261,19 @@ export interface components {
              */
             kind: "failed";
             problem: components["schemas"]["Problem"];
+        };
+        /** Gap */
+        Gap: {
+            /** Cause */
+            cause: string;
+            /** Count */
+            count: number;
+            /** Permission */
+            permission: string | null;
+            /** Refused */
+            refused: boolean;
+            /** What */
+            what: string;
         };
         /** PictureGrew */
         PictureGrew: {
@@ -316,6 +400,12 @@ export interface components {
              */
             status: "running" | "done" | "partial" | "stopped" | "failed" | "interrupted";
         };
+        /** ScannedRegion */
+        ScannedRegion: {
+            last_scan: components["schemas"]["ScanLine"];
+            /** Region */
+            region: string;
+        };
         /** SeenThing */
         SeenThing: {
             /** Id */
@@ -399,6 +489,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accounts_api_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLine"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    what_we_read_api_accounts__account__coverage_get: {
+        parameters: {
+            query: {
+                region: string;
+            };
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coverage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     check_api_check_post: {
         parameters: {
             query?: never;

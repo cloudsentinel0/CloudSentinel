@@ -8,6 +8,8 @@ type Shapes = components["schemas"];
 export type Profile = Shapes["ProfileLine"];
 export type Checked = Shapes["CheckOut"];
 export type Scan = Shapes["ScanLine"];
+export type Account = Shapes["AccountLine"];
+export type Coverage = Shapes["Coverage"];
 
 /** Nothing is asked twice by itself. A lost connection is the business of session.ts. */
 export const newQueryClient = () =>
@@ -36,8 +38,33 @@ export const useCheck = (profile: Profile | null) =>
       ),
   });
 
-export const useStartScan = () =>
-  useMutation({ mutationFn: (body: Shapes["ScanIn"]) => ask(api.POST("/api/scans", { body })) });
+export function useStartScan() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Shapes["ScanIn"]) => ask(api.POST("/api/scans", { body })),
+    onSuccess: () => queries.invalidateQueries({ queryKey: ["accounts"] }),
+  });
+}
+
+export const allAccounts = () => ask(api.GET("/api/accounts"));
+
+/** Every scanned account, the newest scan first. Asked again every three seconds, but only while one is running. */
+export const useAccounts = () =>
+  useQuery({
+    queryKey: ["accounts"],
+    queryFn: allAccounts,
+    refetchInterval: ({ state }) =>
+      state.data?.some((one) => one.regions.some((place) => place.last_scan.status === "running"))
+        ? 3000
+        : false,
+  });
+
+export const useCoverage = (account: string, region: string) =>
+  useQuery({
+    queryKey: ["coverage", account, region],
+    queryFn: () =>
+      ask(api.GET("/api/accounts/{account}/coverage", { params: { path: { account }, query: { region } } })),
+  });
 
 export const useStopScan = () =>
   useMutation({
@@ -59,7 +86,9 @@ export function useStory(scan: string) {
     return follow(scan, {
       tell(story, lost) {
         become({ story, lost });
-        if (story.end) again();
+        if (!story.end) return;
+        again();
+        for (const key of ["accounts", "coverage"]) void queries.invalidateQueries({ queryKey: [key] });
       },
       gone: again,
     });

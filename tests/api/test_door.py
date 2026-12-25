@@ -212,6 +212,7 @@ def test_localhost_leads_to_the_name_that_the_cookie_belongs_to(served: Served) 
     assert (reply.status_code, reply.headers["location"]) == (307, "http://127.0.0.1:8750/servers/x")
 
 
+@pytest.mark.row(187)
 def test_without_built_pages(store: Store, now: datetime, tmp_path: Path) -> None:
     bare = Served(store, Ticking(now), tmp_path / "missing")
     reply = bare.new_client().get("/")

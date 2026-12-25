@@ -8,6 +8,7 @@ D, H, L, E = "api/door.py", "api/shell.py", "api/log.py", "api/events.py"
 R, A, C = "api/runner.py", "api/app.py", "api/routes/scans.py"
 S, M, V, B = "api/routes/session.py", "__main__.py", "collect/live.py", "store/db.py"
 J, N = "scan.py", "api/schemas.py"
+G, P, U, W = "account/coverage.py", "store/replies.py", "api/routes/accounts.py", "store/scans.py"
 
 NEAR = {
     **dict.fromkeys((D, H, L, A, N), "tests/api/test_door.py"),
@@ -15,6 +16,9 @@ NEAR = {
     **dict.fromkeys((R, S, J), "tests/api/test_scans.py"),
     **dict.fromkeys((M, B), "tests/api/test_start.py"),
     V: "tests/collect/test_live.py",
+    G: "tests/account/test_coverage.py",
+    **dict.fromkeys((P, W), "tests/store/test_last_answers.py"),
+    U: "tests/api/test_accounts.py",
 }
 
 BREAKS = [
@@ -239,6 +243,49 @@ BREAKS = [
         "lanes = Lanes(waiting=lambda lane, seconds: progress(Waiting(lane=lane, seconds=round(seconds, 1))))",
         "lanes = Lanes()",
     ),
+    # What we read
+    Break(
+        "half an answer counts as read",
+        G,
+        "if a.status not in COMPLETE])",
+        "if a.status in {Status.DENIED}])",
+    ),
+    Break("missed calls aren't counted", G, "missed=len(inside) - len(came)", "missed=0"),
+    Break(
+        "what was refused is named as read",
+        G,
+        "came = [a.ask for a in inside if a.status in COMPLETE]",
+        "came = [a.ask for a in inside]",
+    ),
+    Break(
+        "a permission is offered against the organization",
+        G,
+        "helps = refused and refused_by(one.error_text) is None",
+        "helps = refused",
+    ),
+    Break("a permission is offered when AWS was busy", G, "helps = refused and", "helps ="),
+    Break("no answer is called a refusal", G, "refused = one.status is Status.DENIED", "refused = True"),
+    Break("one line per bucket", G, "alike[_call(a.ask).name, why]", "alike[str(a.ask), why]"),
+    Break("different reasons in one gap", G, "alike[_call(a.ask).name, why]", 'alike[_call(a.ask).name, ""]'),
+    Break("the order changes", G, "sorted(answers, key=lambda a: _place(a.ask))", "answers"),
+    Break("a long ARN stays long", G, 're.sub(r"\\barn:', 're.sub(r"\\bnever:'),
+    Break("an older scan is mixed in", P, "rows if went_on else rows[:1]", "rows"),
+    Break("the cut-off scan is forgotten", P, "rows if went_on else rows[:1]", "rows[:1]"),
+    Break(
+        "a scan that read nothing hides the good one",
+        P,
+        " AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id)",
+        "",
+    ),
+    Break("the first answer wins", P, "for scan in reversed(scans):", "for scan in scans:"),
+    Break("a scan looks at itself for a cut-off one", P, 'started, before=newest_one["id"]', "started"),
+    Break(
+        "an older scan stands for a region",
+        U,
+        ".setdefault(line.region, line)",
+        ".update({line.region: line})",
+    ),
+    Break("never scanned looks like nothing missed", U, "if answers is None:", "if False:"),
 ]
 
 if __name__ == "__main__":

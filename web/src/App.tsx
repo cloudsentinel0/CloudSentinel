@@ -14,17 +14,19 @@ export function App() {
   return (
     <GlassTheme>
       <div className="room" />
-      <Bar />
       {session.kind === "connected" ? (
         <QueryClientProvider client={queries}>
           <RouterProvider router={router} />
         </QueryClientProvider>
       ) : (
-        <main className="mx-auto grid min-h-dvh w-[min(66rem,100%)] content-center px-5 pt-24 pb-16">
-          <div aria-live="polite">
-            <Page session={session} />
-          </div>
-        </main>
+        <>
+          <Bar />
+          <main className="mx-auto grid min-h-dvh w-[min(66rem,100%)] content-center px-5 pt-24 pb-16">
+            <div aria-live="polite">
+              <Page session={session} />
+            </div>
+          </main>
+        </>
       )}
     </GlassTheme>
   );

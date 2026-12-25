@@ -624,7 +624,7 @@ listed here with the result it affects."
 |---|---|
 | "What we couldn't read" | What, what it means, the permission: "The key policy of alias/build-secrets." "build-runner stays at might. The key may stop the attacker." `kms:GetKeyPolicy` |
 | "Copy the missing permissions" | One policy statement with all of them |
-| Table | Read from, answered, refused. "S3 buckets", 38, 1. "Settings of 11 buckets. No file was opened or listed" |
+| Table | Read from, answered, missed (a busy AWS is no refusal, so the mockup's "Refused" became "Missed"). "S3 buckets", 38, 1. "Settings of 11 buckets. No file was opened or listed" |
 | "Where we lost the trail" (18) | `Result.open_ends`: where, why, the permission |
 | "What we didn't look at" | Regions and services: "Buckets in eu-west-1 were not read, no policy names them" |
 | "What settings can't show" | Fixed text: flaws in software, stolen logins, what your programs do |

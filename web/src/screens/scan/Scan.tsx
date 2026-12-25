@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Refused } from "../../api/client";
 import { count, type Story } from "../../api/events";
-import { useScan, useStopScan, useStory } from "../../api/queries";
+import { type Scan as Line, useScan, useStopScan, useStory } from "../../api/queries";
 import { Button } from "../../parts/Button";
 import { cn } from "../../parts/cn";
 import { few, many } from "../../parts/numbers";
@@ -46,7 +46,16 @@ export function Scan({ id }: { id: string }) {
       title={title(story)}
       button={
         end ? (
-          toStart
+          <div className="flex flex-wrap gap-3">
+            {end.kind !== "done" && toStart}
+            {end.kind !== "failed" && scan.data && (
+              <Button
+                onClick={() => void navigate({ to: "/a/$account/$region/read", params: at(scan.data) })}
+              >
+                {end.kind === "done" ? "Show what we read" : "Show what we have"}
+              </Button>
+            )}
+          </div>
         ) : (
           <Button quiet waits={stopping} onClick={() => stop.mutate(id)}>
             Stop scan
@@ -70,6 +79,8 @@ export function Scan({ id }: { id: string }) {
     </Page>
   );
 }
+
+const at = ({ account, region }: Line) => ({ account, region });
 
 function Rounds({ story: { rounds, settling, end } }: { story: Story }) {
   if (!rounds.length) return null;
