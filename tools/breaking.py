@@ -3,8 +3,10 @@
 Used by the break_*.py tools.
 """
 
+import contextlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -63,17 +65,23 @@ def _pytest(copy: Path, tests: str) -> int:
         "no:xdist",
     ]
     more = {"PYTHONPATH": str(copy / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
+    tests_run = subprocess.Popen(
+        [*command, tests],
+        cwd=copy,
+        env={**os.environ, **more},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
     try:
-        return subprocess.run(
-            [*command, tests],
-            cwd=copy,
-            env={**os.environ, **more},
-            capture_output=True,
-            check=False,
-            timeout=MOST_SECONDS,
-        ).returncode
+        return tests_run.wait(MOST_SECONDS)
     except subprocess.TimeoutExpired:
         return TOO_LONG  # not "noticed": slow tests that pass would look the same
+    finally:
+        # some tests start the real program, and a broken rule can leave it running
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(tests_run.pid, signal.SIGKILL)
+        tests_run.wait()
 
 
 def run(breaks: list[Break], tests: str, near: Mapping[str, str] | None = None) -> int:

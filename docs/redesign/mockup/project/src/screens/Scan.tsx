@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LightMap } from "@/components/LightMap";
+import { ScanMap } from "@/components/ScanMap";
 import { look } from "@/data";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ export function Scan({ done, stop }: { done: () => void; stop: () => void }) {
         {over ? <button type="button" onClick={done} className="h-10 rounded-full bg-violet px-5 text-[0.875rem] font-semibold hover:bg-[#8b50f5] active:scale-[0.97]">Show the results</button>
           : <button type="button" onClick={stop} className="h-10 rounded-full border border-[rgb(217_204_255/0.22)] px-5 text-[0.875rem] font-medium hover:bg-white/5 active:scale-[0.97]">Stop scan</button>}
       </div>
-      <div className="mt-2 h-[448px] max-md:hidden"><LightMap state={look(new Set())} path={null} onOpen={() => {}} stage={round} /></div>
+      {over ? <div className="mt-2 h-[448px] max-md:hidden"><LightMap state={look(new Set())} path={null} onOpen={() => {}} stage={round} /></div> : <ScanMap round={round} />}
       <ol className="mx-auto mt-4 grid w-[min(80rem,100%-2.5rem)] gap-x-6 gap-y-5 md:grid-cols-5">
         {ROUNDS.map((r, i) => {
           const s = i + 1 < round ? "read" : i + 1 === round ? "now" : "next";
