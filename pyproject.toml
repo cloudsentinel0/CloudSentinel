@@ -41,7 +41,7 @@ packages = ["src/cloudsentinel"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tests"]     # for helpers like play_aws.py
+pythonpath = ["tests", "tools"]     # for helpers like play_aws.py, and to test our own tools
 # importlib: two folders may both have a test_errors.py
 addopts = "-q --strict-markers --import-mode=importlib"
 markers = [
@@ -62,6 +62,7 @@ max-line-length = 120     # code is wrapped at 110 by the formatter. This is for
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
+"tools/break_*.py" = ["E501"]     # the text to break stays in one piece
 "tools/*" = ["S603"]     # these start our own checks, never a command from outside
 
 [tool.mypy]

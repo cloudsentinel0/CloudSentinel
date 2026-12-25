@@ -140,8 +140,8 @@ The rules, each one tested by a story and by breaking it on purpose:
 
 A list that was refused, that has missing pages or that comes without its list field never says that something is gone.
 
-For rule 4 the catalogue gets one more field on lists, `born`, which names the field with the creation time. Until step 4 brings the catalogue,
-`LISTS` in `store/replies.py` holds the one for buckets:
+For rule 4 the catalogue has one more field on lists, `born`, which names the field with the creation time. Users and roles are in it too: an
+older reply about the access keys of a user doesn't count for a new user with the same name.
 
 | Thing | Known by | `born` |
 |---|---|---|

@@ -25,7 +25,7 @@ PUBLIC = {"Policy": "everyone may read"}
 SHUT = {"Policy": "only our role may read"}
 LAB = {
     SERVERS: {"Reservations": ["i-1"]},
-    ROLES: {"RoleDetailList": ["app"]},
+    ROLES: {"RoleDetailList": [{"RoleName": "app", "CreateDate": OLD}]},
     BUCKETS: buckets(("acme-backups", OLD), ("acme-customers", OLD)),
     POLICY: PUBLIC,
 }

@@ -62,10 +62,12 @@ src/cloudsentinel/
   aws/
     session.py            sign-in: profiles, regions, one client per service and region (4)
     caller.py             who are we, is it root, which account (4)
+    problems.py           what went wrong while signing in, and what to do (4)
 
   collect/
     catalogue.yaml        every AWS call we may make (4)
     catalogue.py          reads and checks that file (4)
+    scanner-policy.json   the read-only policy, made from it (4)
     asks.py               Ask, Reply, Status: what we ask and what came back (2)
     reader.py             AwsReader, LiveReader, ReplayReader (5)
     pages.py              follow pages until the end (5)
@@ -176,7 +178,7 @@ See `11-screens.md`, section 3.
 | File | What it does | Step |
 |---|---|---|
 | `check.py` | All checks side by side | 1 |
-| `break_store.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 10, 13, 15, 16, 19 |
+| `break_store.py`, `break_collect.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 4, 10, 13, 15, 16, 19 |
 | `breaking.py` | What the break tools share: copy, break, run the tests | 3 |
 | `make_policy.py` | Builds `scanner-policy.json` from the catalogue | 4 |
 | `check_catalogue.py` | Does every call, parameter and list exist in boto3? | 4 |

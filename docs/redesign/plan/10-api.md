@@ -128,7 +128,7 @@ class Problem(BaseModel):
 | 403 | `wrong_address` | Host or origin is not ours |
 | 404 | `not_found`, `no_result` | `no_result`: "Nothing was scanned here yet. Start a scan" |
 | 409 | `scan_running` | With the ID of that scan, so the page can go there |
-| 409 | `root_user`, `signed_out`, `no_profile`, `half_key`, `wrong_key`, `mfa_needed`, `wrong_clock` | Sign-in problems, texts in 03, section 2 |
+| 409 | `root_user`, `signed_out`, `no_profile`, `half_key`, `wrong_key`, `mfa_needed`, `wrong_clock`, `role_refused`, `broken_config` | Sign-in problems, texts in 03, section 2 |
 | 409 | `result_changed` | There is a newer result. Load the page again |
 | 413 | `bad_input` | More than 64 KB sent, or no length given |
 | 500 | `bug` | "Something broke on our side. Number ab12cd34, the details are in the log." Never the text of the exception |

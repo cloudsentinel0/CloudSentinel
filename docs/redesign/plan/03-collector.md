@@ -36,17 +36,18 @@ No key fields in the browser, ever. The app uses the sign-ins that the AWS CLI a
 # aws/session.py
 @dataclass(frozen=True, slots=True)
 class Profile: name: str; kind: Literal["login", "sso", "keys", "role", "process", "environment"]; region: str | None
-def profiles() -> list[Profile]                      # names and kinds only. Never reads a key value
+def profiles() -> list[Profile]                      # names and kinds only, never the value of a key. "" = the keys of this terminal
 class AwsSession:
     @classmethod
-    def open(cls, profile: str | None) -> "AwsSession"
-    def client(self, service: str, region: str) -> BaseClient      # one per service and region, reused
-    def regions(self) -> list[Region]                               # name, on or off
+    def open(cls, profile: str, calls: Collection[str]) -> "AwsSession"
+    def client(self, service: str, region: str) -> BaseClient      # one per service and region. Refuses calls that aren't in `calls`
+    def regions(self, now) -> list[Region] | None                   # name, on or off. None: this sign-in may not list them
+    def problem(self, error, now, *, first=True) -> UserProblem | None     # texts from aws/problems.py
 
 # aws/caller.py
 @dataclass(frozen=True, slots=True)
-class Caller: account: str; partition: str; arn: str; kind: Literal["user", "role", "root", "federated"]; name: str
-def who_am_i(session) -> Caller
+class Caller: account: str; partition: str; arn: str; kind: Literal["user", "role", "federated"]; name: str; hint: str | None
+def who_am_i(session, now) -> Caller     # the root user is a UserProblem
 ```
 
 Client settings: `Config(retries={"mode": "standard", "max_attempts": 8}, connect_timeout=5, read_timeout=60,
@@ -55,6 +56,12 @@ max_pool_connections=16, ignore_configured_endpoint_urls=True, user_agent_extra=
 - `ignore_configured_endpoint_urls`: a profile that points at a local fake AWS must not be mistaken for the real one.
 - The user agent makes our calls easy to find in CloudTrail.
 - `standard` retries. AWS advises against `adaptive` as a general default.
+
+- boto3 would ask for a code in the terminal and wait there for ever. We answer "needs a code" instead, and read the sign-ins that the
+  AWS CLI saved (`~/.aws/cli/cache`), so typing the code once in the terminal is enough. We never write there.
+- A profile without a sign-in never falls back to the role of the machine it runs on.
+- An old key in `~/.aws/credentials` wins over `aws login` in boto3. The list then says "keys", because that is what will be used.
+- An ended sign-in can show while a client is being made, before any call.
 
 **Before a scan starts** the screen shows "Account 1111…, as role X, in us-east-1" and one button. The scan stops with a clear
 text when:
@@ -67,11 +74,13 @@ text when:
 | Wrong key | `InvalidClientTokenId`, `SignatureDoesNotMatch` | "AWS doesn't accept this key" |
 | MFA needed | `RefreshWithMFAUnsupportedError`, a profile with `mfa_serial` | "Sign in once in the terminal", with the command |
 | Clock is wrong | `RequestTimeTooSkewed`, `SignatureDoesNotMatch` with a time in the text | "Your computer's clock is off by N minutes" |
-| No internet | `EndpointConnectionError`, `ConnectTimeoutError` on the first call | "Can't reach AWS" |
+| No internet | `EndpointConnectionError`, `ConnectTimeoutError` on the first call | "Can't reach AWS". A proxy and a company certificate have their own text |
+| May not take its role | `AssumeRole` or `GetRoleCredentials` refused | "AWS didn't let lab take its role" |
+| AWS files make no sense | `ConfigParseError`, `InvalidConfigError`, `InfiniteLoopConfigError` | Which files to look at |
 
 ## 3. The scanner's own permissions
 
-`tools/make_policy.py` builds `scanner-policy.json` from the catalogue: **115 read permissions, nothing else**, plus a Deny on
+`tools/make_policy.py` builds `src/cloudsentinel/collect/scanner-policy.json` from the catalogue: **115 read permissions, nothing else**, plus a Deny on
 24 kinds of contents (files, secret values, parameter values, decrypting, table items, logs, queue messages, function code,
 console output, becoming another role). A Deny wins even if somebody later adds more rights. It takes 4,152 of the 6,144
 characters that one policy may have, and the tool refuses to build a policy whose Deny would block a call we need.
@@ -83,7 +92,8 @@ characters that one policy may have, and the tool refuses to build a policy whos
 
 ## 4. The catalogue
 
-`collect/catalogue.yaml` lists every call the app can make. **A call that isn't in it can't be made.** 128 calls: 50 for
+`collect/catalogue.yaml` lists every call the app can make. **A call that isn't in it can't be made**: every AWS client
+checks the list before it sends anything. 128 calls: 50 for
 batch 1, then 9, 8, 24 and 23 for the later batches, 3 only for fix texts, 1 optional, 10 kept for after version 1.
 
 ```yaml
@@ -100,7 +110,7 @@ s3:GetBucketPolicy: {batch: 1, about: "policy of {Bucket}", page: one, takes: [B
 | `may` | The permission, when its name differs from the call |
 | `where` | `region`, `global` (one fixed region), `item` (the region where the thing lives) |
 | `batch` | Which attack steps first need it |
-| `born` (new) | The field with the creation time, see 02, section 5 |
+| `born` (new) | For names that can be used again: which list, its name field, its creation time, and the parameter that other calls use. See 02, section 5 |
 | `size` (new) | Page size. 1,000 for most EC2 calls. AWS asks for pages, unpaged calls get slowed down sooner |
 | `lane` (new) | Which speed limit it belongs to |
 
@@ -109,11 +119,14 @@ s3:GetBucketPolicy: {batch: 1, about: "policy of {Bucket}", page: one, takes: [B
 @dataclass(frozen=True, slots=True)
 class Call: service: str; operation: str; about: str; page: str; rows: str | None; send: Mapping; takes: tuple[str, ...]; none: frozenset[str]; permission: str | None; where: str; batch: int | str; ...
 def load() -> Mapping[str, Call]                     # checks the file while reading it
+def lists() -> tuple[ListOf, ...]                    # every `born`, for the store
+Call.ask(region, **params) -> Ask                    # refuses missing, unknown and empty parameters
 def call(service, operation) -> Call                 # KeyError text: "s3:PutObject is not in the catalogue"
 ```
 
 `tools/check_catalogue.py` (from `checks/catalog_check.py`) runs in the tests: every call, parameter, list and paging rule
-exists in boto3, no operation name starts with a word that changes things, and every permission exists.
+exists in boto3, and every operation name starts with a word that only reads. With `--actions FOLDER` (AWS's service reference) it also checks
+that every permission exists and only reads. `tools/known_fields.json` holds the fields of every reply we use, so new ones are noticed.
 
 ## 5. One call, from start to end
 

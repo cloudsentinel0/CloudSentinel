@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 3 are built and all checks pass.
-- **Next step:** step 4, the call list and sign-in (`plan/03`).
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 4 are built and all checks pass.
+- **Next step:** step 5, the reader (`plan/03`, section 5). The owner said yes to steps 4, 5 and 6.
 - **Waiting for the owner:** before step 9, yes or no to the look.
 
 ## The idea in five lines
@@ -109,6 +109,10 @@ The plan is right in all of these.
   refusals too, or "we couldn't check it again" would turn into "nothing happened since".
 - **Step 3:** SQLite keeps the comments of `schema.sql` in the database file. Harmless, but a search for `111122223333` finds one.
 
+- **Step 4:** an ended `aws login` already fails while the client is being made, before any call. Every `client()` stands inside the `try`.
+- **Step 4:** boto3 asks for a second-factor code in the terminal and waits. In an app with a browser that looks like a freeze.
+- **Step 4:** users and roles can be made again under the same name too, not only buckets.
+
 ## Log
 
 - **2026-12-24** Research finished and saved here. Prototype on the Terraform lab finds exactly its 3 real paths. Full redesign agreed.
@@ -126,3 +130,6 @@ The plan is right in all of these.
   address sets agree with Python's own library. Of 35 rules broken by hand 32 were noticed, the other three change nothing.
 - **2026-12-25** **Step 3 done:** `settings.py`, `store/` (tables, data folder, saving, joining, clean-up, forget), `tools/break_store.py`. 252 tests in all.
   A program killed while saving left a good database 20 times out of 20. 41 rules broken on purpose, all noticed. Two of them only after two more tests.
+- **2026-12-25** **Step 4 done:** the list of 128 calls, a guard that refuses every other call before it is sent, the read-only policy (115
+  permissions, checked again against AWS's own list), sign-in with the profiles of the AWS CLI, and a text for each sign-in problem. 354 tests.
+  27 rules broken on purpose, all noticed.

@@ -1,0 +1,173 @@
+# Every AWS call CloudSentinel can make, and how. A call that is not in this file can't be made. All of them only read settings.
+# The rules decide WHEN: a call is made because a rule asked for it.
+#
+# about  plain words, for the "What we read" page. {X} is filled with a parameter
+# page   one of: auto (boto3 knows how), a token name (we page by hand), all (AWS returns everything at once), one (a single thing)
+# rows   the list in the reply. Missing when the reply is a single thing
+# size   entries per page. AWS slows down callers sooner who don't ask for pages
+# send   parameters we always send
+# takes  parameters that come from the rule that asks
+# none   error codes that mean "there is none". That is knowledge, not a refusal
+# may    the permission it needs, when its name differs from the call. "-" = needs no permission
+# where  region (default), global (one fixed region), item (the region where the thing itself lives)
+# born   for things whose name can be used again after they were deleted: which list, the field with the name, the field with
+#        the creation time, and the parameter that other calls use for the name (plan/02, section 5, rule 4)
+# lane   which speed limit counts, when it isn't the one of the service (lanes.py)
+# batch  the group of attack steps that first needs it. fix = only for fix texts. optional = off until the owner switches it on.
+#        later = not in version 1
+
+Account:
+  sts:GetCallerIdentity: {batch: 1, about: who we are, page: one, may: "-"}
+  ec2:DescribeRegions: {batch: 1, about: regions of this account, page: all, rows: Regions, send: {AllRegions: true}}
+  ec2:GetManagedResourceVisibility: {batch: 1, about: whether AWS hides servers it manages for you, page: one}
+  ec2:DescribeVpcBlockPublicAccessOptions: {batch: 1, about: the region-wide internet block, page: one}
+  ec2:DescribeVpcBlockPublicAccessExclusions: {batch: 1, about: networks left out of the internet block, page: NextToken, rows: VpcBlockPublicAccessExclusions}
+
+Organization:
+  organizations:DescribeOrganization: {batch: 1, about: whether the account belongs to an organization, page: one, where: global, none: [AWSOrganizationsNotInUseException]}
+  organizations:ListParents: {batch: 1, about: "where {ChildId} sits in the organization", page: auto, rows: Parents, takes: [ChildId], where: global}
+  organizations:ListPoliciesForTarget: {batch: 1, about: "limits set on {TargetId}", page: auto, rows: Policies, takes: [TargetId, Filter], where: global}
+  organizations:DescribePolicy: {batch: 1, about: "text of limit {PolicyId}", page: one, takes: [PolicyId], where: global}
+
+Servers and network:
+  ec2:DescribeInstances: {batch: 1, about: servers, page: auto, rows: Reservations, send: {IncludeManagedResources: true}, size: 1000}
+  ec2:DescribeNetworkInterfaces: {batch: 1, about: network cards, page: auto, rows: NetworkInterfaces, send: {IncludeManagedResources: true}, size: 1000}
+  ec2:DescribeSecurityGroups: {batch: 1, about: security groups, page: auto, rows: SecurityGroups, size: 1000}
+  ec2:DescribeSecurityGroupVpcAssociations: {batch: 1, about: security groups shared between networks, page: auto, rows: SecurityGroupVpcAssociations, size: 1000}
+  ec2:DescribeManagedPrefixLists: {batch: 1, about: address lists, page: auto, rows: PrefixLists, size: 100}
+  ec2:GetManagedPrefixListEntries: {batch: 1, about: "addresses in {PrefixListId}", page: auto, rows: Entries, takes: [PrefixListId], size: 100}
+  ec2:DescribeVpcs: {batch: 1, about: networks (VPCs), page: auto, rows: Vpcs, size: 1000}
+  ec2:DescribeSubnets: {batch: 1, about: subnets, page: auto, rows: Subnets, size: 1000}
+  ec2:DescribeRouteTables: {batch: 1, about: route tables, page: auto, rows: RouteTables, size: 100}
+  ec2:DescribeNetworkAcls: {batch: 1, about: subnet filters (network ACLs), page: auto, rows: NetworkAcls, size: 1000}
+  ec2:DescribeInternetGateways: {batch: 1, about: internet gateways, page: auto, rows: InternetGateways, size: 1000}
+  ec2:DescribeIamInstanceProfileAssociations: {batch: 2, about: roles being attached or removed right now, page: auto, rows: IamInstanceProfileAssociations, size: 1000}
+  ec2:DescribeVpcEndpoints: {batch: 2, about: private connections to AWS services, page: auto, rows: VpcEndpoints, size: 1000}
+  ec2:DescribeInstanceConnectEndpoints: {batch: 5, about: EC2 Instance Connect endpoints, page: auto, rows: InstanceConnectEndpoints, size: 50}
+  ec2:DescribeVpcPeeringConnections: {batch: later, about: connected networks, page: auto, rows: VpcPeeringConnections, size: 1000}
+  ec2:DescribeTransitGateways: {batch: later, about: transit gateways, page: auto, rows: TransitGateways, size: 1000}
+  ec2:DescribeTransitGatewayVpcAttachments: {batch: later, about: networks on a transit gateway, page: auto, rows: TransitGatewayVpcAttachments, size: 1000}
+  ec2:DescribeTransitGatewayRouteTables: {batch: later, about: transit gateway route tables, page: auto, rows: TransitGatewayRouteTables, size: 1000}
+  ec2:SearchTransitGatewayRoutes: {batch: later, about: "routes of {TransitGatewayRouteTableId}", page: auto, rows: Routes, takes: [TransitGatewayRouteTableId, Filters], size: 1000}
+  network-firewall:ListFirewalls: {batch: 5, about: network firewalls, page: auto, rows: Firewalls}
+  network-firewall:DescribeFirewall: {batch: 5, about: "firewall {FirewallArn}", page: one, takes: [FirewallArn]}
+  network-firewall:DescribeFirewallPolicy: {batch: later, about: "firewall policy {FirewallPolicyArn}", page: one, takes: [FirewallPolicyArn]}
+  network-firewall:DescribeRuleGroup: {batch: later, about: "firewall rules {RuleGroupArn}", page: one, takes: [RuleGroupArn]}
+  network-security-manager:ListPolicies: {batch: later, about: internet gateway firewall policies (preview), page: auto}
+  network-security-manager:GetPolicy: {batch: later, about: "internet gateway firewall policy {policyIdentifier} (preview)", page: one, takes: [policyIdentifier]}
+
+Front doors:
+  elbv2:DescribeLoadBalancers: {batch: 1, about: load balancers, page: auto, rows: LoadBalancers, may: elasticloadbalancing:DescribeLoadBalancers}
+  elbv2:DescribeLoadBalancerAttributes: {batch: 1, about: "settings of {LoadBalancerArn}", page: one, rows: Attributes, takes: [LoadBalancerArn], may: elasticloadbalancing:DescribeLoadBalancerAttributes}
+  elbv2:DescribeListeners: {batch: 1, about: "ports of {LoadBalancerArn}", page: auto, rows: Listeners, takes: [LoadBalancerArn], may: elasticloadbalancing:DescribeListeners}
+  elbv2:DescribeRules: {batch: 1, about: "rules of {ListenerArn}", page: auto, rows: Rules, takes: [ListenerArn], may: elasticloadbalancing:DescribeRules}
+  elbv2:DescribeTargetGroups: {batch: 1, about: target groups, page: auto, rows: TargetGroups, may: elasticloadbalancing:DescribeTargetGroups}
+  elbv2:DescribeTargetGroupAttributes: {batch: 1, about: "settings of {TargetGroupArn}", page: one, rows: Attributes, takes: [TargetGroupArn], may: elasticloadbalancing:DescribeTargetGroupAttributes}
+  elbv2:DescribeTargetHealth: {batch: 1, about: "servers behind {TargetGroupArn}", page: one, rows: TargetHealthDescriptions, takes: [TargetGroupArn], may: elasticloadbalancing:DescribeTargetHealth}
+  elb:DescribeLoadBalancers: {batch: 5, about: classic load balancers, page: auto, rows: LoadBalancerDescriptions, may: elasticloadbalancing:DescribeLoadBalancers}
+  cloudfront:ListVpcOrigins: {batch: 5, about: private origins of CloudFront, page: "VpcOriginList.NextMarker", rows: VpcOriginList.Items, where: global}
+  cloudfront:ListDistributionsByVpcOriginId: {batch: 5, about: "CloudFront sites that use {VpcOriginId}", page: "DistributionIdList.NextMarker", rows: DistributionIdList.Items, takes: [VpcOriginId], where: global}
+  cloudfront:GetDistributionConfig: {batch: 5, about: "CloudFront site {Id}", page: one, takes: [Id], where: global}
+  globalaccelerator:ListAccelerators: {batch: 5, about: global accelerators, page: auto, rows: Accelerators, where: global}
+  globalaccelerator:ListListeners: {batch: 5, about: "ports of {AcceleratorArn}", page: auto, rows: Listeners, takes: [AcceleratorArn], where: global}
+  globalaccelerator:ListEndpointGroups: {batch: 5, about: "targets of {ListenerArn}", page: auto, rows: EndpointGroups, takes: [ListenerArn], where: global}
+  apigatewayv2:GetVpcLinks: {batch: 5, about: private links of HTTP APIs, page: NextToken, rows: Items, may: "apigateway:GET"}
+  apigateway:GetVpcLinks: {batch: 5, about: private links of REST APIs, page: auto, rows: items, may: "apigateway:GET"}
+  vpc-lattice:ListTargetGroups: {batch: 5, about: Lattice target groups, page: auto, rows: items}
+  vpc-lattice:ListTargets: {batch: 5, about: "servers behind {targetGroupIdentifier}", page: auto, rows: items, takes: [targetGroupIdentifier]}
+  ec2:DescribeVerifiedAccessEndpoints: {batch: 5, about: Verified Access endpoints, page: auto, rows: VerifiedAccessEndpoints, size: 1000}
+  ec2:DescribeVpcEndpointServiceConfigurations: {batch: 5, about: services you offer to other accounts, page: auto, rows: ServiceConfigurations, size: 1000}
+  ec2:DescribeVpcEndpointServicePermissions: {batch: 5, about: "who may use {ServiceId}", page: auto, rows: AllowedPrincipals, takes: [ServiceId], size: 1000}
+
+Roles and permissions:
+  iam:GetAccountAuthorizationDetails: {batch: 1, about: "every role, user, group and policy", page: auto, rows: [UserDetailList, GroupDetailList, RoleDetailList, Policies], where: global, size: 1000, born: [[UserDetailList, UserName, CreateDate, UserName], [RoleDetailList, RoleName, CreateDate, RoleName]]}
+  iam:GetInstanceProfile: {batch: 1, about: "instance profile {InstanceProfileName}", page: one, takes: [InstanceProfileName], where: global}
+  iam:GetRole: {batch: 1, about: "role {RoleName}", page: one, takes: [RoleName], where: global, none: [NoSuchEntity]}
+  iam:ListAttachedRolePolicies: {batch: 1, about: "policies attached to {RoleName}", page: auto, rows: AttachedPolicies, takes: [RoleName], where: global}
+  iam:ListRolePolicies: {batch: 1, about: "names of policies inside {RoleName}", page: auto, rows: PolicyNames, takes: [RoleName], where: global}
+  iam:GetRolePolicy: {batch: 1, about: "policy {PolicyName} inside {RoleName}", page: one, takes: [RoleName, PolicyName], where: global}
+  iam:GetPolicy: {batch: 1, about: "policy {PolicyArn}", page: one, takes: [PolicyArn], where: global}
+  iam:GetPolicyVersion: {batch: 1, about: "text of {PolicyArn}", page: one, takes: [PolicyArn, VersionId], where: global}
+  iam:ListAccessKeys: {batch: 2, about: "access keys of {UserName} (IDs only)", page: auto, rows: AccessKeyMetadata, takes: [UserName], where: global}
+  iam:GetAccessKeyLastUsed: {batch: 2, about: when a key was last used, page: one, takes: [AccessKeyId], where: global}
+  iam:ListOpenIDConnectProviders: {batch: 4, about: outside sign-in providers, page: all, rows: OpenIDConnectProviderList, where: global}
+  iam:ListMFADevices: {batch: 3, about: "second factors of {UserName}", page: auto, rows: MFADevices, takes: [UserName], where: global}
+  iam:GetLoginProfile: {batch: 3, about: "whether {UserName} has a console password", page: one, takes: [UserName], where: global, none: [NoSuchEntity]}
+  iam:GetAccountSummary: {batch: 3, about: whether the root user has keys and a second factor, page: one, where: global}
+  iam:SimulatePrincipalPolicy: {batch: optional, about: "whether organization limits allow a step (AWS works it out, nothing is changed)", page: auto, rows: EvaluationResults, takes: [PolicySourceArn, ActionNames, ResourceArns, ContextEntries], where: global}
+
+S3 buckets:
+  s3:ListBuckets: {batch: 1, about: names of all buckets, page: auto, rows: Buckets, may: "s3:ListAllMyBuckets", where: global, size: 1000, born: [[Buckets, Name, CreationDate, Bucket]]}
+  s3:GetBucketLocation: {batch: 1, about: "region of {Bucket}", page: one, takes: [Bucket], where: global}
+  s3control:GetPublicAccessBlock: {batch: 1, about: the account-wide switch against public buckets, page: one, takes: [AccountId], none: [NoSuchPublicAccessBlockConfiguration], may: "s3:GetAccountPublicAccessBlock"}
+  s3:GetBucketPolicy: {batch: 1, about: "policy of {Bucket}", page: one, takes: [Bucket], none: [NoSuchBucketPolicy], where: item}
+  s3:GetBucketPolicyStatus: {batch: 1, about: "whether AWS itself calls {Bucket} public (to check our own answer)", page: one, takes: [Bucket], none: [NoSuchBucketPolicy], where: item}
+  s3:GetPublicAccessBlock: {batch: 1, about: "the switch against public access on {Bucket}", page: one, takes: [Bucket], none: [NoSuchPublicAccessBlockConfiguration], may: "s3:GetBucketPublicAccessBlock", where: item}
+  s3:GetBucketOwnershipControls: {batch: 1, about: "who owns files in {Bucket}", page: one, takes: [Bucket], none: [OwnershipControlsNotFoundError], where: item}
+  s3:GetBucketAcl: {batch: 1, about: "old-style permissions of {Bucket}", page: one, takes: [Bucket], where: item}
+  s3:GetBucketEncryption: {batch: 1, about: "encryption of {Bucket}", page: one, takes: [Bucket], none: [ServerSideEncryptionConfigurationNotFoundError], may: "s3:GetEncryptionConfiguration", where: item}
+  s3:GetBucketTagging: {batch: 1, about: "tags of {Bucket}", page: one, takes: [Bucket], none: [NoSuchTagSet], where: item}
+  s3:GetBucketVersioning: {batch: 4, about: "whether {Bucket} keeps old versions", page: one, takes: [Bucket], where: item}
+  s3:GetBucketLogging: {batch: 4, about: "access logs of {Bucket}", page: one, takes: [Bucket], where: item}
+  s3:GetBucketWebsite: {batch: 4, about: "whether {Bucket} serves a website", page: one, takes: [Bucket], none: [NoSuchWebsiteConfiguration], where: item}
+  s3control:ListAccessPoints: {batch: 4, about: access points, page: NextToken, rows: AccessPointList, takes: [AccountId], may: "s3:ListAccessPoints"}
+  s3control:GetAccessPointPolicy: {batch: 4, about: "policy of access point {Name}", page: one, takes: [AccountId, Name], none: [NoSuchAccessPointPolicy], may: "s3:GetAccessPointPolicy"}
+  cloudtrail:DescribeTrails: {batch: 4, about: which bucket holds the audit log, page: all, rows: trailList}
+
+Secrets and parameters:
+  secretsmanager:ListSecrets: {batch: 2, about: names of secrets (never the values), page: auto, rows: SecretList}
+  secretsmanager:GetResourcePolicy: {batch: 2, about: "policy of {SecretId}", page: one, takes: [SecretId], none: [ResourceNotFoundException]}
+  ssm:DescribeParameters: {batch: 2, about: names of parameters (never the values), page: auto, rows: Parameters}
+  ssm:GetResourcePolicies: {batch: later, about: "who else may read parameter {ResourceArn}", page: auto, rows: Policies, takes: [ResourceArn]}
+
+Encryption keys:
+  kms:ListAliases: {batch: 1, about: names of encryption keys, page: auto, rows: Aliases}
+  kms:DescribeKey: {batch: 1, about: "key {KeyId}", page: one, takes: [KeyId], where: item}
+  kms:GetKeyPolicy: {batch: 1, about: "policy of key {KeyId}", page: one, takes: [KeyId], where: item}
+  kms:ListKeyPolicies: {batch: 1, about: "whether key {KeyId} is also shared through RAM", page: auto, rows: PolicyNames, takes: [KeyId], where: item}
+  kms:ListGrants: {batch: 1, about: "extra permissions on key {KeyId}", page: auto, rows: Grants, takes: [KeyId], where: item}
+
+Systems Manager:
+  ssm:DescribeInstanceInformation: {batch: 2, about: servers that Systems Manager can control, page: auto, rows: InstanceInformationList}
+  ssm:GetServiceSetting: {batch: 2, about: the default role Systems Manager gives to servers, page: one, takes: [SettingId], none: [ServiceSettingNotFound]}
+
+Functions:
+  lambda:ListFunctions: {batch: 3, about: functions and their roles, page: auto, rows: Functions, born: [[Functions, FunctionName, LastModified, FunctionName]]}
+  lambda:GetPolicy: {batch: 3, about: "who may run {FunctionName}", page: one, takes: [FunctionName], none: [ResourceNotFoundException]}
+  lambda:GetResourcePolicy: {batch: 3, about: "the full policy of {ResourceArn}", page: one, takes: [ResourceArn], none: [ResourceNotFoundException]}
+  lambda:ListAliases: {batch: 3, about: "aliases of {FunctionName}, each has its own policy", page: auto, rows: Aliases, takes: [FunctionName]}
+  lambda:ListEventSourceMappings: {batch: 3, about: what starts functions by itself, page: auto, rows: EventSourceMappings}
+
+Databases and tables:
+  rds:DescribeDBInstances: {batch: 4, about: databases, page: auto, rows: DBInstances}
+  rds:DescribeDBClusters: {batch: 4, about: database clusters, page: auto, rows: DBClusters}
+  rds:DescribeDBSnapshots: {batch: 4, about: database snapshots, page: auto, rows: DBSnapshots, born: [[DBSnapshots, DBSnapshotIdentifier, SnapshotCreateTime, DBSnapshotIdentifier]]}
+  rds:DescribeDBSnapshotAttributes: {batch: 4, about: "who may copy {DBSnapshotIdentifier}", page: one, takes: [DBSnapshotIdentifier]}
+  rds:DescribeDBClusterSnapshots: {batch: 4, about: cluster snapshots, page: auto, rows: DBClusterSnapshots, born: [[DBClusterSnapshots, DBClusterSnapshotIdentifier, SnapshotCreateTime, DBClusterSnapshotIdentifier]]}
+  rds:DescribeDBClusterSnapshotAttributes: {batch: 4, about: "who may copy {DBClusterSnapshotIdentifier}", page: one, takes: [DBClusterSnapshotIdentifier]}
+  dynamodb:ListTables: {batch: 4, about: names of tables, page: auto, rows: TableNames}
+  dynamodb:DescribeTable: {batch: 4, about: "table {TableName}", page: one, takes: [TableName]}
+  dynamodb:GetResourcePolicy: {batch: 4, about: "policy of {ResourceArn}", page: one, takes: [ResourceArn], none: [PolicyNotFoundException]}
+
+"Disks, copies and images":
+  ec2:DescribeVolumes: {batch: 4, about: disks, page: auto, rows: Volumes, send: {IncludeManagedResources: true}, size: 500}
+  ec2:DescribeSnapshots: {batch: 4, about: your disk snapshots, page: auto, rows: Snapshots, send: {OwnerIds: [self]}, size: 1000}
+  ec2:DescribeSnapshotAttribute: {batch: 4, about: "who may copy {SnapshotId}", page: one, rows: CreateVolumePermissions, send: {Attribute: createVolumePermission}, takes: [SnapshotId]}
+  ec2:GetSnapshotBlockPublicAccessState: {batch: 4, about: the switch against public snapshots, page: one}
+  ec2:DescribeImages: {batch: 4, about: your machine images, page: auto, rows: Images, send: {Owners: [self]}, size: 1000}
+  ec2:DescribeImageAttribute: {batch: 4, about: "who may start {ImageId}", page: one, rows: LaunchPermissions, send: {Attribute: launchPermission}, takes: [ImageId]}
+  ec2:GetImageBlockPublicAccessState: {batch: 4, about: the switch against public images, page: one}
+  ec2:DescribeInstanceAttribute: {batch: 4, about: "start script of {InstanceId} (logins are removed before saving)", page: one, send: {Attribute: userData}, takes: [InstanceId]}
+
+What builds servers:
+  autoscaling:DescribeAutoScalingGroups: {batch: 5, about: groups that start servers by themselves, page: auto, rows: AutoScalingGroups, send: {IncludeManagedResources: true}}
+  autoscaling:DescribeLaunchConfigurations: {batch: 5, about: old-style launch settings, page: auto, rows: LaunchConfigurations}
+  ec2:DescribeLaunchTemplates: {batch: 5, about: launch templates, page: auto, rows: LaunchTemplates, send: {IncludeManagedResources: true}, size: 200}
+  ec2:DescribeLaunchTemplateVersions: {batch: 5, about: "versions of {LaunchTemplateId}", page: auto, rows: LaunchTemplateVersions, send: {IncludeManagedResources: true}, takes: [LaunchTemplateId], size: 200}
+  cloudformation:DescribeStacks: {batch: 5, about: stacks and the roles they use, page: auto, rows: Stacks}
+  ecs:ListClusters: {batch: 5, about: container clusters, page: auto, rows: clusterArns}
+
+Only for fix texts:
+  ec2:DescribeSecurityGroupRules: {batch: fix, about: rule IDs, page: auto, rows: SecurityGroupRules, size: 1000}
+  cloudformation:DescribeStackResources: {batch: fix, about: "which stack made {PhysicalResourceId}", page: one, rows: StackResources, takes: [PhysicalResourceId], none: [ValidationError]}
+  cloudtrail:LookupEvents: {batch: fix, about: recent changes to a resource, page: auto, rows: Events, takes: [LookupAttributes, StartTime], lane: events}

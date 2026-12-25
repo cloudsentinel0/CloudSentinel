@@ -12,7 +12,6 @@ import sqlite3
 import threading
 import zlib
 from collections import defaultdict
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from importlib.metadata import version
@@ -20,12 +19,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 from cloudsentinel.collect.asks import COMPLETE, GLOBAL, WITH_CONTENT, Ask, Reply, Status
+from cloudsentinel.collect.catalogue import ListOf, lists
 from cloudsentinel.ids import split_account_id
 from cloudsentinel.store.db import Store, from_text, to_text
 
 ScanEnd = Literal["done", "partial", "stopped", "failed", "interrupted"]
 
 CAN_BE_FINISHED = timedelta(hours=1)
+BEFORE_AWS = "2000-01-01T00:00:00Z"
 
 
 # ---- one scan
@@ -150,25 +151,6 @@ class Known:
 
 
 @dataclass(frozen=True, slots=True)
-class ListOf:
-    """A list of things whose names can be used again after they were deleted.
-
-    What we know about "acme-backups" only counts for the bucket that has this name today.
-    """
-
-    service: str
-    operation: str
-    rows: str
-    name: str
-    born: str  # the field with the creation time
-    param: str  # calls about one of the things have this parameter
-
-
-# Functions, tables and databases come with the steps that read them.
-LISTS = (ListOf("s3", "ListBuckets", "Buckets", "Name", "CreationDate", "Bucket"),)
-
-
-@dataclass(frozen=True, slots=True)
 class _Row:
     id: int
     ask: Ask
@@ -182,7 +164,6 @@ def newest(
     account: str,
     region: str,
     as_of: datetime | None = None,
-    lists: Sequence[ListOf] = LISTS,
 ) -> dict[Ask, Known]:
     """For every call the reply that counts, whichever scan it came from. `as_of` gives an earlier moment."""
     until = "9999" if as_of is None else to_text(as_of)
@@ -195,7 +176,7 @@ def newest(
             ask = _ask(row)
             by_ask[ask].append(_Row(row["id"], ask, Status(row["status"]), from_text(row["read_at"]), row))
 
-    for kind in lists:
+    for kind in lists():
         _drop_the_dead(store.folder, by_ask, kind)
     found = {ask: _pick(store.folder, rows) for ask, rows in by_ask.items()}
     return {ask: known for ask, known in found.items() if known is not None}
@@ -222,7 +203,8 @@ def _drop_the_dead(folder: Path, by_ask: dict[Ask, list[_Row]], kind: ListOf) ->
         things = known.reply.content.get(kind.rows) if known and known.reply.content else None
         if known is None or things is None:
             continue  # refused, or an odd reply without its list: nobody knows, so nothing is dropped
-        born = {thing[kind.name]: datetime.fromisoformat(thing[kind.born]) for thing in things}
+        # While AWS is still making a thing, it may have no time yet. Then only its name counts.
+        born = {t[kind.name]: datetime.fromisoformat(t.get(kind.born) or BEFORE_AWS) for t in things}
         for ask in list(by_ask):
             name = dict(ask.params).get(kind.param)
             if ask.service == kind.service and ask.region == listed.region and isinstance(name, str):

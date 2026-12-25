@@ -28,7 +28,7 @@ def _noticed(b: Break, tests: str) -> str | None:
     """None if a test failed, else what is wrong."""
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder)
-        for part in ("src", "tests"):
+        for part in ("src", "tests", "tools"):
             shutil.copytree(ROOT / part, copy / part, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(ROOT / "pyproject.toml", copy)
         file = copy / "src" / "cloudsentinel" / b.file
@@ -50,7 +50,9 @@ def _noticed(b: Break, tests: str) -> str | None:
 
 
 def run(breaks: list[Break], tests: str) -> int:
-    with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
+    with ThreadPoolExecutor(
+        max(2, (os.cpu_count() or 4) // 3)
+    ) as pool:  # leaves room for a second tool beside it
         results = list(pool.map(lambda b: _noticed(b, tests), breaks))
     for b, problem in zip(breaks, results, strict=True):
         if problem:

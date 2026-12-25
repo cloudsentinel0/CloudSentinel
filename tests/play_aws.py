@@ -5,6 +5,9 @@ from typing import Any
 
 from cloudsentinel.collect.asks import GLOBAL, Ask, Reply, Status
 
+# The example key of AWS's own documentation, as a profile has it
+KEY = "aws_access_key_id = AKIAIOSFODNN7EXAMPLE\naws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\n"
+
 SERVERS = Ask.make("ec2", "DescribeInstances", "us-east-1")
 BUCKETS = Ask.make("s3", "ListBuckets", GLOBAL)
 POLICY = Ask.make("s3", "GetBucketPolicy", GLOBAL, Bucket="acme-backups")

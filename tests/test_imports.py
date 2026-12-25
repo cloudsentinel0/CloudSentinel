@@ -27,7 +27,7 @@ MAY_USE: dict[str, set[str]] = {
     "analyse": BASE | {"account", "knowledge", "engine", "fixes"},
     "collect": BASE | {"aws", "store"},
     "scan": BASE | {"collect", "analyse", "store"},
-    "store": BASE | {"collect.asks", "engine.result"},
+    "store": BASE | {"collect.asks", "collect.catalogue", "engine.result"},
     "explain": BASE | {"engine.result", "engine.rules"},
     "api": BASE
     | {"scan", "store", "analyse", "explain", "aws"}
