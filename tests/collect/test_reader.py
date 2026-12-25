@@ -11,6 +11,7 @@ from cloudsentinel.aws.session import AwsSession
 from cloudsentinel.collect.asks import GLOBAL, Ask, Status
 from cloudsentinel.collect.lanes import Lanes
 from cloudsentinel.collect.reader import LiveReader, old_name
+from cloudsentinel.collect.redact import Redactor
 from cloudsentinel.collect.replay import NotSaved, ReplayReader, load_replies, save_replies
 
 BUCKETS = Ask.make("s3", "ListBuckets", GLOBAL)
@@ -75,7 +76,7 @@ def test_a_region_that_is_off(reader: LiveReader, everywhere: FakeAws, time: Fak
 def test_nobody_may_list_the_regions(
     session: AwsSession, everywhere: FakeAws, lanes: Lanes, time: FakeTime
 ) -> None:
-    reader = LiveReader(session, lanes, time.now, regions=None)
+    reader = LiveReader(session, lanes, Redactor(b"test"), time.now, regions=None)
     everywhere.ec2_error("AuthFailure", status=401)
     assert reader.read(Ask.make("ec2", "DescribeVpcs", "me-south-1"), time.stop).status is Status.FAILED
 

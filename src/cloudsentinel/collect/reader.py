@@ -1,6 +1,7 @@
 """Asks AWS one question and brings back a reply. It never decides anything."""
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import datetime
 from threading import Event, Lock
 from typing import Any, Protocol
@@ -13,9 +14,10 @@ from cloudsentinel.aws.session import AwsSession
 from cloudsentinel.collect.asks import GLOBAL, Ask, Reply, Status
 from cloudsentinel.collect.catalogue import Call
 from cloudsentinel.collect.catalogue import call as find_call
-from cloudsentinel.collect.errors import THROTTLED, Outcome, classify
+from cloudsentinel.collect.errors import THROTTLED, Outcome, classify, shorten
 from cloudsentinel.collect.lanes import Lanes
 from cloudsentinel.collect.pages import Pages, plain, read_pages
+from cloudsentinel.collect.redact import Redactor
 
 
 class AwsReader(Protocol):
@@ -31,6 +33,7 @@ class LiveReader:
         self,
         session: AwsSession,
         lanes: Lanes,
+        redactor: Redactor,
         clock: Callable[[], datetime],
         *,
         regions: Mapping[str, bool] | None = None,
@@ -39,6 +42,7 @@ class LiveReader:
         """`regions`: which ones are on, or None if this sign-in may not know. `most`: rows per call."""
         self._session = session
         self._lanes = lanes
+        self._redactor = redactor
         self._clock = clock
         self._regions = regions
         self._most = most
@@ -47,6 +51,10 @@ class LiveReader:
         self._lock = Lock()
 
     def read(self, ask: Ask, stop: Event) -> Reply:
+        reply = self._redactor.reply(self._read(ask, stop))
+        return replace(reply, error_text=shorten(reply.error_text)) if reply.error_text else reply
+
+    def _read(self, ask: Ask, stop: Event) -> Reply:
         call = find_call(ask.service, ask.operation)
         region = self._region(call, ask, stop)
         start = self._clock()  # the moment before: what AWS changes while we read isn't surely in the reply

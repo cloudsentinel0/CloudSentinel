@@ -11,7 +11,7 @@ from cloudsentinel.aws.problems import connection_problem
 from cloudsentinel.aws.session import AwsSession
 from cloudsentinel.collect.asks import Ask, Status
 from cloudsentinel.collect.catalogue import call
-from cloudsentinel.collect.errors import LONGEST, Outcome, advice, classify, refused_by, shorten
+from cloudsentinel.collect.errors import LONGEST, Outcome, advice, classify, readable, refused_by, shorten
 from cloudsentinel.collect.reader import LiveReader
 from cloudsentinel.errors import UserProblem
 
@@ -197,5 +197,5 @@ def test_the_clock_is_wrong(session: AwsSession, time: FakeTime) -> None:
 
 def test_long_texts() -> None:
     refused = "You are not authorized. Encoded authorization failure message: " + "x" * 2000
-    assert shorten(refused) == "You are not authorized."
+    assert readable(refused) == "You are not authorized."
     assert len(shorten("y" * 5000)) == LONGEST

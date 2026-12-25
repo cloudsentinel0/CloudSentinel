@@ -13,6 +13,7 @@ from cloudsentinel.collect.asks import GLOBAL, Ask, Reply, Status
 from cloudsentinel.collect.catalogue import Call, call, load
 from cloudsentinel.collect.lanes import Lanes
 from cloudsentinel.collect.reader import LiveReader
+from cloudsentinel.collect.redact import Redactor
 
 VPCS = Ask.make("ec2", "DescribeVpcs", "us-east-1")
 REGIONS = Ask.make("ec2", "DescribeRegions", "us-east-1")
@@ -127,7 +128,7 @@ def test_too_many_rows(reader: LiveReader, aws: FakeAws, time: FakeTime) -> None
 
 
 def test_the_limit_and_its_text(session: Any, lanes: Lanes, time: FakeTime) -> None:
-    assert LiveReader(session, lanes, time.now)._most == 200_000
+    assert LiveReader(session, lanes, Redactor(b"test"), time.now)._most == 200_000
     assert f"stopped at {200_000:,}" == "stopped at 200,000"
 
 

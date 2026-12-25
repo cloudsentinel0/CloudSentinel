@@ -68,7 +68,12 @@ def _pytest(copy: Path, tests: str) -> int:
 
 
 def run(breaks: list[Break], tests: str, near: Mapping[str, str] | None = None) -> int:
-    """`near`: for a source file, the test file to run before all others."""
+    """`near`: for a source file, the test file to run before all others.
+
+    Words on the command line choose source files: `break_collect.py redact logins`. Without them all rules are broken.
+    """
+    if words := sys.argv[1:]:
+        breaks = [b for b in breaks if any(word in b.file for word in words)]
     side_by_side = max(2, (os.cpu_count() or 4) // 2)
     with ThreadPoolExecutor(side_by_side) as pool:
         results = list(pool.map(lambda b: _noticed(b, tests, (near or {}).get(b.file)), breaks))

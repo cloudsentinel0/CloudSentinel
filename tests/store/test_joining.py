@@ -13,7 +13,7 @@ from play_aws import BUCKETS, POLICY, ROLES, SERVERS, buckets
 
 from cloudsentinel.collect.asks import GLOBAL, Ask, Status
 from cloudsentinel.store.db import Store, open_store
-from cloudsentinel.store.replies import Known, cut_off, newest, tried
+from cloudsentinel.store.replies import Known, cut_off, may_reuse, newest, tried
 
 Scan = Callable[..., str]
 
@@ -279,3 +279,26 @@ def test_a_file_with_other_contents_is_not_believed(store: Store, scan: Scan, no
 def _hashes(store: Store) -> list[str]:
     with store.read() as db:
         return [r[0] for r in db.execute("SELECT content_hash FROM reply ORDER BY id")]
+
+
+@pytest.mark.row(49)
+def test_replies_that_an_older_login_finder_cleaned_are_read_again(
+    store: Store, scan: Scan, now: datetime
+) -> None:
+    """Even if a setting allows older replies: there may be a login in them that we would find today."""
+    scan(now, LAB)
+    known = newest(store, A, "us-east-1")[SERVERS]
+    soon = now + MINUTE
+    assert known.redactor_version == 1
+    assert may_reuse(known, now=soon, max_age=HOUR, redactor_version=1)
+    assert not may_reuse(known, now=soon, max_age=HOUR, redactor_version=2)
+
+
+def test_which_replies_may_be_used_as_they_are(store: Store, scan: Scan, now: datetime) -> None:
+    scan(now, LAB)
+    known = newest(store, A, "us-east-1")[SERVERS]
+    assert not may_reuse(known, now=now, max_age=0 * MINUTE, redactor_version=1)  # the normal setting: never
+    assert not may_reuse(known, now=now + HOUR, max_age=HOUR, redactor_version=1)
+    scan(now + MINUTE, {SERVERS: Status.DENIED, POLICY: Status.DENIED})
+    known = newest(store, A, "us-east-1")[SERVERS]
+    assert not may_reuse(known, now=now + 2 * MINUTE, max_age=HOUR, redactor_version=1)

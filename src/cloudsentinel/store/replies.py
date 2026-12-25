@@ -148,6 +148,17 @@ class Known:
     reply_id: int
     refused_at: datetime | None = None  # a later try that failed: we knew it once and couldn't check it again
     refusal_id: int | None = None
+    redactor_version: int = 0  # what took the logins out of it
+
+
+def may_reuse(known: Known, *, now: datetime, max_age: timedelta, redactor_version: int) -> bool:
+    """May a scan take this as it is and not ask AWS again? Never if an older version looked for logins in it."""
+    return (
+        known.reply.status in COMPLETE
+        and known.refused_at is None
+        and now - known.reply.read_at < max_age
+        and known.redactor_version >= redactor_version
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,7 +181,8 @@ def newest(
     by_ask: dict[Ask, list[_Row]] = defaultdict(list)
     with store.read() as db:
         for row in db.execute(
-            "SELECT * FROM reply WHERE account_id = ? AND region IN (?, ?) AND read_at <= ? ORDER BY read_at, id",
+            "SELECT reply.*, scan.redactor_version FROM reply JOIN scan ON scan.id = scan_id WHERE reply.account_id = ?"
+            " AND reply.region IN (?, ?) AND read_at <= ? ORDER BY read_at, reply.id",
             (account, region, GLOBAL, until),
         ):
             ask = _ask(row)
@@ -187,12 +199,13 @@ def _pick(folder: Path, rows: list[_Row]) -> Known | None:
     for usable in (COMPLETE, WITH_CONTENT):
         for at in range(len(rows) - 1, -1, -1):
             if rows[at].status in usable and (reply := _reply(folder, rows[at])):
+                cleaned = rows[at].row["redactor_version"]
                 if at + 1 < len(rows):
-                    return Known(reply, rows[at].id, rows[-1].read_at, rows[-1].id)
-                return Known(reply, rows[at].id)
+                    return Known(reply, rows[at].id, rows[-1].read_at, rows[-1].id, cleaned)
+                return Known(reply, rows[at].id, redactor_version=cleaned)
     for row in reversed(rows):
         if row.status not in WITH_CONTENT and (reply := _reply(folder, row)):
-            return Known(reply, row.id)
+            return Known(reply, row.id, redactor_version=row.row["redactor_version"])
     return None
 
 

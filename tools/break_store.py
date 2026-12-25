@@ -4,7 +4,7 @@ import sys
 
 from breaking import Break, run
 
-R, D = "store/replies.py", "store/db.py"
+R, D, K = "store/replies.py", "store/db.py", "store/key.py"
 
 BREAKS = [
     # Which reply counts (plan/02, sections 5 and 6)
@@ -19,7 +19,7 @@ BREAKS = [
     Break("an old list deletes a newer bucket", R, " or read_at > listed.read_at", ""),
     Break("a list with missing pages deletes", R, "listed.status not in COMPLETE or ", ""),
     Break("a reply without its list deletes", R, "content.get(kind.rows) if", "content.get(kind.rows, []) if"),
-    Break("accounts mix", R, "WHERE account_id = ? AND region IN", "WHERE ? <> '' AND region IN"),
+    Break("accounts mix", R, "WHERE reply.account_id = ?\"", "WHERE reply.account_id != '' || ?\""),
     Break("regions mix", R, "region IN (?, ?) AND read_at", "(region IN (?, ?) OR 1) AND read_at"),
     Break("what is global isn't shared", R, "(account, region, GLOBAL, until)", "(account, region, region, until)"),
     Break("yesterday sees today", R, "AND read_at <= ? ORDER", "AND read_at <> ? ORDER"),
@@ -58,6 +58,15 @@ BREAKS = [
     Break("links aren't checked", D, 'db.execute("PRAGMA foreign_keys = ON")', "pass"),
     Break("a reader can write", D, 'db.execute("PRAGMA query_only = ON")', "pass"),
     Break("every file problem is a full disk", D, "in {errno.ENOSPC, errno.EDQUOT}", "is not None"),
+    # May a reply be used without asking again?
+    Break("an older login finder is good enough", R, "and known.redactor_version >= redactor_version", ""),
+    Break("used again after a refusal", R, "        and known.refused_at is None\n", ""),
+    Break("used again although it is old", R, "        and now - known.reply.read_at < max_age\n", ""),
+    Break("nobody knows who cleaned a reply", R, "rows[at].id, redactor_version=cleaned)", "rows[at].id)"),
+    # The key behind the fingerprints
+    Break("a new key each time", K, "if len(key) == LENGTH:", "if False:"),
+    Break("a damaged key is used", K, "if len(key) == LENGTH:", "if key:"),
+    Break("others can read the key", K, "0o600", "0o644"),
 ]  # fmt: skip
 
 if __name__ == "__main__":

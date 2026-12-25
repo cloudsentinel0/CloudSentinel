@@ -134,7 +134,7 @@ that every permission exists and only reads. `tools/known_fields.json` holds the
 # collect/reader.py
 class AwsReader(Protocol):
     def read(self, ask: Ask, stop: Event) -> Reply: ...
-class LiveReader:   def __init__(self, session, lanes, clock, *, regions: Mapping[str, bool] | None = None, most=200_000): ...
+class LiveReader:   def __init__(self, session, lanes, redactor, clock, *, regions: Mapping[str, bool] | None = None, most=200_000): ...
 # collect/replay.py
 class ReplayReader: def __init__(self, replies: Iterable[Reply], unknown: Literal["fail", "denied"] = "fail"): ...
 # collect/together.py: many asks side by side, with the second chance after 30 seconds
@@ -266,9 +266,11 @@ A scan takes minutes, and AWS changes while we read. AWS offers no "everything a
 
 ## 8. Taking logins out
 
-`collect/redact.py`, proven with logins planted in 18 shapes.
+`collect/logins.py` knows what a login looks like, `collect/redact.py` knows where to look. Proven with logins planted in 20 shapes and in
+every field where people can type. `LiveReader` cleans each reply before anyone else sees it.
 
-**Free text is never saved.** Start scripts, function variables, stack parameters and outputs: a login we don't recognise would
+**Free text is never saved.** Start scripts, function variables and start commands, stack parameters and outputs, the header values that
+CloudFront adds and that a load balancer checks, fixed answers and sign-in settings of a load balancer, new database passwords: a login we don't recognise would
 be saved with the rest. What stays:
 
 ```json
@@ -284,11 +286,16 @@ be saved with the rest. What stays:
   X" can be found without ever saving the key.
 - A **pointer** (a link to a secret store) is not a login. It is a useful connection.
 - Names of function variables stay, no value does.
-- Descriptions, comments and tags: replaced when they hold a login.
+- Descriptions, comments, reasons, messages and tags: replaced by "[a login was taken out]" when they hold a login. A rule that needs such
+  a tag gets "unknown".
+- An event of CloudTrail holds the whole request. Only time, name, program and "from the console" stay.
+- Error texts: every login is cut out, and only then the text is shortened. Half a token is not recognised any more.
+- A test compares our list of places with AWS's own description of each reply: a new field that AWS calls sensitive makes it fail.
 - Everywhere else only things that can't be anything but a login are cut: private keys, known token shapes, passwords in web
   addresses. **Policies are never changed.** A test checks that.
 - Logins are in memory for a moment. We can't prevent that, and the README says so.
-- `redactor_version` is saved with each scan. When the finder gets better, those calls are read again.
+- `redactor_version` is saved with each scan. When the finder gets better, those calls are read again (`may_reuse` in `store/replies.py`).
+- What we can't find: a login without any sign of one, in a name or a tag ("team = hunter2"). Policies keep whatever stands in them.
 
 ## 9. What to read first, and last
 

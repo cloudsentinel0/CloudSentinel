@@ -72,7 +72,7 @@ tests/
     test_catalogue.py  test_policy.py  test_session.py  test_caller.py                      (4)
     test_pages.py  test_errors.py  test_lanes.py  test_reader.py                            (5)
     test_saved_shapes.py  every saved account has exactly AWS's shape (5)
-    test_redact.py        logins planted in 18 shapes, and text that must stay (6)
+    test_redact.py        logins planted in 20 shapes, and text that must stay (6)
     test_follow.py        round 1 (7), all rounds (16)
     test_stop.py  test_progress.py                                                          (7)
   account/
@@ -183,7 +183,7 @@ pairs:
 |---|---|---|---|
 | `lab1` | The normal case: one server, one role, three buckets, 3 paths | From `../reference/lab1.py`. Later the owner's real scan, made anonymous | 5, real one after the first lab scan |
 | `refused` | An account where we may read nothing | Not saved. The test takes `lab1` and refuses everything except "who am I" | 7 |
-| `secrets_everywhere` | Logins in every field where people can type | Not saved. The test plants the logins of `redact_check.py` in `lab1` | 6 |
+| `secrets_everywhere` | Logins in every field where people can type | Not saved. `tests/planted.py` builds it: one login in every place where people can type | 6 |
 | `administrator` | A role that may do everything | `lab1` with `Action: *` on `Resource: *` | 16, final number in 22 |
 | `two_accounts` | Two accounts with the same IDs and names | `lab1` twice. The second is 444455556666, and its server has no public address. If anything mixes, a path moves | 3 |
 | `empty` | A new account | By hand: the network that every account has, no server, no bucket | 7 |

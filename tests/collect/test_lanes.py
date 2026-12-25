@@ -11,6 +11,7 @@ from cloudsentinel.collect.catalogue import call, load
 from cloudsentinel.collect.lanes import QUIET, SLOWEST, SPEED, Lanes
 from cloudsentinel.collect.pages import Stopped
 from cloudsentinel.collect.reader import LiveReader
+from cloudsentinel.collect.redact import Redactor
 from cloudsentinel.collect.together import PAUSE, read_all
 from cloudsentinel.errors import UserProblem
 
@@ -83,7 +84,7 @@ def test_too_many_calls(session: object, aws: FakeAws, time: FakeTime) -> None:
     """boto3 tries again by itself and says nothing. We hear it anyway, slow down and tell the person."""
     said: list[tuple[str, float]] = []
     lanes = Lanes(time.monotonic, lambda lane, seconds: said.append((lane, seconds)))
-    reader = LiveReader(session, lanes, time.now)  # type: ignore[arg-type]
+    reader = LiveReader(session, lanes, Redactor(b"test"), time.now)  # type: ignore[arg-type]
     for _ in range(4):
         aws.ec2_error("RequestLimitExceeded", "Request limit exceeded.", 503)
     aws.vpcs("a")

@@ -75,7 +75,8 @@ src/cloudsentinel/
     pages.py              follow pages until the end (5)
     errors.py             which AWS error means what (5)
     lanes.py              speed limits per service (5)
-    redact.py             takes logins out before anything is saved (6)
+    logins.py             what a login looks like (6)
+    redact.py             where to look, and what stays in its place (6)
     follow.py             asks for what the rules want, round by round (7, 16)
     progress.py           events for the screen (7)
 
@@ -83,6 +84,7 @@ src/cloudsentinel/
     schema.sql            all tables (3)
     db.py                 open, migrate, back up (3)
     replies.py            save and find AWS replies (3)
+    key.py                the random key behind the fingerprints of logins (6)
     results.py            save and find results (17)
     marks.py              what the user marked: importance, own accounts, accepted risks (17)
 

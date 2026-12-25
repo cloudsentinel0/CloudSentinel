@@ -175,7 +175,7 @@ Values the call carries:
 | Known | `aws:PrincipalArn` (the role, never the session), `aws:PrincipalTag/*`, `aws:userid`, `aws:ResourceTag/*`, `iam:PassedToService` | With its value |
 | Known to be absent | `aws:SourceArn`, `aws:username` for a role, `kms:ViaService` when the attacker calls KMS directly, `aws:MultiFactorAuthPresent` for keys of a user | Absent has fixed results. It is not the same as unknown |
 | The attacker's choice | `sts:ExternalId`, `sts:RoleSessionName`, `aws:UserAgent`, `aws:Referer`, `s3:x-amz-*`, `aws:RequestedRegion` | One set of values that works is enough. The proof says which |
-| Not knowable | `aws:TokenIssueTime`, `iam:ResourceTag` with PassRole, any key we have never heard of | Unknown, with the name of the key |
+| Not knowable | A tag whose value was taken out because it held a login (03, section 8), `aws:TokenIssueTime`, `iam:ResourceTag` with PassRole, any key we have never heard of | Unknown, with the name of the key |
 
 An unknown key gives "unknown", never "false". Otherwise each new AWS feature would make us wrong.
 

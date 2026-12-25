@@ -12,6 +12,7 @@ from cloudsentinel.aws.session import AwsSession
 from cloudsentinel.collect.catalogue import load
 from cloudsentinel.collect.lanes import Lanes
 from cloudsentinel.collect.reader import LiveReader
+from cloudsentinel.collect.redact import Redactor
 
 AwsFiles = Callable[..., None]
 
@@ -62,4 +63,6 @@ def lanes(time: FakeTime) -> Lanes:
 
 @pytest.fixture
 def reader(session: AwsSession, lanes: Lanes, time: FakeTime) -> LiveReader:
-    return LiveReader(session, lanes, time.now, regions={"us-east-1": True, "me-south-1": False}, most=5)
+    return LiveReader(
+        session, lanes, Redactor(b"test"), time.now, regions={"us-east-1": True, "me-south-1": False}, most=5
+    )

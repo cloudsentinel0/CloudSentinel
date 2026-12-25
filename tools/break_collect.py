@@ -7,12 +7,14 @@ from breaking import Break, run
 C, S, P, W = "collect/catalogue.py", "aws/session.py", "aws/problems.py", "aws/caller.py"
 E, G, L = "collect/errors.py", "collect/pages.py", "collect/lanes.py"
 R, Y, T = "collect/reader.py", "collect/replay.py", "collect/together.py"
+F, D = "collect/logins.py", "collect/redact.py"
 
 NEAR = {
     file: f"tests/collect/test_{name}.py"
     for file, name in {
         **{C: "catalogue", S: "session", P: "session", W: "caller"},
         **{E: "errors", G: "pages", L: "lanes", R: "reader", Y: "reader", T: "lanes"},
+        **{F: "redact", D: "redact"},
     }.items()
 }
 
@@ -58,7 +60,7 @@ BREAKS = [
     Break("AWS's own trouble is our mistake", E, "if number >= 500", "if number >= 5000"),
     Break("no connection means no such service", E, "and not in_region:", "and True:"),
     Break("offers a permission that can't help", E, 'case "organization":', 'case "nobody":'),
-    Break("keeps the long coded message", E, 'text = re.sub(r"\\s*Encoded authorization failure message:.*", "", text, flags=re.S)', "pass"),
+    Break("keeps the long coded message", E, 'return re.sub(r"\\s*Encoded authorization failure message:.*", "", text, flags=re.S)', "return text"),
     # Pages
     Break("stops at an empty page", G, "        empty = 0 if _count(page, call) else empty + 1\n", "        if not _count(page, call):\n            break\n        empty = 0\n"),
     Break("empty pages for ever", G, "or empty >= MOST_EMPTY", ""),
@@ -95,6 +97,40 @@ BREAKS = [
     Break("forgets who had no second chance", T, "for reply in left.values():", "for reply in ():"),
     Break("an ended sign-in goes unnoticed", T, "    if trouble:\n        raise trouble", "    pass"),
     Break("what came late is lost", T, "        for reply in unlucky:\n            done(reply)\n        raise", "        raise"),
+    # Logins: what is one?
+    Break("half an AWS key is missed", F, "near = has_key or", "near = "),
+    Break("sees no private key that is cut off", F, "PRIVATE KEY(?: BLOCK)?-----|\\Z)", "PRIVATE KEY(?: BLOCK)?-----)"),
+    Break("a placeholder is a login", F, "        if not NOT_A_LOGIN.fullmatch(m[3]):", "        if True:"),
+    Break("how long a token lives is a login", F, 'and not ABOUT.search(name)', ""),
+    Break("the folder of a shell is a login", F, 'if m[1].lower() in ("pwd", "oldpwd")', "if not m[1]"),
+    Break("a pointer is a login", F, 'if login.kind != "pointer":', "if True:"),
+    Break("no hint may be trusted", F, 'user = user if len(user) <= 32 and not KEY_ID.search(user) else "…"', "pass"),
+    Break("a web path in a hint", F, 'kind.lower().startswith("http") or', ""),
+    Break("anyone can compare fingerprints", F, "hmac.new(key,", 'hmac.new(b"x",'),
+    Break("every login is on line 1", F, 'text.count("\\n", 0, f.start) + 1', "1"),
+    Break("no limit for unpacking", F, ".decompress(raw, MOST_TEXT)\n    raw = raw[:MOST_TEXT]", ".decompress(raw)"),
+    Break("no limit on logins", F, "if len(found) < MOST_FOUND and all(", "if all("),
+    Break("doesn't say that there are more", F, "if len(found) == MOST_FOUND else {}", "if False else {}"),
+    Break("doesn't open mails", F, "if not part.is_multipart() and", "if False and"),
+    Break("doesn't know Windows", F, 'return raw.decode("utf-16", "replace")', "pass"),
+    Break("Windows has to say so", F, 'return raw.decode("utf-16-le", "replace")', "pass"),
+    # Logins: where?
+    Break("start scripts are saved", D, 'if () in paths:', "if False:"),
+    Break("start scripts aren't opened", D, "opened(text) if encoded else text", "text"),
+    Break("forgets the header of a site", D, "HeaderValue\",", "HeaderName2\","),
+    Break("forgets the header at the door", D, '"Rules.Conditions.HttpHeaderConfig.Values",', ""),
+    Break("tags aren't looked at", D, 'a_tag = bool(name) and key in ("Value", name)', "a_tag = False"),
+    Break("only the text of a tag counts, not its name", D, 'find(text, name if a_tag else "")', "find(text)"),
+    Break("tags as a map lose their name", D, 'k if by_name else near', "near"),
+    Break("descriptions aren't looked at", D, "or SENTENCES.search(key))", ")"),
+    Break("a link in a tag is taken out", D, 'f.kind != "pointer"', "True"),
+    Break("policies as text are changed", D, "        if key in POLICIES:\n            return text", "        if False:\n            return text"),
+    Break("policies as data are changed", D, 'if key in POLICIES and "Statement" in value:', "if False:"),
+    Break("events are saved whole", D, 'if key == "CloudTrailEvent":', "if False:"),
+    Break("error texts are saved as they are", D, "None if text is None else without_logins(text)", "text"),
+    Break("cleaning twice hides what was found", D, 'if value.get("taken_out") is True:', "if False:"),
+    Break("the reader forgets to clean", R, "reply = self._redactor.reply(self._read(ask, stop))", "reply = self._read(ask, stop)"),
+    Break("cuts the error text first", E, 'text = readable(str(error.response.get("Error", {}).get("Message", "")))', 'text = shorten(readable(str(error.response.get("Error", {}).get("Message", ""))))'),
 ]  # fmt: skip
 
 if __name__ == "__main__":

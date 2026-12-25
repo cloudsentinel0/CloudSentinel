@@ -60,11 +60,11 @@ def classify(
     """
     if isinstance(error, ClientError):
         code = str(error.response.get("Error", {}).get("Code", ""))
-        text = shorten(str(error.response.get("Error", {}).get("Message", "")))
+        text = readable(str(error.response.get("Error", {}).get("Message", "")))
         number = int(error.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0))
         return Outcome(_status(error, code, number, call, region_on, signing_in), code, text)
 
-    code, text = type(error).__name__, shorten(str(error))
+    code, text = type(error).__name__, str(error)
     if isinstance(error, boto.EndpointConnectionError) and not in_region:
         # Both together: no such address, and boto3 doesn't know the service here. Its list alone has gaps.
         return Outcome(Status.UNSUPPORTED, code, text)
@@ -100,9 +100,13 @@ def _status(
     return Status.TIMEOUT if number >= 500 else Status.FAILED
 
 
-def shorten(text: str) -> str:
+def readable(text: str) -> str:
     """EC2 adds a very long coded message to a refusal. Nobody can read it."""
-    text = re.sub(r"\s*Encoded authorization failure message:.*", "", text, flags=re.S)
+    return re.sub(r"\s*Encoded authorization failure message:.*", "", text, flags=re.S)
+
+
+def shorten(text: str) -> str:
+    """Only after logins are taken out: half a login would not be recognised any more."""
     return text if len(text) <= LONGEST else text[: LONGEST - 1] + "…"
 
 
