@@ -174,9 +174,11 @@ day. The picture notes them by itself:
 # account/picture.py
 class Picture:
     """What we know about one account. Notes what was looked at and what is missing."""
-    def __init__(self, known: Mapping[Ask, Known], *, account: str, region: str, now: datetime, fresh_after: Callable[[Ask], datetime]): ...
+    def __init__(self, known: Mapping[Ask, Known], *, region: str, is_fresh: Callable[[Known], bool]): ...    # scan.py knows how old is too old
     def get(self, service, operation, /, **params) -> dict | None | Unread    # contents, None = "there is none", Unread = we don't know
     def rows(self, service, operation, /, **params) -> list[dict] | Unread    # the list named in the catalogue
+    def seen(self, service, operation) -> list                                # only for the map: as much as we have, wants nothing
+    def complete(self, service, operation, /, **params) -> bool               # may something that isn't in it count as "not there"?
     def once(self, key: Hashable, fn: Callable[[], T]) -> T                   # work out once, remember which replies it used
     def trace(self) -> ContextManager[set[Ask]]                               # collects every ask that is touched inside
     @property
@@ -226,10 +228,10 @@ From `store_check.py`. They become `tests/store/test_joining.py`.
 | File | Functions |
 |---|---|
 | `store/db.py` | `data_folder(override) -> Path`, `open_store(folder, now) -> Store` (also marks scans that were cut off), `migrate(db, backup, now)`, `Store.write()` (transaction), `Store.read()`, `Store.alone()` (files and rows together), `Store.close()` |
-| `store/replies.py` | each takes the store first: `start_scan(...)`, `save_reply(scan, reply) -> int`, `end_scan(...)`, `cut_off(account, region, now) -> datetime | None`, `newest(...)`, `tried(scan) -> set[Ask]`, `clean_up(keep=30)`, `forget(account) -> (scans, files)`. And `load(folder, hash) -> dict | None`, None when the file is missing or damaged |
+| `store/replies.py` | each takes the store first: `start_scan(...)`, `save_reply(scan, reply) -> int`, `end_scan(...)`, `cut_off(account, region, now) -> datetime | None`, `newest(...)`, `tried(scan) -> set[Ask]`, `may_reuse(known, since, redactor_version) -> bool`, `clean_up(keep=30)`, `forget(account) -> (scans, files)`. And `load(folder, hash) -> dict | None`, None when the file is missing or damaged |
 | `store/results.py` | `save_result(result) -> str`, `result(analysis_id)`, `last_result(account, region, before=None)`, `paths(...)`, `path(key)`, `saved_text(key)`, `save_text(key, body)` |
 | `store/marks.py` | `set_mark(...)`, `remove_mark(...)`, `marks(account_id) -> Marks` |
-| `account/picture.py` | `Picture` as above |
+| `account/picture.py` | `Picture` as above. A reply that came without its list is `Unread`, not an empty list |
 
 ## 10. Done when
 

@@ -151,12 +151,12 @@ class Known:
     redactor_version: int = 0  # what took the logins out of it
 
 
-def may_reuse(known: Known, *, now: datetime, max_age: timedelta, redactor_version: int) -> bool:
+def may_reuse(known: Known, *, since: datetime, redactor_version: int) -> bool:
     """May a scan take this as it is and not ask AWS again? Never if an older version looked for logins in it."""
     return (
         known.reply.status in COMPLETE
         and known.refused_at is None
-        and now - known.reply.read_at < max_age
+        and known.reply.read_at >= since
         and known.redactor_version >= redactor_version
     )
 

@@ -279,7 +279,7 @@ waking it from another thread, and nobody sees the difference.
 ```python
 # api/events.py. The shapes of the events are in collect/progress.py (step 7)
 class EventLog:                                                   # the scan gets this as `progress`
-    def add(self, kind: str, **data) -> None                      # called by the scan thread
+    def add(self, event: Event) -> None                           # called by the scan thread, and by the lanes for `waiting`
     async def follow(self, after: int) -> AsyncIterator[ServerSentEvent]
     def over(self, after: int) -> bool                            # nothing more to say: the route's dependency answers 204
 ```

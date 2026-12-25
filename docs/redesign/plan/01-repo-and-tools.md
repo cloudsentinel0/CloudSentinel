@@ -90,6 +90,7 @@ src/cloudsentinel/
 
   account/                turns replies into things: servers, roles, buckets
     picture.py            the newest usable replies of one account. Notes what is still missing (7, 16)
+    first_look.py         things for the map while we read, and names that lead nowhere (7)
     network.py            builds the network record for `network/` (13)
     servers.py            servers, profiles, metadata, agent, start scripts (16)
     identities.py         users, groups, roles, policies, limits (16)
@@ -160,11 +161,11 @@ iam, network                 -> answers, ids               nothing else. No AWS,
 engine                       -> answers                    nothing else
 fixes                        -> answers, ids, iam, network.addresses, account, engine.result, collect.asks
                                                            never store or analyse: the analysis is handed in as a function
-account                      -> answers, ids, collect.asks
+account                      -> answers, ids, collect.asks, collect.catalogue
 knowledge                    -> answers, account, iam, network, engine.rules
 analyse                      -> account, knowledge, engine, fixes
 collect                      -> answers, ids, aws, store   never engine or knowledge
-scan                         -> collect, analyse, store
+scan                         -> account, analyse, aws.caller, collect, store
 store                        -> answers, ids, collect.asks, engine.result
 explain                      -> answers, engine.result, engine.rules    never store, account or collect
 api                          -> scan, store, analyse, explain, settings, aws, collect.reader, collect.progress, fixes.trial, engine.result
@@ -182,11 +183,11 @@ See `11-screens.md`, section 3.
 | File | What it does | Step |
 |---|---|---|
 | `check.py` | All checks side by side | 1 |
-| `break_store.py`, `break_collect.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 4, 10, 13, 15, 16, 19 |
+| `break_store.py`, `break_collect.py`, `break_scan.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 4, 7, 10, 13, 15, 16, 19 |
 | `breaking.py` | What the break tools share: copy, break, run the tests | 3 |
 | `make_policy.py` | Builds `scanner-policy.json` from the catalogue | 4 |
 | `check_catalogue.py` | Does every call, parameter and list exist in boto3? | 4 |
-| `anonymise.py` | Turns the owner's saved scan of the lab into a test account | 7 |
+| `anonymise.py` | Turns the owner's saved scan of the lab into a test account | 18 |
 | `make_types.py` | Writes the frontend's types from the backend's shapes | 9 |
 | `ai_eval.py` | The test set for AI text. Costs money, so only after a yes | 21 |
 

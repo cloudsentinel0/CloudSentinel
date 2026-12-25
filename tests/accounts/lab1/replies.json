@@ -78,7 +78,7 @@
         "Code": 16,
         "Name": "running"
        },
-       "LaunchTime": "2026-12-24T12:00:00+00:00",
+       "LaunchTime": "2025-12-24T12:00:00+00:00",
        "VpcId": "vpc-0a1b2c3d4e5f60001",
        "SubnetId": "subnet-0a1b2c3d4e5f60001",
        "PublicIpAddress": "203.0.113.10",
@@ -626,6 +626,65 @@
   }
  },
  {
+  "service": "ec2",
+  "operation": "GetManagedResourceVisibility",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "Visibility": {
+    "DefaultVisibility": "hidden"
+   }
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeSecurityGroupVpcAssociations",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "SecurityGroupVpcAssociations": []
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeManagedPrefixLists",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "PrefixLists": [
+    {
+     "PrefixListId": "pl-63a5400a",
+     "AddressFamily": "IPv4",
+     "State": "create-complete",
+     "PrefixListArn": "arn:aws:ec2:us-east-1:aws:prefix-list/pl-63a5400a",
+     "PrefixListName": "com.amazonaws.us-east-1.s3",
+     "Tags": [],
+     "OwnerId": "AWS"
+    },
+    {
+     "PrefixListId": "pl-02cd2c6b",
+     "AddressFamily": "IPv4",
+     "State": "create-complete",
+     "PrefixListArn": "arn:aws:ec2:us-east-1:aws:prefix-list/pl-02cd2c6b",
+     "PrefixListName": "com.amazonaws.us-east-1.dynamodb",
+     "Tags": [],
+     "OwnerId": "AWS"
+    }
+   ]
+  }
+ },
+ {
   "service": "elbv2",
   "operation": "DescribeLoadBalancers",
   "region": "us-east-1",
@@ -835,7 +894,7 @@
      "UserName": "auditor",
      "UserId": "AIDAEXAMPLEAUDITOR001",
      "Arn": "arn:aws:iam::111122223333:user/auditor",
-     "CreateDate": "2026-12-24T12:00:00+00:00",
+     "CreateDate": "2025-12-24T12:00:00+00:00",
      "GroupList": [],
      "AttachedManagedPolicies": []
     }
@@ -847,7 +906,7 @@
      "RoleName": "acme-payments-api-prod-role",
      "RoleId": "AROAEXAMPLEROLE000001",
      "Arn": "arn:aws:iam::111122223333:role/acme-payments-api-prod-role",
-     "CreateDate": "2026-12-24T12:00:00+00:00",
+     "CreateDate": "2025-12-24T12:00:00+00:00",
      "AssumeRolePolicyDocument": {
       "Version": "2012-10-17",
       "Statement": [
@@ -864,7 +923,7 @@
      "Tags": [],
      "RolePolicyList": [
       {
-       "PolicyName": "terraform-20261224120000000000000001",
+       "PolicyName": "terraform-20251224120000000000000001",
        "PolicyDocument": {
         "Version": "2012-10-17",
         "Statement": [
@@ -900,14 +959,14 @@
        "InstanceProfileName": "acme-payments-api-prod-profile",
        "InstanceProfileId": "AIPAEXAMPLEPROFILE001",
        "Arn": "arn:aws:iam::111122223333:instance-profile/acme-payments-api-prod-profile",
-       "CreateDate": "2026-12-24T12:00:00+00:00",
+       "CreateDate": "2025-12-24T12:00:00+00:00",
        "Roles": [
         {
          "Path": "/",
          "RoleName": "acme-payments-api-prod-role",
          "RoleId": "AROAEXAMPLEROLE000001",
          "Arn": "arn:aws:iam::111122223333:role/acme-payments-api-prod-role",
-         "CreateDate": "2026-12-24T12:00:00+00:00"
+         "CreateDate": "2025-12-24T12:00:00+00:00"
         }
        ]
       }
@@ -931,17 +990,17 @@
    "Buckets": [
     {
      "Name": "acme-customer-records-prod-111122223333-us-east-1",
-     "CreationDate": "2026-12-24T12:00:00+00:00",
+     "CreationDate": "2025-12-24T12:00:00+00:00",
      "BucketRegion": "us-east-1"
     },
     {
      "Name": "acme-payments-backups-prod-111122223333-us-east-1",
-     "CreationDate": "2026-12-24T12:00:00+00:00",
+     "CreationDate": "2025-12-24T12:00:00+00:00",
      "BucketRegion": "us-east-1"
     },
     {
      "Name": "acme-edge-logs-prod-111122223333-us-east-1",
-     "CreationDate": "2026-12-24T12:00:00+00:00",
+     "CreationDate": "2025-12-24T12:00:00+00:00",
      "BucketRegion": "us-east-1"
     }
    ],

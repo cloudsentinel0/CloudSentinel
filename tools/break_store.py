@@ -61,7 +61,7 @@ BREAKS = [
     # May a reply be used without asking again?
     Break("an older login finder is good enough", R, "and known.redactor_version >= redactor_version", ""),
     Break("used again after a refusal", R, "        and known.refused_at is None\n", ""),
-    Break("used again although it is old", R, "        and now - known.reply.read_at < max_age\n", ""),
+    Break("used again although it is old", R, "        and known.reply.read_at >= since\n", ""),
     Break("nobody knows who cleaned a reply", R, "rows[at].id, redactor_version=cleaned)", "rows[at].id)"),
     # The key behind the fingerprints
     Break("a new key each time", K, "if len(key) == LENGTH:", "if False:"),

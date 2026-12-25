@@ -10,8 +10,11 @@ from typing import Any
 
 import pytest
 from play_aws import BUCKETS, POLICY, ROLES, SERVERS, buckets
+from saved import load
+from scans import Lab, moved
 
 from cloudsentinel.collect.asks import GLOBAL, Ask, Status
+from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store, open_store
 from cloudsentinel.store.replies import Known, cut_off, may_reuse, newest, tried
 
@@ -288,17 +291,35 @@ def test_replies_that_an_older_login_finder_cleaned_are_read_again(
     """Even if a setting allows older replies: there may be a login in them that we would find today."""
     scan(now, LAB)
     known = newest(store, A, "us-east-1")[SERVERS]
-    soon = now + MINUTE
     assert known.redactor_version == 1
-    assert may_reuse(known, now=soon, max_age=HOUR, redactor_version=1)
-    assert not may_reuse(known, now=soon, max_age=HOUR, redactor_version=2)
+    assert may_reuse(known, since=now, redactor_version=1)
+    assert not may_reuse(known, since=now, redactor_version=2)
 
 
 def test_which_replies_may_be_used_as_they_are(store: Store, scan: Scan, now: datetime) -> None:
     scan(now, LAB)
     known = newest(store, A, "us-east-1")[SERVERS]
-    assert not may_reuse(known, now=now, max_age=0 * MINUTE, redactor_version=1)  # the normal setting: never
-    assert not may_reuse(known, now=now + HOUR, max_age=HOUR, redactor_version=1)
+    assert may_reuse(known, since=now, redactor_version=1)
+    assert not may_reuse(known, since=now + MINUTE, redactor_version=1)
     scan(now + MINUTE, {SERVERS: Status.DENIED, POLICY: Status.DENIED})
     known = newest(store, A, "us-east-1")[SERVERS]
-    assert not may_reuse(known, now=now + 2 * MINUTE, max_age=HOUR, redactor_version=1)
+    assert not may_reuse(known, since=now, redactor_version=1)
+
+
+@pytest.mark.row(58)
+def test_story_8_a_second_region_leaves_the_first_alone(lab: Lab) -> None:
+    """With whole scans. IAM and the bucket list belong to both, so within the hour they aren't read twice."""
+    saved = load("lab1")
+    lab.scan(saved)
+    before = lab.known()
+    lab.time.seconds += 600
+    second = lab.scan(
+        moved(load("empty"), "eu-west-1"), region="eu-west-1", settings=Settings(max_age_minutes=60)
+    )
+    assert second.row["status"] == "done"
+    assert {a.region for a in second.asked} == {"eu-west-1"}
+    assert ROLES not in second.asked
+    assert lab.known() == before
+    there = lab.known("eu-west-1")
+    assert there[ROLES] == before[ROLES]
+    assert content(there, Ask.make("ec2", "DescribeInstances", "eu-west-1")) == {"Reservations": []}

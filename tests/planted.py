@@ -98,11 +98,11 @@ def secrets_everywhere(now: datetime) -> tuple[list[Reply], list[str]]:
     }
     rule = {"CidrIp": "0.0.0.0/0", "Description": f"temp, password: {plant()}"}
     event = {"userAgent": "terraform", "requestParameters": {"masterUserPassword": plant()}}
-    function = {"Environment": {"Variables": variables}, "ImageConfigResponse": image}
-    database = {"PendingModifiedValues": {"MasterUserPassword": plant()}}
+    function = {"FunctionName": "acme", "Environment": {"Variables": variables}, "ImageConfigResponse": image}
+    database = {"DbiResourceId": "db-A", "PendingModifiedValues": {"MasterUserPassword": plant()}}
     events = {"Events": [{"EventName": "x", "CloudTrailEvent": json.dumps(event)}]}
     servers = {"Reservations": [{"Instances": [{"InstanceId": "i-0a", "Tags": tags}]}]}
-    groups = {"SecurityGroups": [{"IpPermissions": [{"IpRanges": [rule]}]}]}
+    groups = {"SecurityGroups": [{"GroupId": "sg-0a", "IpPermissions": [{"IpRanges": [rule]}]}]}
     starts = {"LaunchConfigurations": [{"UserData": b64(plant())}]}
     listeners = {"Listeners": [{"DefaultActions": [action]}]}
     rules = {"Rules": [{"Actions": [action], "Conditions": conditions}]}

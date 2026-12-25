@@ -118,7 +118,7 @@ web/
   test/browser/*.spec.ts  whole pages in a real browser, on made-up saved results (9, 18 to 21)
 tools/
   check.py                everything side by side, one line each (1)
-  anonymise.py            turns a real scan into a test account, section 4 (7)
+  anonymise.py            turns a real scan into a test account, section 4 (18)
   break_store.py (3)  break_iam.py (10)  break_network.py (13)  break_engine.py (15)  break_steps.py (16)
 ```
 
@@ -629,13 +629,14 @@ secret.
 - [ ] `lab1`, `refused`, `empty`, `two_accounts` and `secrets_everywhere` run through `run_scan` with the `ReplayReader`.
       There are no attack steps yet, so this checks what was read and saved. The 31 calls in 3 rounds and the 3 paths belong
       to step 16.
-- [ ] All rows up to step 7 have a test. Stopped at 50 random moments, killed at 20.
-- [ ] `anonymise.py` passes its own test on `lab1`.
-- [ ] After the owner's first scan of the lab (step 9 or 18): the real replies are in `accounts/lab1`, and the owner has
-      read the list "left as it was".
+- [ ] All rows up to step 7 have a test. Stopped at every moment (the lab has 82), killed at 20.
 
 **Step 18**
 
+- [ ] `anonymise.py` passes its own test on `lab1`. It moved here from step 7, because it must show that the new account gives the same
+      paths, and there are none before steps 16 and 17.
+- [ ] After the owner's first scan of the lab: the real replies are in `accounts/lab1`, and the owner has read the list "left as
+      it was".
 - [ ] All rows up to step 18 have a test.
 - [ ] 41 of 44 variants have their final number, the other three their number for now. 33 refused calls, 0 wrong.
 - [ ] Accuracy over all saved accounts: 0 silent misses, 0 false confirmed, 0 steps without proof.

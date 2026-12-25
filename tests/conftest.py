@@ -9,12 +9,17 @@ import os
 import shutil
 import socket
 import tempfile
-from collections.abc import Generator
+from collections.abc import Generator, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import pytest
+
+if TYPE_CHECKING:
+    from scans import Lab
+
+    from cloudsentinel.store.db import Store
 
 LOCAL = {"127.0.0.1", "::1"}
 HIDDEN = ("AWS_", "ANTHROPIC_", "CLOUDSENTINEL_", "XDG_")
@@ -106,3 +111,20 @@ def data_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder.mkdir()
     monkeypatch.setenv("CLOUDSENTINEL_DATA", str(folder))
     return folder
+
+
+@pytest.fixture
+def store(data_folder: Path, now: datetime) -> "Iterator[Store]":
+    from cloudsentinel.store.db import open_store  # not above: first the owner's things are hidden
+
+    opened = open_store(data_folder, now)
+    yield opened
+    opened.close()
+
+
+@pytest.fixture
+def lab(store: "Store", now: datetime) -> "Lab":
+    """Scans saved accounts: `lab.scan(load("lab1"))`."""
+    from scans import Lab, Ticking
+
+    return Lab(store, Ticking(now))

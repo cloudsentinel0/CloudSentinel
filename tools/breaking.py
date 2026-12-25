@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MOST_SECONDS = 60  # a broken rule can make a test run for ever
+TOO_LONG = -1
 TESTS_FAILED = 1  # pytest's exit code. Others mean that the tests didn't run, which proves nothing
 
 
@@ -42,29 +44,36 @@ def _noticed(b: Break, tests: str, near: str | None) -> str | None:
             code = _pytest(copy, place)
             if code == TESTS_FAILED:
                 return None
+    if code == TOO_LONG:
+        return "a test ran for ever, or too long"
     return "NOT NOTICED" if code == 0 else f"the tests didn't run (exit code {code})"
 
 
 def _pytest(copy: Path, tests: str) -> int:
-    return subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "pytest",
-            "-x",
-            "-m",
-            "not slow",
-            "-p",
-            "no:cacheprovider",
-            "-p",
-            "no:xdist",
-            tests,
-        ],
-        cwd=copy,
-        env={**os.environ, "PYTHONPATH": str(copy / "src"), "PYTHONDONTWRITEBYTECODE": "1"},
-        capture_output=True,
-        check=False,
-    ).returncode
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-x",
+        "-m",
+        "not slow",
+        "-p",
+        "no:cacheprovider",
+        "-p",
+        "no:xdist",
+    ]
+    more = {"PYTHONPATH": str(copy / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
+    try:
+        return subprocess.run(
+            [*command, tests],
+            cwd=copy,
+            env={**os.environ, **more},
+            capture_output=True,
+            check=False,
+            timeout=MOST_SECONDS,
+        ).returncode
+    except subprocess.TimeoutExpired:
+        return TOO_LONG  # not "noticed": slow tests that pass would look the same
 
 
 def run(breaks: list[Break], tests: str, near: Mapping[str, str] | None = None) -> int:

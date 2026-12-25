@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 6 are built and all checks pass.
-- **Next step:** step 7, the scan job (`plan/03`, sections 6 and 7). It waits for its own yes.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 7 are built and all checks pass.
+- **Next step:** step 8, the local API (`plan/10`). It waits for its own yes.
 - **Waiting for the owner:** before step 9, yes or no to the look.
 
 ## The idea in five lines
@@ -120,6 +120,15 @@ The plan is right in all of these.
   new database passwords. Comparing with AWS's own list of sensitive fields found them, not thinking harder.
 - **Step 6:** the test that plants a login in every field found one that all single tests had missed (`pwd: ...` in a description).
 - **Step 6:** a text that is shortened before it is cleaned can keep half a token.
+- **Step 7:** the made-up lab had buckets that were younger than the replies about them. Storage drops such replies, rightly. Without a new
+  test for the dates, the bucket policies would have been missing in step 16 without a word.
+- **Step 7:** a bucket that is deleted while we read needs its list read again. Otherwise the policy we knew from yesterday stays.
+- **Step 7:** the account must be checked again at the start of a scan, before the first reply is saved. A profile can lead somewhere else
+  than when the person clicked "check".
+- **Step 7:** counted in calls, events and looks at the clock, a scan of the lab has 82 moments. So Stop is tested at every one, which is
+  better than 50 random ones.
+- **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
+  very big account, the first part is read again.
 
 ## Log
 
@@ -146,3 +155,7 @@ The plan is right in all of these.
   signing in and reading broken on purpose, all noticed.
 - **2026-12-25** **Step 6 done:** logins are taken out of every reply before it is saved. 7 kinds, 20 shapes, 13 kinds of replies with
   a planted login each, and then every byte of the data folder is searched. 621 tests. 150 rules broken on purpose in all, all noticed.
+- **2026-12-25** The GitHub repo moved to `cloudsentinel0/CloudSentinel`. Pushes go there now.
+- **2026-12-25** **Step 7 done:** a whole scan from start to end, still without rules: the first list for EC2, rounds, reading twice what matters,
+  stopping, going on after a sign-in ended, and the events for the page. New saved account `empty`. `anonymise.py` moved to step 18.
+  808 tests. 209 rules broken on purpose in all, all noticed.

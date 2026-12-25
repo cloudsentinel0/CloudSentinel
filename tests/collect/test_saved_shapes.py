@@ -57,6 +57,17 @@ def test_shape(name: str, reply: Reply) -> None:
         assert wrong(reply) == ""
 
 
+@pytest.mark.parametrize("name", names())
+def test_nothing_is_younger_than_the_reply_about_it(name: str) -> None:
+    """Storage drops what was read before a thing was made. So an impossible date would quietly empty the account."""
+    replies = load(name)
+    read = min(r.read_at for r in replies)
+    text = json.dumps([r.content for r in replies])
+    times = re.findall(r'"(?:Create|Creation|Launch)(?:Date|Time)": "([^"]+)"', text)
+    assert times
+    assert all(datetime.fromisoformat(born) < read for born in times)
+
+
 def test_a_mistake_would_be_seen() -> None:
     good = next(r for _, r in ALL if r.ask.operation == "DescribeVpcs")
     vpc = {"VpcId": 7, "Nmae": "typo"}

@@ -1,25 +1,17 @@
-"""An open store, and a way to save whole scans into it."""
+"""A way to save whole scans into a store."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import pytest
 from play_aws import Came, reply
 
 from cloudsentinel.collect.asks import Ask
-from cloudsentinel.store.db import Store, open_store
+from cloudsentinel.store.db import Store
 from cloudsentinel.store.replies import end_scan, save_reply, start_scan
 
 Scan = Callable[..., str]
-
-
-@pytest.fixture
-def store(data_folder: Path, now: datetime) -> Iterator[Store]:
-    opened = open_store(data_folder, now)
-    yield opened
-    opened.close()
 
 
 @pytest.fixture

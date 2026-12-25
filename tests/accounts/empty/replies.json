@@ -1,0 +1,530 @@
+[
+ {
+  "service": "sts",
+  "operation": "GetCallerIdentity",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "UserId": "AIDAEXAMPLEAUDITOR001",
+   "Account": "111122223333",
+   "Arn": "arn:aws:iam::111122223333:user/auditor"
+  }
+ },
+ {
+  "service": "organizations",
+  "operation": "DescribeOrganization",
+  "region": "global",
+  "params": {},
+  "status": "none",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "error_code": "AWSOrganizationsNotInUseException",
+  "pages": 1,
+  "content": null
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeVpcBlockPublicAccessOptions",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "VpcBlockPublicAccessOptions": {
+    "AwsAccountId": "111122223333",
+    "AwsRegion": "us-east-1",
+    "State": "default-state",
+    "InternetGatewayBlockMode": "off"
+   }
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeVpcBlockPublicAccessExclusions",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "VpcBlockPublicAccessExclusions": []
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeInstances",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "Reservations": []
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeNetworkInterfaces",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "NetworkInterfaces": []
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeSecurityGroups",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "SecurityGroups": [
+    {
+     "GroupId": "sg-0e000000000000001",
+     "GroupName": "default",
+     "Description": "default VPC security group",
+     "VpcId": "vpc-0e000000000000001",
+     "OwnerId": "111122223333",
+     "SecurityGroupArn": "arn:aws:ec2:us-east-1:111122223333:security-group/sg-0e000000000000001",
+     "IpPermissions": [
+      {
+       "IpProtocol": "-1",
+       "IpRanges": [],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": [
+        {
+         "UserId": "111122223333",
+         "GroupId": "sg-0e000000000000001"
+        }
+       ]
+      }
+     ],
+     "IpPermissionsEgress": [
+      {
+       "IpProtocol": "-1",
+       "IpRanges": [
+        {
+         "CidrIp": "0.0.0.0/0"
+        }
+       ],
+       "Ipv6Ranges": [],
+       "PrefixListIds": [],
+       "UserIdGroupPairs": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeVpcs",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "Vpcs": [
+    {
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.0.0/16",
+     "State": "available",
+     "IsDefault": true,
+     "OwnerId": "111122223333",
+     "InstanceTenancy": "default",
+     "DhcpOptionsId": "dopt-0e000000000000001",
+     "CidrBlockAssociationSet": [
+      {
+       "AssociationId": "vpc-cidr-assoc-0e000000000000001",
+       "CidrBlock": "172.31.0.0/16",
+       "CidrBlockState": {
+        "State": "associated"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeSubnets",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 6,
+  "content": {
+   "Subnets": [
+    {
+     "SubnetId": "subnet-0e000000000000001",
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.0.0/20",
+     "AvailabilityZone": "us-east-1a",
+     "DefaultForAz": true,
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0e000000000000001"
+    },
+    {
+     "SubnetId": "subnet-0e000000000000002",
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.16.0/20",
+     "AvailabilityZone": "us-east-1b",
+     "DefaultForAz": true,
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0e000000000000002"
+    },
+    {
+     "SubnetId": "subnet-0e000000000000003",
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.32.0/20",
+     "AvailabilityZone": "us-east-1c",
+     "DefaultForAz": true,
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0e000000000000003"
+    },
+    {
+     "SubnetId": "subnet-0e000000000000004",
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.48.0/20",
+     "AvailabilityZone": "us-east-1d",
+     "DefaultForAz": true,
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0e000000000000004"
+    },
+    {
+     "SubnetId": "subnet-0e000000000000005",
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.64.0/20",
+     "AvailabilityZone": "us-east-1e",
+     "DefaultForAz": true,
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0e000000000000005"
+    },
+    {
+     "SubnetId": "subnet-0e000000000000006",
+     "VpcId": "vpc-0e000000000000001",
+     "CidrBlock": "172.31.80.0/20",
+     "AvailabilityZone": "us-east-1f",
+     "DefaultForAz": true,
+     "MapPublicIpOnLaunch": true,
+     "State": "available",
+     "OwnerId": "111122223333",
+     "Ipv6CidrBlockAssociationSet": [],
+     "SubnetArn": "arn:aws:ec2:us-east-1:111122223333:subnet/subnet-0e000000000000006"
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeRouteTables",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "RouteTables": [
+    {
+     "RouteTableId": "rtb-0e000000000000001",
+     "VpcId": "vpc-0e000000000000001",
+     "OwnerId": "111122223333",
+     "Tags": [],
+     "PropagatingVgws": [],
+     "Routes": [
+      {
+       "DestinationCidrBlock": "172.31.0.0/16",
+       "GatewayId": "local",
+       "Origin": "CreateRouteTable",
+       "State": "active"
+      },
+      {
+       "DestinationCidrBlock": "0.0.0.0/0",
+       "GatewayId": "igw-0e000000000000001",
+       "Origin": "CreateRoute",
+       "State": "active"
+      }
+     ],
+     "Associations": [
+      {
+       "Main": true,
+       "RouteTableAssociationId": "rtbassoc-0e000000000000001",
+       "RouteTableId": "rtb-0e000000000000001",
+       "AssociationState": {
+        "State": "associated"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeNetworkAcls",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "NetworkAcls": [
+    {
+     "NetworkAclId": "acl-0e000000000000001",
+     "VpcId": "vpc-0e000000000000001",
+     "IsDefault": true,
+     "OwnerId": "111122223333",
+     "Tags": [],
+     "Entries": [
+      {
+       "RuleNumber": 100,
+       "Egress": true,
+       "Protocol": "-1",
+       "RuleAction": "allow",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 32767,
+       "Egress": true,
+       "Protocol": "-1",
+       "RuleAction": "deny",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 100,
+       "Egress": false,
+       "Protocol": "-1",
+       "RuleAction": "allow",
+       "CidrBlock": "0.0.0.0/0"
+      },
+      {
+       "RuleNumber": 32767,
+       "Egress": false,
+       "Protocol": "-1",
+       "RuleAction": "deny",
+       "CidrBlock": "0.0.0.0/0"
+      }
+     ],
+     "Associations": [
+      {
+       "NetworkAclAssociationId": "aclassoc-0e000000000000001",
+       "NetworkAclId": "acl-0e000000000000001",
+       "SubnetId": "subnet-0e000000000000001"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-0e000000000000002",
+       "NetworkAclId": "acl-0e000000000000001",
+       "SubnetId": "subnet-0e000000000000002"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-0e000000000000003",
+       "NetworkAclId": "acl-0e000000000000001",
+       "SubnetId": "subnet-0e000000000000003"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-0e000000000000004",
+       "NetworkAclId": "acl-0e000000000000001",
+       "SubnetId": "subnet-0e000000000000004"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-0e000000000000005",
+       "NetworkAclId": "acl-0e000000000000001",
+       "SubnetId": "subnet-0e000000000000005"
+      },
+      {
+       "NetworkAclAssociationId": "aclassoc-0e000000000000006",
+       "NetworkAclId": "acl-0e000000000000001",
+       "SubnetId": "subnet-0e000000000000006"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeInternetGateways",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "InternetGateways": [
+    {
+     "InternetGatewayId": "igw-0e000000000000001",
+     "OwnerId": "111122223333",
+     "Tags": [],
+     "Attachments": [
+      {
+       "State": "available",
+       "VpcId": "vpc-0e000000000000001"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "GetManagedResourceVisibility",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "Visibility": {
+    "DefaultVisibility": "hidden"
+   }
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeSecurityGroupVpcAssociations",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "SecurityGroupVpcAssociations": []
+  }
+ },
+ {
+  "service": "ec2",
+  "operation": "DescribeManagedPrefixLists",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 2,
+  "content": {
+   "PrefixLists": [
+    {
+     "PrefixListId": "pl-63a5400a",
+     "AddressFamily": "IPv4",
+     "State": "create-complete",
+     "PrefixListArn": "arn:aws:ec2:us-east-1:aws:prefix-list/pl-63a5400a",
+     "PrefixListName": "com.amazonaws.us-east-1.s3",
+     "Tags": [],
+     "OwnerId": "AWS"
+    },
+    {
+     "PrefixListId": "pl-02cd2c6b",
+     "AddressFamily": "IPv4",
+     "State": "create-complete",
+     "PrefixListArn": "arn:aws:ec2:us-east-1:aws:prefix-list/pl-02cd2c6b",
+     "PrefixListName": "com.amazonaws.us-east-1.dynamodb",
+     "Tags": [],
+     "OwnerId": "AWS"
+    }
+   ]
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeLoadBalancers",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "LoadBalancers": []
+  }
+ },
+ {
+  "service": "elbv2",
+  "operation": "DescribeTargetGroups",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "TargetGroups": []
+  }
+ },
+ {
+  "service": "iam",
+  "operation": "GetAccountAuthorizationDetails",
+  "region": "global",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 1,
+  "content": {
+   "UserDetailList": [
+    {
+     "Path": "/",
+     "UserName": "auditor",
+     "UserId": "AIDAEXAMPLEAUDITOR001",
+     "Arn": "arn:aws:iam::111122223333:user/auditor",
+     "CreateDate": "2025-12-24T12:00:00+00:00",
+     "GroupList": [],
+     "AttachedManagedPolicies": []
+    }
+   ],
+   "GroupDetailList": [],
+   "RoleDetailList": [],
+   "Policies": []
+  }
+ },
+ {
+  "service": "s3",
+  "operation": "ListBuckets",
+  "region": "global",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "rows": 0,
+  "content": {
+   "Buckets": [],
+   "Owner": {
+    "ID": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  }
+ }
+]

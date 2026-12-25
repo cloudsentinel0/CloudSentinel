@@ -210,21 +210,26 @@ than time.
 
 ```python
 # scan.py
-def run_scan(store, reader, *, caller, service, region, settings, progress, stop, clock) -> str     # the scan id
+def run_scan(store, reader, *, caller, service, region, settings, progress, stop, clock, name=None, think=no_rules) -> str     # the scan id
+# think(picture) -> Look(wanted, behind_paths). The rules, from step 16 on
 # collect/follow.py
-def follow(look, read_all, first: Collection[Ask], limit: int, stop: Event, progress) -> Followed    # rounds, hit_limit, stopped
+class Follower:                       # one per scan, because settling goes on with the same limit and the same "already asked"
+    def __init__(self, look, read, *, limit: int, stop: Event, progress): ...
+    def go(self, asks, why: str) -> None                             # until nobody wants anything new. Then: rounds, hit_limit
 ```
 
-1. Start a row in `scan`. Only one scan runs at a time. A second click shows the running one.
+1. Start a row in `scan`. Only one scan runs at a time. A second click shows the running one. Then ask "who am I" once more: if the
+   sign-in leads to another account by now, the scan is `failed` and not one reply is saved.
 2. **First list.** What the chosen service shows on its own page, read completely even if no rule asks. For EC2: servers,
    network cards, security groups, networks, subnets, route tables, subnet filters, gateways, address lists, load balancers,
    the region-wide blocks, IAM, the bucket list, the organization.
 3. **Rounds.** Look (rules on the newest picture) → collect `picture.wanted` → read them side by side → save each reply as it
    comes → again. Each ask is made once per scan. A refused one is not tried again.
 4. **Settle** (section 7).
-5. Save the result, compare with the last one, end the row.
+5. Until step 16 there are no rules, so nobody asks for more than the first list.
+6. Save the result, compare with the last one, end the row.
 
-`collect/` never imports the rules. `scan.py` hands the function `look` to `follow`.
+`collect/` never imports the rules. `scan.py` hands the function `look` to the `Follower`.
 
 **Order inside a round:** account-wide limits first, then IAM, then servers and network, then single things. If the person
 stops early, the most useful half is there.
@@ -259,7 +264,8 @@ A scan takes minutes, and AWS changes while we read. AWS offers no "everything a
 
 1. **Read IAM twice.** Once at the start, once at the end. If the contents differ, use the second and look again.
 2. **Loose ends.** A server names a security group that isn't in the list, a profile names a role we don't have. Wait 5 seconds,
-   read that list once more. Still missing: "mentioned, but not found". That is unknown, never "nothing there".
+   read that list once more. Still missing: "mentioned, but not found". That is unknown, never "nothing there". The same the other way
+   round: when AWS says that a bucket doesn't exist, the list of buckets is read once more. If it is gone there too, what we knew about it goes.
 3. **Confirm.** Everything behind a path of the last result is read again from the start, however new it is. At the end, every reply behind
    a path of this result that is older than 10 minutes is read once more. If something changed, look again. At
    most two times, then the result says "things changed while we were reading".
