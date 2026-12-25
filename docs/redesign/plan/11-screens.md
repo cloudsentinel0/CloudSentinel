@@ -108,13 +108,15 @@ web/
   vite.config.ts  tsconfig.json  biome.json                              (9)
 
   src/
-    main.tsx              swaps the one-time code for a cookie, then draws the app (9)
+    main.tsx              starts the session, then draws the app (9)
+    App.tsx               the room, the bar, and what to say while we aren't connected (9)
     router.tsx            every address, typed (9, 18, 20, 21)
     styles.css            the tokens. The only file with colour values (9)
 
     api/                  knows the backend, knows no screen
       openapi.json  types.ts   made from the backend, never edited by hand (9)
       client.ts           calls, and the three kinds of errors (9)
+      session.ts          takes the one-time code out of the address, swaps it for a cookie, notices a lost connection (9)
       queries.ts          one function per API call: its key and how long it stays fresh (9, 18 to 21)
       events.ts           live scan events, joined into one state (9)
 
@@ -167,7 +169,8 @@ web/
 | Types from the backend | `npm run types`: `tools/make_types.py` writes `openapi.json`, openapi-typescript makes `types.ts` |
 | All checks | `npm run check`: types, Biome, tests, side by side. Also called by `tools/check.py` |
 | Build | `npm run build`, only when the backend needs new files |
-| Browser tests | `npm run browser`: Playwright with axe, on the built page and made-up saved scans |
+| Browser tests | `npm run browser`: builds, then Playwright with axe. `tests/play_page.py` gives each test its own app on a saved account |
+| Broken rules | `uv run python tools/break_web.py` |
 
 `vite.config.ts` stands in `10-api.md`, section 9: built files go to `../src/cloudsentinel/web_dist`, Vite listens on
 `127.0.0.1:5173` and hands `/api` to the app, and `assetsInlineLimit` is 0, because our content policy blocks fonts inside the CSS.

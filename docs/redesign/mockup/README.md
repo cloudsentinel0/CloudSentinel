@@ -1,7 +1,7 @@
 # Mockup of the new look
 
 Open `index.html` in a browser. It is one file and needs no server. The account in it is made up.
-**Waiting for approval.** No screen gets built in `web/` before that.
+**The owner accepted the look on 2026-12-25** and may still ask for changes. Whatever isn't in here needs its own picture first.
 
 ## The idea
 

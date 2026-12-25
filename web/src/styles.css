@@ -1,0 +1,162 @@
+@import "@fontsource-variable/mona-sans/wdth.css";
+@import "@fontsource/commit-mono/400.css";
+@import "tailwindcss";
+
+/* The one place for colour, type, space and motion. A test fails when another file writes a colour value. */
+@theme {
+  --color-ink: #08080f; /* the room */
+  --color-haze: #11101c; /* plain plates */
+  --color-raise: #191728; /* a step above a plate */
+  --color-line: rgb(236 234 246 / 0.09);
+  --color-text: #eceaf6;
+  --color-soft: #c4c0da; /* second lines */
+  --color-muted: #a19eb8;
+  --color-violet: #7b3aee; /* the one thing to press */
+  --color-violet-up: #8b50f5; /* the same, under the pointer */
+  --color-beam: #d9ccff; /* light */
+  --color-ember: #ff6a92; /* data the light reaches */
+  --color-ember-text: #ffb3c8; /* words on an ember plate */
+  --color-ember-plate: #2a1322;
+  --color-ember-rest: #1c111c; /* the same, while another way is picked */
+  --color-apricot: #ffb08a; /* the word "High" */
+  --color-honey: #ffc26e; /* we don't know */
+  --color-honey-plate: #3a2c1c; /* data the light may reach */
+  --color-fern: #62e0b8; /* the light stops here */
+  --color-well: #0d0b18; /* code, track of the tabs */
+  --color-control: #141122; /* selects */
+  --color-popup: #17142a; /* open menus */
+  --color-edge: rgb(217 204 255 / 0.22); /* edge of quiet buttons */
+  --color-wash: rgb(123 58 238 / 0.2); /* the picked row */
+
+  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Commit Mono", ui-monospace, monospace;
+  --text-tiny: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-lead: 1.0313rem;
+  --text-title: 1.25rem;
+  --text-sheet: 1.5rem;
+  --text-display: clamp(2.4rem, 5.4vw, 4.35rem);
+  --text-hero: clamp(3rem, 8.4vw, 6.6rem);
+
+  --radius-door: 16px;
+  --radius-data: 18px;
+  --radius-pane: 22px;
+  --radius-bar: 26px;
+  --radius-sheet: 30px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The glass kit reads these. */
+:root {
+  --lq-text: #eceaf6;
+  --lq-text-dim: #b4b1c9;
+  --lq-tint: rgb(28 24 48 / 0.6);
+  --lq-tint-deep: rgb(14 12 26 / 0.44);
+  --lq-rim-hi: rgb(226 214 255 / 0.62);
+  --lq-rim-lo: rgb(226 214 255 / 0.1);
+  --lq-shadow: 0 28px 70px rgb(2 1 10 / 0.6), 0 4px 14px rgb(2 1 10 / 0.4);
+  --lq-highlight: rgb(217 204 255 / 0.2);
+  --lq-control: rgb(150 140 190 / 0.26);
+  --lq-control-rim: rgb(226 214 255 / 0.24);
+  --lq-accent: #7b3aee;
+  --lq-danger: #e0446f;
+  --lq-danger-text: #ff8fae;
+  --lq-scrim: rgb(5 4 12 / 0.55);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-text);
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    font-weight: 420;
+  }
+  /* "hidden" on the body would let the keyboard focus shift the whole page. */
+  #root {
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-beam);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+  ::selection {
+    background: var(--color-violet);
+    color: white;
+  }
+}
+
+/* The room: dark, with the light always coming in from the left. */
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 46rem at -14% 42%, rgb(123 58 238 / 0.3), transparent 68%),
+    radial-gradient(38rem 26rem at 0% 44%, rgb(190 160 255 / 0.1), transparent 70%),
+    radial-gradient(70rem 40rem at 104% 110%, rgb(70 40 150 / 0.16), transparent 70%);
+}
+
+.display {
+  font-stretch: 116%;
+  font-weight: 580;
+  letter-spacing: -0.032em;
+  line-height: 1.02;
+  text-wrap: balance;
+  background: linear-gradient(96deg, #ffffff 0%, #efe9ff 34%, #a89fc6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.08em;
+}
+.heading {
+  font-stretch: 110%;
+  font-weight: 580;
+  letter-spacing: -0.014em;
+  line-height: 1.25;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  letter-spacing: -0.01em;
+}
+.plate {
+  background: var(--color-haze);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pane);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --lq-tint: #1c1930;
+    --lq-tint-deep: #1c1930;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --color-line: rgb(236 234 246 / 0.4);
+    --color-muted: #d3d0e2;
+    --lq-tint: #14121f;
+    --lq-tint-deep: #14121f;
+  }
+}

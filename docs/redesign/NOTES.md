@@ -10,13 +10,14 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 | `plan/00` to `plan/12` | The details: shapes, tools, storage, reading, permissions, network, attack steps, engine, fixes, AI text, API, screens, tests |
 | `research/` | Seven research reports with sources, 139 permission cases, 93 network cases, and 31 new network cases that the model still gets wrong |
 | `reference/` | A small working model that proves the hard ideas. Not product code. Its `README.md` says how to run it |
-| `mockup/` | The new look. Open `mockup/index.html`. To approve before any screen is built |
+| `mockup/` | The new look. Open `mockup/index.html`. Accepted on 2026-12-25, changes are still possible |
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 are built and all checks pass.
-- **Next step:** step 9, the first pages and the owner's first real scan (`plan/11`). It waits for its own yes and for a yes to the look.
-- **Waiting for the owner:** before step 9, yes or no to the look.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 and piece 9a are built and all checks pass.
+- **Next step:** 9b, the Start page (`plan/11`). It waits for its own yes. Then 9c the Scan page, 9d "What we read" and the owner's first real scan.
+- **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access" and the sign-in problems (before 9b), the map
+  during a scan (before 9c).
 
 ## The idea in five lines
 
@@ -58,6 +59,7 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 | 2026-12-25 | Plan | Every scan reads again whatever it needs. Using recent facts as they are is a setting, off by default | With one hour as the limit, a bucket opened five minutes after a scan would have been missed without a word |
 | 2026-12-25 | Owner | Each step gets its own commit and push | To see the history and to go back at any time |
 | 2026-12-25 | Owner | Three design skills may be installed before step 9: `emilkowalski/skills`, `vercel-labs/agent-skills@web-design-guidelines`, `shadcn-ui/ui@shadcn` | They help while building the screens |
+| 2026-12-25 | Owner | The look of the mockup is fine to build with. More comments may come | |
 | 2026-12-25 | Plan | At most two fixes stand in front of a path: the best that stops it now, the best that fixes the cause | A long list of fixes helps nobody |
 
 ## Open questions
@@ -135,6 +137,12 @@ The plan is right in all of these.
   input. Each one needed its own test with a planted key.
 - **Step 8:** uvicorn sends Ctrl+C once more to the program when it is done. Without care, that ends us before the scan is saved.
 - **Step 8:** on a Mac, two programs can share a port: one on all addresses, one on `127.0.0.1`. So we knock before we open ours.
+- **Step 9a:** a refusal can answer a call from before a new link was opened. If the page believes it, it throws out a good connection. So it
+  asks once more before it says "not connected". A test for something else found this.
+- **Step 9a:** Vitest gives a test that reads a CSS file an empty text, and an empty text passes every rule. The rule tests now check that they
+  read something.
+- **Step 9a:** a brand-new package version is the most likely one to be harmful. `web/.npmrc` refuses versions younger than 7 days when something
+  is added, and never runs the install scripts of packages.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -170,3 +178,8 @@ The plan is right in all of these.
 - **2026-12-25** **Step 8 done:** the local API and the `cloudsentinel` command. A link that works once, then a cookie. Host and origin checked on
   every route, one shape for every error, live events that survive a reload, one scan at a time, Stop and Ctrl+C. All tried with a saved
   account, nothing with AWS yet. 898 tests. 288 rules broken on purpose in all, all noticed.
+- **2026-12-25** The three design skills were read before installing. Only what we need went in: three about motion, the page checklist, and
+  shadcn without the lines that run a program from the internet by themselves. They live in `.claude/skills`, not in git.
+- **2026-12-25** **Step 9a done:** `web/` with the colours and fonts of the mockup, types made from the backend, the one-time link, and a first page that
+  says whether it is connected. 900 Python tests, 123 web tests, 14 tests in a real Chrome (wide and phone). 28 rules of the page broken on purpose,
+  all noticed. `tools/check.py` checks the page too. Needs `npm ci --ignore-scripts` in `web/` once.

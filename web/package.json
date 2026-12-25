@@ -1,0 +1,45 @@
+{
+  "name": "cloudsentinel-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "types": "uv run --project .. python ../tools/make_types.py && openapi-typescript src/api/openapi.json -o src/api/types.ts",
+    "types:check": "openapi-typescript src/api/openapi.json -o src/api/types.ts --check",
+    "tsc": "tsc --noEmit",
+    "lint": "biome ci .",
+    "tidy": "biome check --write .",
+    "test": "vitest run",
+    "check": "npm run tsc && npm run types:check && npm run lint && npm run test",
+    "browser": "vite build --logLevel warn && playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "5.3.1",
+    "@fontsource/commit-mono": "5.3.1",
+    "@liqui-design/glass": "0.8.0",
+    "clsx": "2.1.1",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

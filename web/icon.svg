@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
+  <title>CloudSentinel</title>
+  <rect width="28" height="28" rx="7" fill="#11101c" />
+  <rect x="11" y="4" width="6" height="20" rx="3" fill="#4a3f70" stroke="#d9ccff" stroke-width="1.2" />
+  <path d="M2 14h12" stroke="#a884ff" stroke-width="2.6" />
+  <path d="M14 14l11-4M14 14l11 4" stroke="#d9ccff" stroke-width="1.6" stroke-linecap="round" />
+</svg>

@@ -1,0 +1,113 @@
+"""Breaks the rules of the page, one at a time: `uv run python tools/break_web.py`. Needs web/node_modules."""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from breaking import MOST_SECONDS, Break
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+C, S, A, G, Y = "api/client.ts", "api/session.ts", "App.tsx", "parts/Bar.tsx", "styles.css"
+NEAR = {
+    C: "src/api/client.test.ts",
+    S: "src/api/session.test.ts",
+    A: "src/App.test.tsx",
+    G: "src/rules.test.ts",
+    Y: "src/colours.test.ts",
+}
+
+BREAKS = [
+    Break("any refusal counts as a lost connection", C, ' && error.problem.code === "locked"', ""),
+    Break("nobody hears of a lost connection", C, "for (const tell of listeners) tell();", "{}"),
+    Break(
+        "no answer is an unknown error", C, 'throw new NotRunning("no answer", { cause });', "throw cause;"
+    ),
+    Break("anybody's error is shown", C, "if (!isProblem(answer.error))", "if (!answer.error)"),
+    Break("a refusal looks like data", C, "if (answer.response.ok)", "if (answer.response.status < 500)"),
+    Break("nobody can stop listening", C, "return () => listeners.delete(listener);", "return () => true;"),
+    Break("the code stays in the address", S, "  history.replaceState(", "  void ("),
+    Break("the page's own address is lost", S, "location.pathname + location.search", '"/"'),
+    Break("the code is sent again after it worked", S, "      forget(sent); // it works once\n", ""),
+    Break("an old link takes the new code with it", S, "if (code === sent) code = null;", "code = null;"),
+    Break("the slow old link wins", S, "  if (mine !== turn) return;\n", ""),
+    Break("a new link in the same tab does nothing", S, "    if (takeCode()) void connect();\n", ""),
+    Break("tries only once", S, 'if (found.kind === "not_running") setTimeout', "if (turn < 0) setTimeout"),
+    Break(
+        "a refusal is tried again", S, 'if (found.kind === "not_running")', 'if (found.kind !== "connected")'
+    ),
+    Break(
+        "blocked cookies look like a refusal",
+        S,
+        'if (entered && error.problem.code === "locked")',
+        "if (!sent)",
+    ),
+    Break("a lost connection goes unnoticed", S, 'if (session.kind === "connected") void connect();', ""),
+    Break(
+        "a lost connection is believed at once",
+        S,
+        'if (session.kind === "connected") void connect();',
+        'become({ kind: "refused", what: "", do: "" });',
+    ),
+    Break("the page isn't told", S, "  for (const tell of listeners) tell();\n", ""),
+    Break("the wait shows at once", A, "useState(false)", "useState(true)"),
+    Break("the wait never shows", A, "show(true), 300", "show(true), 30_000"),
+    Break("the refusal has no words", A, "{session.do}", ""),
+    Break("a colour outside styles.css", G, "stroke-violet-up", "stroke-[#8b50f5]"),
+    Break("Tailwind's own colours", G, "stroke-violet-up", "stroke-purple-500"),
+    Break("a promise", A, "You are connected", "You are secure"),
+    Break("something from outside", Y, '@import "tailwindcss";', '@import "https://example.com/a.css";'),
+    Break("a part that knows the backend", G, 'from "./Glass";', 'from "../parts/Glass";'),
+    Break("words too dark to read", Y, "--color-muted: #a19eb8", "--color-muted: #6d6a85"),
+    Break("a button too light to read", Y, "--color-violet: #7b3aee", "--color-violet: #a884ff"),
+]
+
+
+def noticed(b: Break) -> str | None:
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder).resolve() / "web"
+        shutil.copytree(WEB, copy, ignore=shutil.ignore_patterns("node_modules"))
+        (copy / "node_modules").symlink_to(WEB / "node_modules")
+        file = copy / "src" / b.file
+        text = file.read_text()
+        if text.count(b.old) != 1:
+            return f"the text to break stands there {text.count(b.old)} times"
+        file.write_text(text.replace(b.old, b.new))
+        for tests in (NEAR[b.file], ""):  # where it is most likely tested goes first, that is quicker
+            answer = _vitest(copy, tests)
+            if answer is None or answer != "NOT NOTICED":
+                break
+    return answer
+
+
+def _vitest(copy: Path, tests: str) -> str | None:
+    try:
+        done = subprocess.run(
+            [str(copy / "node_modules" / ".bin" / "vitest"), "run", *([tests] if tests else [])],
+            cwd=copy,
+            env={**os.environ, "NO_COLOR": "1"},
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=MOST_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        return "a test ran for ever, or too long"
+    if done.returncode == 0:
+        return "NOT NOTICED"
+    # a file that can't be loaded fails too, and proves nothing
+    return None if re.search(r"Tests +\d+ failed", done.stdout) else "the tests didn't run"
+
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(noticed, BREAKS))
+    for one, problem in zip(BREAKS, results, strict=True):
+        if problem:
+            print(f"{problem}: {one.what} ({one.file})")
+    print(f"{len(BREAKS)} rules broken, {results.count(None)} noticed")
+    sys.exit(0 if all(r is None for r in results) else 1)

@@ -60,6 +60,7 @@ tests/
   test_imports.py         arrows between the packages go one way (1)
   test_old_app.py         the old app still loads the same prompt text (1, goes in step 30)
   test_rows.py            every row of section 8 has a test as soon as its step is done (1)
+  play_page.py            starts the app on a saved account for the browser tests in web/ (9)
   core/
     test_answers.py  test_ids.py  test_addresses.py  test_errors.py  test_asks.py           (2)
   store/

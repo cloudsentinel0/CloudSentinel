@@ -367,8 +367,8 @@ and a number, and swallows it. It is written as plain ASGI, because `@app.middle
 - `localhost:8750` is sent on to `127.0.0.1:8750`, because the cookie belongs to that name.
 - No built files: a plain page says "Run `npm run build` in `web/`, or start with `--dev`".
 - `web_dist` is not in git. The build tool leaves out ignored files, so `pyproject.toml` must name it:
-  `[tool.hatch.build] artifacts = ["src/cloudsentinel/web_dist/**"]`. Tried both ways: without this line the package has no page. A test opens
-  the finished package and looks for `index.html`.
+  `[tool.hatch.build] artifacts = ["src/cloudsentinel/web_dist/**"]`. Tried both ways: without this line the package has no page. Looked
+  at again by hand in step 9a. The automatic test comes in step 31, because building a package may need the internet.
 
 While working on the page there are two terminals:
 

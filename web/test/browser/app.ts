@@ -1,0 +1,59 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { test as base, expect, type Page } from "@playwright/test";
+
+const ASK = "http://127.0.0.1:48790/apps";
+
+interface App {
+  link: string;
+  address: string;
+  newLink(): Promise<string>;
+  stop(): Promise<void>;
+  start(): Promise<string>;
+}
+
+/** Each test has its own app on its own port. On every page: no request leaves it, and the console stays empty. */
+export const test = base.extend<{ app: App; complaints: string[] }>({
+  app: async ({ request }, use) => {
+    const ask = async (path: string) => {
+      const answer = await request.post(ASK + path);
+      expect(answer.ok()).toBe(true);
+      return answer.json();
+    };
+    const { port, link } = await ask("");
+    await use({
+      link,
+      address: `http://127.0.0.1:${port}`,
+      newLink: async () => (await ask(`/${port}/link`)).link,
+      stop: () => ask(`/${port}/stop`),
+      start: async () => (await ask(`/${port}/start`)).link,
+    });
+  },
+  complaints: [
+    async ({ page, app }, use) => {
+      const complaints: string[] = [];
+      page.on("pageerror", (error) => complaints.push(String(error)));
+      page.on("console", (line) => {
+        // Chrome writes this line for every refused call. The tests look at those themselves.
+        if (!line.text().startsWith("Failed to load resource")) complaints.push(line.text());
+      });
+      page.on("request", (request) => {
+        const url = request.url();
+        if (!url.startsWith(`${app.address}/`) && !url.startsWith("data:")) complaints.push(`asked ${url}`);
+      });
+      await use(complaints);
+      expect(complaints).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+/** Nobody is kept out, and nothing sticks out to the side. */
+export async function looksRight(page: Page) {
+  const found = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+}
+
+export { expect };

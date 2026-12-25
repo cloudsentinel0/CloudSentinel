@@ -3,6 +3,7 @@
 Needs no internet, no sign-in and no money. Ends with an error if one check fails.
 """
 
+import os
 import subprocess
 import sys
 import time
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
 CODE = ["src", "tests", "tools"]
 NO_TESTS = 5  # pytest's exit code when nothing was selected
 
@@ -20,6 +22,7 @@ class Check:
     name: str
     command: list[str]
     may_be_empty: bool = False
+    web: bool = False  # a tool of the page, from web/node_modules
 
 
 CHECKS = [
@@ -28,13 +31,30 @@ CHECKS = [
     Check("types", ["mypy"]),
     Check("quick tests", ["pytest", "-n", "auto", "-m", "not slow"]),
     Check("slow tests", ["pytest", "-n", "auto", "-m", "slow"], may_be_empty=True),
+    Check("web types", ["tsc", "--noEmit"], web=True),
+    Check(
+        "web types are fresh",
+        ["openapi-typescript", "src/api/openapi.json", "-o", "src/api/types.ts", "--check"],
+        web=True,
+    ),
+    Check("web format and lint", ["biome", "ci", "."], web=True),
+    Check("web tests", ["vitest", "run"], web=True),
 ]
 
 
 def run(check: Check) -> tuple[bool, float, list[str]]:
     start = time.monotonic()
+    tool, *rest = check.command
+    if check.web and not (WEB / "node_modules").is_dir():
+        return False, 0, ["not installed yet. In web/: npm ci --ignore-scripts"]
+    command = [str(WEB / "node_modules" / ".bin" / tool)] if check.web else [sys.executable, "-m", tool]
     done = subprocess.run(
-        [sys.executable, "-m", *check.command], cwd=ROOT, capture_output=True, text=True, check=False
+        [*command, *rest],
+        cwd=WEB if check.web else ROOT,
+        env={**os.environ, "NO_COLOR": "1"},
+        capture_output=True,
+        text=True,
+        check=False,
     )
     seconds = time.monotonic() - start
     if check.may_be_empty and done.returncode == NO_TESTS:
