@@ -9,23 +9,35 @@ interface App {
   newLink(): Promise<string>;
   stop(): Promise<void>;
   start(): Promise<string>;
+  /** Lets a scan that stands still go on. */
+  go(): Promise<void>;
+}
+
+/** What is different in this test's account, see tests/play_page.py. */
+export interface Different {
+  hold?: number;
+  profiles?: string[];
+  regions?: null;
+  trouble?: boolean;
 }
 
 /** Each test has its own app on its own port. On every page: no request leaves it, and the console stays empty. */
-export const test = base.extend<{ app: App; complaints: string[] }>({
-  app: async ({ request }, use) => {
-    const ask = async (path: string) => {
-      const answer = await request.post(ASK + path);
+export const test = base.extend<{ different: Different; app: App; complaints: string[] }>({
+  different: [{}, { option: true }],
+  app: async ({ request, different }, use) => {
+    const ask = async (path: string, data = {}) => {
+      const answer = await request.post(ASK + path, { data });
       expect(answer.ok()).toBe(true);
       return answer.json();
     };
-    const { port, link } = await ask("");
+    const { port, link } = await ask("", different);
     await use({
       link,
       address: `http://127.0.0.1:${port}`,
       newLink: async () => (await ask(`/${port}/link`)).link,
       stop: () => ask(`/${port}/stop`),
       start: async () => (await ask(`/${port}/start`)).link,
+      go: () => ask(`/${port}/go`),
     });
   },
   complaints: [
@@ -49,10 +61,21 @@ export const test = base.extend<{ app: App; complaints: string[] }>({
 
 /** Nobody is kept out, and nothing sticks out to the side. */
 export async function looksRight(page: Page) {
+  // half faded in, everything looks too pale
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
   const found = await new AxeBuilder({ page })
+    .exclude("[data-base-ui-portal]")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();
   expect(found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual([]);
+  if (await page.locator("[data-base-ui-portal]").count()) {
+    // An open list hangs beside the page's regions, on purpose. All other rules count for it too.
+    const list = await new AxeBuilder({ page })
+      .include("[data-base-ui-portal]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(list.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual([]);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
 

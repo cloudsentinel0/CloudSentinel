@@ -130,6 +130,16 @@ test("a connection that is lost later is noticed by any call", async () => {
   );
 });
 
+test("an app that was closed later is noticed by any call, and asked again", async () => {
+  const page = await open("/", [locked], [fine, nobody, nobody, fine]);
+  await vi.waitFor(() => expect(page.currentSession().kind).toBe("connected"));
+  const { api, ask } = await import("./client");
+  await ask(api.GET("/api/scans")).catch(() => {});
+  await vi.waitFor(() => expect(page.currentSession().kind).toBe("not_running"));
+  await vi.advanceTimersByTimeAsync(3000);
+  await vi.waitFor(() => expect(page.currentSession().kind).toBe("connected"));
+});
+
 test("a late refusal from before the new link changes nothing", async () => {
   const page = await open("/", [locked], [fine, locked, fine]);
   await vi.waitFor(() => expect(page.currentSession().kind).toBe("connected"));

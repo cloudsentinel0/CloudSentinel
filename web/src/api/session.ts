@@ -1,4 +1,4 @@
-import { api, askQuietly, NotRunning, Refused, whenLocked } from "./client";
+import { api, askQuietly, NotRunning, Refused, whenLost } from "./client";
 
 /** Is this page connected to the app in the terminal? */
 export type Session =
@@ -25,7 +25,7 @@ export function onSession(listener: () => void): () => void {
 /** Once, before anything is drawn. */
 export function openSession(): void {
   // We look again instead of believing it: the refusal may answer a call from before a new link was opened.
-  whenLocked(() => {
+  whenLost(() => {
     if (session.kind === "connected") void connect();
   });
   // A second link pasted into the same tab only changes the part after the #, so the page isn't loaded again.

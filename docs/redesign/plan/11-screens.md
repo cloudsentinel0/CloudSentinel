@@ -54,9 +54,9 @@ exactly, no `^`. The yes to step 9 covers this list, except the last line.
 | Map | @xyflow/react | 13.1.0 | MIT | Places panes and lines, dragging, fitting. Panes and beams are drawn by us |
 | Motion | motion | 15.0.3 | MIT | Light that runs along a line, panes that appear. Can be interrupted |
 | Data | @tanstack/react-query | 5.108.9 | MIT | Loads, keeps and refreshes what the local API gives |
-| Addresses | @tanstack/react-router | 1.172.1 | MIT | Every page, picked way and open sheet has a typed address |
+| Addresses | @tanstack/react-router | 1.171.0 | MIT | Every page, picked way and open sheet has a typed address |
 | API calls | openapi-typescript, openapi-fetch | 7.13.0, 0.17.0 | MIT | Types made from the backend. A changed field breaks the build, not the page |
-| Icons | lucide-react | 1.96.0 | ISC | |
+| Icons | lucide-react | 1.94.0 | ISC | |
 | Fonts | @fontsource-variable/mona-sans, @fontsource/commit-mono | 5.3.1 | OFL | Served by our own app, never by a font service |
 | Class names | clsx, tailwind-merge, class-variance-authority | 2.1.1, 3.7.0, 0.7.1 | MIT, MIT, Apache-2.0 | |
 | Tests | vitest, jsdom | 5.1.2, 31.3.0 | MIT | Fast tests without a browser |
@@ -385,7 +385,7 @@ changes anything. Your AWS keys stay with the AWS tools on this computer."
 **Nothing is chosen for the person.** Not the profile, not the region, not the service. "Scan again" fills in the profile and region
 of the result on the screen. The service stays empty.
 
-**Order.** Picking a profile sends `POST /api/check` with the profile's own region, if it has one. The answer brings the account, who
+**Order.** Picking a profile sends `POST /api/check` with the profile's own region, or with us-east-1 if it has none. The answer brings the account, who
 we are, the regions, and which services are ready. Then the line under the bar says "Account 1111 2222 3333, as role
 CloudSentinelRead, in us-east-1", and "Start scan" wakes up. `POST /api/scans` leads to the Scan page.
 

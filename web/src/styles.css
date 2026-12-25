@@ -26,6 +26,9 @@
   --color-control: #141122; /* selects */
   --color-popup: #17142a; /* open menus */
   --color-edge: rgb(217 204 255 / 0.22); /* edge of quiet buttons */
+  --color-label: #d3cfe6; /* small words on glass */
+  --color-dim: #b4b1c9; /* nothing chosen yet, not possible yet */
+  --color-off: rgb(150 140 190 / 0.24); /* a button that waits for something */
   --color-wash: rgb(123 58 238 / 0.2); /* the picked row */
 
   --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
@@ -131,6 +134,29 @@
   font-family: var(--font-mono);
   font-size: 0.8125em;
   letter-spacing: -0.01em;
+}
+.popup {
+  background: var(--color-popup);
+  border: 1px solid rgb(226 214 255 / 0.18);
+  box-shadow: 0 24px 60px rgb(2 1 10 / 0.7);
+}
+/* One beam that passes behind the glass of the Start page. The glass bends it. */
+.beam-behind {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(123 58 238 / 0.05) 26%,
+    rgb(123 58 238 / 0.26) 43%,
+    rgb(150 104 255 / 0.6) 48%,
+    #d9ccff 49.4%,
+    #ffffff 50%,
+    #d9ccff 50.6%,
+    rgb(150 104 255 / 0.6) 52%,
+    rgb(123 58 238 / 0.26) 57%,
+    rgb(123 58 238 / 0.05) 74%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(90deg, #000 0%, #000 46%, transparent 96%);
 }
 .plate {
   background: var(--color-haze);

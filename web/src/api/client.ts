@@ -23,8 +23,8 @@ export const api = createClient<paths>({
 
 const listeners = new Set<() => void>();
 
-/** Any call can find out that this page isn't connected any more: the app was restarted, or a new link was opened. */
-export function whenLocked(listener: () => void): () => void {
+/** Any call can find out that this page lost its connection: the app is gone, was restarted, or a new link was opened. */
+export function whenLost(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -36,7 +36,8 @@ export async function ask<T>(call: Call<T>): Promise<T> {
   try {
     return await askQuietly(call);
   } catch (error) {
-    if (error instanceof Refused && error.problem.code === "locked") for (const tell of listeners) tell();
+    const lost = error instanceof NotRunning || (error instanceof Refused && error.problem.code === "locked");
+    if (lost) for (const tell of listeners) tell();
     throw error;
   }
 }

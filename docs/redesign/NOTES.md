@@ -14,10 +14,12 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 and piece 9a are built and all checks pass.
-- **Next step:** 9b, the Start page (`plan/11`). It waits for its own yes. Then 9c the Scan page, 9d "What we read" and the owner's first real scan.
-- **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access" and the sign-in problems (before 9b), the map
-  during a scan (before 9c).
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 and pieces 9a and 9b are built and all checks pass.
+- **Next step:** 9c, the Scan page (`plan/11`), then 9d "What we read". The owner said yes to the rest of step 9 as far as the mockup shows it.
+  The owner's first real scan comes at the end of 9d.
+- **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
+  during a scan. The pictures are in `mockup/README.md`. Until then a sign-in problem is plain text under the bar.
+- **Moved from 9b to 9d:** "Last read on …" with "Show that result" on the Start page, because the page it leads to comes with 9d.
 
 ## The idea in five lines
 
@@ -143,6 +145,8 @@ The plan is right in all of these.
   read something.
 - **Step 9a:** a brand-new package version is the most likely one to be harmful. `web/.npmrc` refuses versions younger than 7 days when something
   is added, and never runs the install scripts of packages.
+- **Step 9b:** the router and the icons in the plan were younger than 7 days, so npm refused them. We took the newest versions that are old enough.
+- **Step 9b:** a rule that two lines guard can lose either one, and no test notices. One of the two lines went.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -183,3 +187,6 @@ The plan is right in all of these.
 - **2026-12-25** **Step 9a done:** `web/` with the colours and fonts of the mockup, types made from the backend, the one-time link, and a first page that
   says whether it is connected. 900 Python tests, 123 web tests, 14 tests in a real Chrome (wide and phone). 28 rules of the page broken on purpose,
   all noticed. `tools/check.py` checks the page too. Needs `npm ci --ignore-scripts` in `web/` once.
+- **2026-12-25** **Step 9b done, as far as the mockup shows it:** the Start page. Nothing is chosen for the person, AWS is asked only after a profile
+  was picked, a grey button says what is missing, names from strangers stay text. A scan opens a simple page with its state and Stop; the real Scan
+  page is 9c. 900 Python tests, 172 web tests, 22 tests in a real Chrome. 47 rules of the page broken on purpose, all noticed.

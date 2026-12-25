@@ -13,12 +13,16 @@ from breaking import MOST_SECONDS, Break
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 C, S, A, G, Y = "api/client.ts", "api/session.ts", "App.tsx", "parts/Bar.tsx", "styles.css"
+T, N, P = "screens/start/Start.tsx", "parts/names.ts", "parts/Button.tsx"
+Q, W = "api/queries.ts", "screens/start/words.ts"
 NEAR = {
     C: "src/api/client.test.ts",
     S: "src/api/session.test.ts",
     A: "src/App.test.tsx",
     G: "src/rules.test.ts",
     Y: "src/colours.test.ts",
+    **dict.fromkeys((T, P, Q, W), "src/screens/start/Start.test.tsx"),
+    N: "src/parts/names.test.ts",
 }
 
 BREAKS = [
@@ -59,11 +63,31 @@ BREAKS = [
     Break("the refusal has no words", A, "{session.do}", ""),
     Break("a colour outside styles.css", G, "stroke-violet-up", "stroke-[#8b50f5]"),
     Break("Tailwind's own colours", G, "stroke-violet-up", "stroke-purple-500"),
-    Break("a promise", A, "You are connected", "You are secure"),
+    Break("a promise", A, "This page keeps trying", "This page is secure"),
     Break("something from outside", Y, '@import "tailwindcss";', '@import "https://example.com/a.css";'),
     Break("a part that knows the backend", G, 'from "./Glass";', 'from "../parts/Glass";'),
     Break("words too dark to read", Y, "--color-muted: #a19eb8", "--color-muted: #6d6a85"),
     Break("a button too light to read", Y, "--color-violet: #7b3aee", "--color-violet: #a884ff"),
+    # The Start page
+    Break("an app that was closed goes unnoticed", C, "error instanceof NotRunning || ", ""),
+    Break("AWS is asked before a choice", Q, "enabled: profile !== null", "enabled: true"),
+    Break("the answer for one profile counts for all", Q, '["check", profile?.name]', '["check"]'),
+    Break("the check asks for another region", Q, 'profile?.region ?? "us-east-1"', '"us-east-1"'),
+    Break("a region is chosen for the person", T, "setRegion(null);", 'setRegion("eu-west-1");'),
+    Break("the region stays when the profile changes", T, "setRegion(null);", ""),
+    Break("switched-off regions can be chosen", T, "                  .filter((one) => one.on)\n", ""),
+    Break("half a region is enough", T, "!region || !isRegion(region)", "!region"),
+    Break("nobody says what is missing", T, "            {missing}\n", ""),
+    Break("a grey button works", P, "onClick={waits ? undefined : onClick}", "onClick={onClick}"),
+    Break("the running scan can't be reached", T, "onClick={() => show(running)}", "onClick={() => {}}"),
+    Break("the command is missing", T, "command={problem.command} ", ""),
+    Break("no second check", T, "again={() => void check.refetch()}", "again={() => {}}"),
+    Break("no profile, and nobody says so", T, "profiles.data?.length === 0", "profiles.data?.length === -1"),
+    Break("the warning about a strong sign-in is missing", T, "{known.hint}</span>", "</span>"),
+    Break("the account number is hard to read", W, '"$1 $2 $3"', '"$1$2$3"'),
+    Break("signs that hide stay hidden", N, "\\p{Cf}", ""),
+    Break("long names aren't cut", N, "letters.length <= START + END + 1", "true"),
+    Break("only the beginning of a name is left", N, '${letters.slice(-END).join("")}', ""),
 ]
 
 

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { api, ask, NotRunning, Refused, whenLocked } from "./client";
+import { api, ask, NotRunning, Refused, whenLost } from "./client";
 
 const answer = (status: number, body: unknown) =>
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body), { status, headers: JSON_ }));
@@ -31,16 +31,19 @@ test("no answer, and an answer that isn't ours, are the same: nobody is there", 
   expect(await caught()).toBeInstanceOf(NotRunning);
 });
 
-test("only a lost connection is told to the whole page", async () => {
+test("a lost connection is told to the whole page, other refusals aren't", async () => {
   const told = vi.fn();
-  const stop = whenLocked(told);
+  const stop = whenLost(told);
   answer(404, { code: "not_found", what: "Not here.", do: "Go back." });
   await caught();
   expect(told).not.toHaveBeenCalled();
   answer(401, { code: "locked", what: "Not connected.", do: "Open a new link." });
   await caught();
   expect(told).toHaveBeenCalledOnce();
+  answer(502, {});
+  await caught();
+  expect(told).toHaveBeenCalledTimes(2);
   stop();
   await caught();
-  expect(told).toHaveBeenCalledOnce();
+  expect(told).toHaveBeenCalledTimes(2);
 });

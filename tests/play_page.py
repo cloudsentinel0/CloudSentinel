@@ -1,6 +1,7 @@
 """Starts the app for the browser tests in web/: the real server and the built page, on a saved account. Never AWS.
 
-Each test asks for an app of its own: POST /apps gives its port and link. Then /apps/PORT/link, /stop and /start.
+Each test asks for an app of its own: POST /apps gives its port and link. Then /apps/PORT/link, /stop, /start and /go.
+What should be different in the account comes along as JSON, see `Different`.
 """
 
 import json
@@ -10,20 +11,31 @@ import threading
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import TypedDict
 
 import uvicorn
 from scans import Ticking
-from served import SOON, Served
+from served import SOON, SavedAws, Served
 
 import cloudsentinel.scan
+from cloudsentinel.aws.session import Profile
+from cloudsentinel.errors import UserProblem
 from cloudsentinel.store.db import open_store
 
 ASK_HERE = 48790  # far from the ports of the app and of most programs
 PAGES = Path(cloudsentinel.scan.__file__).with_name("web_dist")
 
 
+class Different(TypedDict, total=False):
+    hold: int  # the scan stands still after so many calls, until /go
+    profiles: list[str]
+    regions: None  # this sign-in may not list them
+    trouble: bool  # the sign-in has ended
+
+
 class App:
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, different: Different) -> None:
+        self.different = different
         self.clock = Ticking(datetime(2026, 12, 25, 12, tzinfo=UTC))
         self.folder = folder
         self.port = 0
@@ -38,12 +50,28 @@ class App:
         self.port = listening.getsockname()[1]
         self.store = open_store(self.folder, self.clock.now())
         self.served = Served(self.store, self.clock, PAGES, self.port)
+        self.change(self.served.aws)
         config = uvicorn.Config(
             self.served.app, log_config=None, lifespan="off", ws="none", timeout_graceful_shutdown=1
         )
         self.server = uvicorn.Server(config)
         self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [listening]}, daemon=True)
         self.thread.start()
+
+    def change(self, aws: SavedAws) -> None:
+        aws.hold_after = self.different.get("hold")
+        if "regions" in self.different:
+            aws.regions = None
+        if "profiles" in self.different:
+            names = self.different["profiles"]
+            aws.profiles = lambda: [Profile(name, "sso", None) for name in names]  # type: ignore[method-assign]
+        if self.different.get("trouble"):
+            aws.trouble = UserProblem(
+                "signed_out",
+                "The sign-in for lab has ended.",
+                "Sign in again in the terminal.",
+                "aws sso login --profile lab",
+            )
 
     def stop(self) -> None:
         self.server.should_exit = True
@@ -63,7 +91,10 @@ def answer_to(apps: dict[int, App], folder: Path) -> type[BaseHTTPRequestHandler
         def do_POST(self) -> None:
             match self.path.strip("/").split("/"):
                 case ["apps"]:
-                    app = App(Path(tempfile.mkdtemp(dir=folder)))
+                    different = json.loads(
+                        self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}"
+                    )
+                    app = App(Path(tempfile.mkdtemp(dir=folder)), different)
                     apps[app.port] = app
                     self.say({"port": app.port, "link": app.link()})
                 case ["apps", port, "link"]:
@@ -74,6 +105,9 @@ def answer_to(apps: dict[int, App], folder: Path) -> type[BaseHTTPRequestHandler
                 case ["apps", port, "start"]:
                     apps[int(port)].start()
                     self.say({"link": apps[int(port)].link()})
+                case ["apps", port, "go"]:
+                    apps[int(port)].served.aws.go.set()
+                    self.say({})
                 case _:
                     self.send_error(404)
 
