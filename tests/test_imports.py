@@ -32,6 +32,7 @@ MAY_USE: dict[str, set[str]] = {
     "api": BASE
     | {"scan", "store", "analyse", "explain", "aws"}
     | {"collect.reader", "collect.progress", "fixes.trial", "engine.result"},
+    "__main__": BASE | {"api", "collect.live", "store"},
 }
 
 PURE = {"iam", "network", "engine"}

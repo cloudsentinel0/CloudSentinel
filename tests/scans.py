@@ -1,6 +1,7 @@
 """Whole scans without AWS: `from scans import Lab, ...`. Every scan here reads from a saved account."""
 
 import copy
+import json
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
@@ -71,6 +72,11 @@ class Scanned:
     row: dict[str, Any]  # its line in the database
 
     @property
+    def problem(self) -> str | None:
+        """The code of what went wrong."""
+        return code_of(self.row)
+
+    @property
     def kinds(self) -> list[str]:
         return [event.kind for event in self.told]
 
@@ -123,6 +129,10 @@ class Lab:
 
     def known(self, region: str = "us-east-1", account: str = ACCOUNT) -> dict[Ask, Known]:
         return newest(self.store, account, region)
+
+
+def code_of(row: dict[str, Any]) -> str | None:
+    return json.loads(row["error"])["code"] if row["error"] else None
 
 
 def moved(replies: Iterable[Reply], region: str) -> list[Reply]:

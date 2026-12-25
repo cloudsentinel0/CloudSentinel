@@ -296,6 +296,7 @@ because the attack step doesn't exist yet. They start to mean something in step 
 | Tool | Breaks | Who must notice | Step |
 |---|---|---|---|
 | `tools/break_store.py` | 41 rules for saving and joining data | `tests/store` | 3 |
+| `tools/break_api.py` | 79 rules for the door, errors, live events, one scan at a time and starting | `tests/api` | 8 |
 | `tools/break_collect.py` | Signing in, reading, taking logins out | `tests/collect` | 4, 5, 6 |
 | `tools/break_iam.py` | 56 permission rules | The 139 cases | 10, 11, 12 |
 | `tools/break_network.py` | 51 network rules (27, 17 and 7) | The 124 cases | 13, 14, 26 |

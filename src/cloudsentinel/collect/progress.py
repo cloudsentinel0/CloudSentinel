@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from cloudsentinel.errors import UserProblem
+from cloudsentinel.errors import Problem
 
 MOST_THINGS = 60
 
@@ -31,6 +31,7 @@ class Round(_Event):
 
 class ReplyCame(_Event):
     kind: Literal["reply"] = "reply"
+    call: str  # "s3:GetBucketPolicy"
     about: str  # "policy of acme-customers"
     status: str
     rows: int | None
@@ -60,17 +61,6 @@ class Settling(_Event):
     kind: Literal["settling"] = "settling"
 
 
-class Problem(_Event):
-    code: str
-    what: str
-    do: str
-    command: str | None
-
-    @classmethod
-    def of(cls, problem: UserProblem) -> "Problem":
-        return cls(code=problem.code, what=problem.what, do=problem.do, command=problem.command)
-
-
 class Done(_Event):
     """`analysis` is the result to go to. There is none before step 17."""
 
@@ -88,7 +78,7 @@ class StoppedEarly(_Event):
 
 class Failed(_Event):
     kind: Literal["failed"] = "failed"
-    problem: Problem | None = None  # None: a bug on our side
+    problem: Problem
 
 
 Event = Started | Round | ReplyCame | PictureGrew | Waiting | Settling | Done | StoppedEarly | Failed

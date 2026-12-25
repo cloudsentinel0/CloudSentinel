@@ -44,8 +44,8 @@ Order at the start: options, data folder, lock, database (with its own upgrade, 
 
 | Case | What happens |
 |---|---|
-| Another program uses the port | The next free one. The link shows it |
-| CloudSentinel already runs with this data folder | "Already running since 10:15 on port 8750. Press Enter in its terminal for a new link." Exit code 1 |
+| Another program uses the port | The next free one. The link shows it. We also try to connect first: a program that listens on all addresses would not stop us from opening ours beside it |
+| CloudSentinel already runs with this data folder | "CloudSentinel is already running with this data folder since 10:15, process 4711, on port 8750. Press Enter in its terminal for a new link, or choose another folder with --data FOLDER." Exit code 1 |
 | Second start with another data folder | Allowed. Other port, other cookie |
 | Lock file left behind by a crash | The lock itself ended with the process, so the start goes on |
 | Link used, too old, browser closed, or another browser | Press Enter in the terminal. The old session ends when the new link is used |
@@ -95,9 +95,10 @@ The check sits on the router and not on single routes, so a new route can't forg
 ```python
 # api/door.py
 class Door:
-    def __init__(self, port: int, dev_port: int | None = None, clock: Clock = utc_now): ...
-    def new_code(self) -> str                              # throws the old one away
+    def __init__(self, port: int, clock: Clock, dev_port: int | None = None): ...
+    def new_link(self) -> str                              # with a new code. Throws the old one away
     def enter(self, code: str) -> str                      # the session value, or UserProblem("used_link")
+    def check_host(self, request: Request) -> None         # for the page itself: a link from elsewhere may open it
     def check_address(self, request: Request) -> None      # host, origin, Sec-Fetch-Site
     def __call__(self, request: Request) -> None           # check_address, then the cookie
 ```
@@ -135,7 +136,8 @@ class Problem(BaseModel):
 | 502 | `offline` | AWS can't be reached |
 | 507 | `disk_full` | |
 
-`UserProblem` (`errors.py`, step 2) carries `code`, `what`, `do` and `command` and knows nothing about HTTP. One table in `api/app.py`
+`UserProblem` (`errors.py`, step 2) carries `code`, `what`, `do`, `command` and `scan` and knows nothing about HTTP. `Problem` stands beside it, because live
+events and saved scans use the same shape. One table in `api/app.py`
 turns the code into the number. Three handlers cover all routes: `UserProblem`, FastAPI's own input errors (they normally repeat the
 input, so we rewrite them), and everything else.
 
@@ -156,18 +158,19 @@ input, so we rewrite them), and everything else.
 
 `profile` must be one of the names from `GET /api/profiles`, and `region` must look like a region. Nothing else is handed to the AWS library.
 
-Reply of `POST /api/check`. `regions` is null when this sign-in may not list them. Then the person types one.
+Reply of `POST /api/check`. `regions` is null when this sign-in may not list them. Then the person types one. `hint` has a text when the
+sign-in can probably do much more than read (03, section 2).
 
 ```json
 { "account": "aws:111122223333", "number": "111122223333", "name": "lab", "who": "role/CloudSentinelRead", "kind": "role",
-  "region": "us-east-1",
+  "hint": null, "region": "us-east-1",
   "regions": [ { "name": "us-east-1", "on": true }, { "name": "me-south-1", "on": false } ],
   "services": [ { "id": "ec2", "ready": true }, { "id": "s3", "ready": false }, { "id": "iam", "ready": false } ],
   "last_scan": null }
 ```
 
 A scan line. `status` is one of the six in `schema.sql`. `calls` counts by the statuses in 02, section 2, and only names those that
-occurred. `problem` is saved in `scan.error`.
+occurred. `problem` is saved whole in `scan.error`, so an old scan can still say what went wrong.
 
 ```json
 { "id": "20261224T101500Z-7f3a", "account": "aws:111122223333", "service": "ec2", "region": "us-east-1", "status": "running",
@@ -252,7 +255,7 @@ There is no field for a Claude key either. That sign-in also happens in the term
 
 ```text
 event: reply
-data: {"n": 17, "kind": "reply", "about": "policy of acme-payments-backups-prod", "status": "ok", "rows": null, "ms": 84}
+data: {"n": 17, "kind": "reply", "call": "s3:GetBucketPolicy", "about": "policy of acme-payments-backups-prod", "status": "ok", "rows": null, "ms": 84}
 id: 17
 ```
 
@@ -269,7 +272,7 @@ No event may be called `error`, `open` or `message`: the browser uses these name
 | Page or browser closed | The scan goes on. The Start page shows "A scan is running" |
 | Two tabs | Both get everything |
 | After the last event | We end the stream and the page closes its side. A browser that still connects again gets 204, which tells it to stop |
-| A scan from last week | Not in memory any more. One last event, made from the database |
+| A scan from last week | Not in memory any more. One last event, made from the database. Also when the browser sends a higher number from the time it was live |
 | Nothing happens for a while | FastAPI sends a comment line every 15 seconds by itself |
 
 Events stay in memory until the next scan starts. 20,000 calls are about 3 MB, so nothing is dropped. The scan thread only appends to a
@@ -293,12 +296,19 @@ The web server and the scan run in one process. The scan has its own thread, and
 ```python
 # api/runner.py
 class Runner:
-    def __init__(self, store, open_reader, settings, clock): ...               # open_reader(profile, region) -> (Caller, Reader)
+    def __init__(self, store, aws, settings, clock, log): ...                  # aws: `Aws`, below
     def start(self, profile: str, service: str, region: str) -> ScanLine       # UserProblem("scan_running")
-    def stop(self, scan_id: str) -> ScanLine
-    def current(self) -> ScanLine | None
-    def events(self, scan_id: str) -> EventLog | None
+    def stop(self, scan_id: str) -> tuple[ScanLine, bool]                       # was there something to stop?
+    def line(self, scan_id: str) -> ScanLine                                    # UserProblem("not_found")
+    def lines(self, account: str | None = None) -> list[ScanLine]
+    def events(self, scan_id: str) -> EventLog
     def close(self) -> None                                                     # at Ctrl+C
+    def wait(self, seconds: float) -> None
+
+class Aws(Protocol):                                                            # the real one is `LiveAws` in collect/live.py
+    def profiles(self) -> list[Profile]
+    def look(self, profile: str) -> tuple[Caller, list[Region] | None]          # for `check`
+    def open(self, profile: str, progress: Progress) -> tuple[Caller, AwsReader]  # `progress` hears about long waits
 ```
 
 - **Start.** A lock around it: two quick clicks give one scan and one `scan_running`. It checks the sign-in, starts the thread, waits for the
@@ -313,7 +323,7 @@ class Runner:
 - **Threads.** Routes that read the database or run the rules are plain `def`, so FastAPI gives them their own thread. Only the live stream is
   `async`.
 
-Tests pass an `open_reader` that gives a `ReplayReader`. So the whole API runs without AWS.
+Tests pass a `SavedAws` (`tests/served.py`) that gives a `ReplayReader`. So the whole API runs without AWS.
 
 ## 8. Headers and content policy
 
@@ -423,19 +433,25 @@ The one-time code, the cookie, AWS keys and tokens, Claude keys, contents of rep
 - Input errors name the field, never the value.
 - A bug is logged with its number, the kind of exception, and file, line and function of each step. Not its text: it may repeat a policy or a key.
 - The one-time code is only printed in the terminal, never written to the log file.
+- Libraries print whole errors to the terminal. `Log.catch_others()` sends theirs through the same filter.
+- FastAPI reads the body before it asks the door. So a body that isn't JSON gives 400, also without a cookie. It says nothing and does nothing.
 
 ## 14. Files and functions
 
 | File | Step | Holds |
 |---|---|---|
-| `__main__.py` | 8 | `main(argv) -> int`, `parse_args`, `take_lock(folder)`, `take_port(wanted) -> socket`, `open_browser(link, folder)`, `wait_for_enter(door)` |
-| `api/app.py` | 8 | `Context` (store, runner, door, settings, clock, pages), `build_routes(context) -> FastAPI`, `build_app(context) -> Shell`, `add_page(app, folder)`, the table from `code` to HTTP number |
-| `api/shell.py` | 8 | `Shell` (section 8), `new_ref() -> str` |
+| `__main__.py` | 8 | `main(argv) -> int`, `parse_args`, `take_port(wanted) -> socket`, `open_browser(link, folder)`, `wait_for_enter(door)` |
+| `api/context.py` | 8 | `Context` (store, aws, runner, door, settings, clock, log, pages) |
+| `api/app.py` | 8 | `build_routes(context) -> FastAPI`, `build_app(context) -> Shell`, `add_page(app, context)`, the table from `code` to HTTP number |
+| `api/shell.py` | 8 | `Shell` (section 8) |
+| `api/log.py` | 8 | `Log`: `line(text)`, `bug(error) -> str` (the number), `catch_others()`. Section 13 |
 | `api/door.py` | 8 | `Door` |
 | `api/runner.py` | 8 | `Runner` |
 | `api/events.py` | 8 | `EventLog` |
-| `api/schemas.py` | 8, 17, 19, 21 | `Problem`, `ProfileLine`, `CheckIn`, `CheckOut`, `ScanIn`, `ScanLine`, `ResultView`, `ServerLine`, `PathLine`, `ServerPage`, `PathPage`, `ReplyPiece`, `MarkIn`, `TryIn`, `SettingsView`, `ForgetIn` |
+| `api/schemas.py` | 8, 17, 19, 21 | `ProfileLine`, `CheckIn`, `CheckOut`, `ScanIn`, `ScanLine`, `ResultView`, `ServerLine`, `PathLine`, `ServerPage`, `PathPage`, `ReplyPiece`, `MarkIn`, `TryIn`, `SettingsView`, `ForgetIn` |
 | `api/routes/session.py` | 8 | session, profiles, check |
+| `collect/live.py` | 8 | `LiveAws`: from the name of a sign-in to a reader |
+| `store/scans.py` | 8 | `scans(store, account=, scan=)`: which scans were made |
 | `api/routes/scans.py` | 8 | start, list, one, events, stop |
 | `api/routes/accounts.py` | 9, 17, 21 | accounts, coverage, result, servers, paths, marks, forget |
 | `api/routes/replies.py` | 17 | the piece behind a proof |
@@ -489,9 +505,9 @@ All with `ReplayReader`, no AWS.
 ## 17. Build steps and done when
 
 **Step 8, the door, scans and events**
-- [ ] `cloudsentinel` opens the browser and the page is connected. The link doesn't work a second time.
-- [ ] A replayed lab scan runs from start to end over the API. Reloading in the middle loses nothing. Stop works.
-- [ ] Tests 1 to 8 pass.
+- [x] `cloudsentinel` opens the browser, and the link connects once. (The page itself comes in step 9. Until then the browser shows a line of text.)
+- [x] A replayed lab scan runs from start to end over the API. Reloading in the middle loses nothing. Stop works.
+- [x] Tests 1 to 8 pass.
 
 **Step 9, first pages**
 - [ ] The built page comes from the app, also from an installed package on a computer without Node.

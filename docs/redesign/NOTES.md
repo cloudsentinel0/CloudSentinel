@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 7 are built and all checks pass.
-- **Next step:** step 8, the local API (`plan/10`). It waits for its own yes.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 are built and all checks pass.
+- **Next step:** step 9, the first pages and the owner's first real scan (`plan/11`). It waits for its own yes and for a yes to the look.
 - **Waiting for the owner:** before step 9, yes or no to the look.
 
 ## The idea in five lines
@@ -127,6 +127,14 @@ The plan is right in all of these.
   than when the person clicked "check".
 - **Step 7:** counted in calls, events and looks at the clock, a scan of the lab has 82 moments. So Stop is tested at every one, which is
   better than 50 random ones.
+- **Step 8:** tests that start the real program must be told where the code is. Mine ran the installed copy, so 8 broken rules went
+  unnoticed until I looked at why.
+- **Step 8:** a test that fails now and then makes a broken rule look noticed. One race in a test hid three holes. So when a test turns out to be
+  shaky, all broken rules of that part must run again after the repair.
+- **Step 8:** a web server has many ways to repeat an error: its own log, Python's log when the disk is full, the 500 page, the text for wrong
+  input. Each one needed its own test with a planted key.
+- **Step 8:** uvicorn sends Ctrl+C once more to the program when it is done. Without care, that ends us before the scan is saved.
+- **Step 8:** on a Mac, two programs can share a port: one on all addresses, one on `127.0.0.1`. So we knock before we open ours.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -159,3 +167,6 @@ The plan is right in all of these.
 - **2026-12-25** **Step 7 done:** a whole scan from start to end, still without rules: the first list for EC2, rounds, reading twice what matters,
   stopping, going on after a sign-in ended, and the events for the page. New saved account `empty`. `anonymise.py` moved to step 18.
   808 tests. 209 rules broken on purpose in all, all noticed.
+- **2026-12-25** **Step 8 done:** the local API and the `cloudsentinel` command. A link that works once, then a cookie. Host and origin checked on
+  every route, one shape for every error, live events that survive a reload, one scan at a time, Stop and Ctrl+C. All tried with a saved
+  account, nothing with AWS yet. 898 tests. 288 rules broken on purpose in all, all noticed.

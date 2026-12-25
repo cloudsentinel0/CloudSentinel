@@ -11,13 +11,12 @@ from cloudsentinel.account.picture import Picture
 from cloudsentinel.aws.caller import Caller
 from cloudsentinel.collect.asks import WITH_CONTENT, Ask, Reply
 from cloudsentinel.collect.catalogue import call
-from cloudsentinel.collect.follow import LED_TO, OWN, SHOWN, Follower, first_list, where_listed
+from cloudsentinel.collect.follow import FIRST, LED_TO, OWN, SHOWN, Follower, first_list, where_listed
 from cloudsentinel.collect.progress import (
     MOST_THINGS,
     Done,
     Failed,
     PictureGrew,
-    Problem,
     Progress,
     ReplyCame,
     SeenThing,
@@ -28,7 +27,7 @@ from cloudsentinel.collect.progress import (
 from cloudsentinel.collect.reader import AwsReader
 from cloudsentinel.collect.redact import VERSION
 from cloudsentinel.collect.together import read_all
-from cloudsentinel.errors import UserProblem
+from cloudsentinel.errors import Problem, UserProblem
 from cloudsentinel.ids import split_account_id
 from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store, from_text, to_text
@@ -46,6 +45,7 @@ from cloudsentinel.store.replies import (
 
 LET_IT_SETTLE = 5.0  # seconds. AWS shows new things in some lists later than in others
 MOST_CONFIRMS = 2
+READY = frozenset(FIRST)  # services that a scan can start from
 CANT_GO_ON = {
     "disk_full",
     "data_damaged",
@@ -82,10 +82,12 @@ def run_scan(
     clock: Callable[[], datetime],
     name: str | None = None,
     think: Think = no_rules,
+    note: Callable[[Exception], str] = lambda _: "-",
 ) -> str:
     """Gives the ID of the scan. `name` is the sign-in, "lab". `think` runs the rules.
 
-    A problem that the person can solve ends the scan and is told to `progress`. A bug is raised, after noting it.
+    A problem that the person can solve ends the scan and is told to `progress`. So is a bug, and then it is raised.
+    `note` writes a bug down and gives its number.
     """
     started = from_text(to_text(clock()))  # as exact as saved times, so that they can be compared
     goes_on_from = cut_off(store, caller.account, region, started)
@@ -121,15 +123,16 @@ def run_scan(
         job.end("stopped" if stopped else "done")
     except UserProblem as problem:
         over = problem.code in CANT_GO_ON
-        with suppress(UserProblem):  # a full disk can't note it either. The next start calls it interrupted
-            job.end("failed" if over else "partial", problem.code)
         said = Problem.of(problem)
+        with suppress(UserProblem):  # a full disk can't note it either. The next start calls it interrupted
+            job.end("failed" if over else "partial", said)
         progress(Failed(problem=said) if over else StoppedEarly(problem=said))
         return scan
     except Exception as error:
+        said = Problem.bug(note(error))
         with suppress(Exception):
-            job.end("failed", type(error).__name__)  # not its text, which may hold data of the account
-        progress(Failed())
+            job.end("failed", said)
+        progress(Failed(problem=said))
         raise
     try:
         with suppress(UserProblem):  # the scan itself is saved. Tidying up can wait for the next one
@@ -189,7 +192,7 @@ class _Job:
             self._progress(Settling())
             self._settle()
 
-    def end(self, status: ScanEnd, error: str | None = None) -> None:
+    def end(self, status: ScanEnd, problem: Problem | None = None) -> None:
         end_scan(
             self._store,
             self._scan,
@@ -197,7 +200,7 @@ class _Job:
             now=self._clock(),
             rounds=self._follower.rounds,
             hit_limit=self._follower.hit_limit,
-            error=error,
+            error=problem.model_dump_json() if problem else None,
         )
 
     # ---- reading
@@ -226,10 +229,18 @@ class _Job:
 
     def _save(self, reply: Reply) -> None:
         save_reply(self._store, self._scan, reply)
-        about = call(reply.ask.service, reply.ask.operation).words(reply.ask)
+        made = call(reply.ask.service, reply.ask.operation)
         if doubtful := where_listed(reply, self._region):
             self._doubtful.add(doubtful)
-        self._progress(ReplyCame(about=about, status=str(reply.status), rows=reply.rows, ms=reply.took_ms))
+        self._progress(
+            ReplyCame(
+                call=made.name,
+                about=made.words(reply.ask),
+                status=str(reply.status),
+                rows=reply.rows,
+                ms=reply.took_ms,
+            )
+        )
 
     # ---- looking
 

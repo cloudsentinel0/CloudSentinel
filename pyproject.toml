@@ -15,7 +15,8 @@ dependencies = [
 [project.optional-dependencies]
 ai = ["anthropic==2.25.0"]
 
-# The `cloudsentinel` command is added in step 8, together with the program it starts.
+[project.scripts]
+cloudsentinel = "cloudsentinel.__main__:run"
 
 [dependency-groups]
 dev = [
@@ -68,3 +69,4 @@ max-line-length = 120     # code is wrapped at 110 by the formatter. This is for
 [tool.mypy]
 strict = true
 packages = ["cloudsentinel"]
+plugins = ["pydantic.mypy"]     # or it takes every setting for one without a default

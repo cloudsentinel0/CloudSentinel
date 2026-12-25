@@ -6,8 +6,8 @@ from saved import load
 from scans import SERVERS, Lab, about_buckets, changed
 
 from cloudsentinel.collect.follow import first_list
-from cloudsentinel.collect.progress import MOST_THINGS, Problem, Waiting
-from cloudsentinel.errors import UserProblem
+from cloudsentinel.collect.progress import MOST_THINGS, Waiting
+from cloudsentinel.errors import Problem, UserProblem
 
 LAB = load("lab1")
 
@@ -75,4 +75,6 @@ def test_events_are_plain_json() -> None:
         "what": "It ended.",
         "do": "Sign in again.",
         "command": "aws login",
+        "scan": None,
+        "ref": None,
     }

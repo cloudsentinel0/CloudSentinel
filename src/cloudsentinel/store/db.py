@@ -120,6 +120,11 @@ class Store:
         finally:
             db.close()
 
+    def listens_on(self, port: int) -> None:
+        """For the text that a second start shows."""
+        self._lock.seek(0)
+        _write_lock(self._lock, {**json.loads(self._lock.read()), "port": port})
+
     def close(self) -> None:
         with self._one_at_a_time:
             self._writer.close()
@@ -196,15 +201,26 @@ def _take_lock(folder: Path, now: datetime) -> TextIO:
         lock.close()
         try:
             other = json.loads(text)
-            since = f" since {other['started_at']}, process {other['process']}"
+            since = f" since {_when(from_text(other['started_at']), now)}, process {other['process']}"
+            since += f", on port {other['port']}" if other.get("port") else ""
         except (ValueError, KeyError, TypeError):  # it is just starting and hasn't written its line yet
             since = ""
         raise UserProblem(
             "already_running",
             f"CloudSentinel is already running with this data folder{since}.",
-            "Use that one, or close it first.",
+            "Press Enter in its terminal for a new link, or choose another folder with --data FOLDER.",
         ) from None
-    lock.truncate(0)
-    lock.write(json.dumps({"process": os.getpid(), "started_at": to_text(now)}))
-    lock.flush()
+    _write_lock(lock, {"process": os.getpid(), "started_at": to_text(now)})
     return lock
+
+
+def _write_lock(lock: TextIO, line: dict[str, object]) -> None:
+    lock.truncate(0)
+    lock.write(json.dumps(line))
+    lock.flush()
+
+
+def _when(started: datetime, now: datetime) -> str:
+    """As a clock on the wall shows it. With the date, if that isn't today."""
+    here = started.astimezone()
+    return f"{here:%H:%M}" if here.date() == now.astimezone().date() else f"{here:%Y-%m-%d %H:%M}"

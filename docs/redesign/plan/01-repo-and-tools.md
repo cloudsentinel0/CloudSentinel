@@ -143,6 +143,8 @@ src/cloudsentinel/
 
   api/
     app.py                puts the API together, serves the built web files (8)
+    context.py            what the routes work with (8)
+    log.py                the log file: what was called and what broke, never what was in it (8)
     door.py               one-time link, cookie, host and origin checks (8)
     shell.py              wraps the app: headers, size limit, errors without details (8)
     runner.py             one scan at a time, in its own thread (8)
@@ -168,6 +170,7 @@ collect                      -> answers, ids, aws, store   never engine or knowl
 scan                         -> account, analyse, aws.caller, collect, store
 store                        -> answers, ids, collect.asks, engine.result
 explain                      -> answers, engine.result, engine.rules    never store, account or collect
+__main__                     -> api, store, settings, collect.live
 api                          -> scan, store, analyse, explain, settings, aws, collect.reader, collect.progress, fixes.trial, engine.result
 ```
 
@@ -183,7 +186,7 @@ See `11-screens.md`, section 3.
 | File | What it does | Step |
 |---|---|---|
 | `check.py` | All checks side by side | 1 |
-| `break_store.py`, `break_collect.py`, `break_scan.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 4, 7, 10, 13, 15, 16, 19 |
+| `break_store.py`, `break_collect.py`, `break_scan.py`, `break_api.py`, `break_iam.py`, `break_network.py`, `break_engine.py`, `break_steps.py`, `break_fixes.py` | Break one rule at a time. A test must notice each (12, section 7) | 3, 4, 7, 8, 10, 13, 15, 16, 19 |
 | `breaking.py` | What the break tools share: copy, break, run the tests | 3 |
 | `make_policy.py` | Builds `scanner-policy.json` from the catalogue | 4 |
 | `check_catalogue.py` | Does every call, parameter and list exist in boto3? | 4 |

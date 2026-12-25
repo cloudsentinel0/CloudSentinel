@@ -23,6 +23,7 @@ from scans import (
     Lab,
     about_buckets,
     changed,
+    code_of,
     policy,
     refused,
 )
@@ -171,7 +172,7 @@ def test_the_sign_in_ends_halfway(lab: Lab, calls: int) -> None:
     reader.calls = calls
     one = Settings(workers=1)
     first = lab.scan(reader, settings=one)
-    assert (first.row["status"], first.row["error"]) == ("partial", "signed_out")
+    assert (first.row["status"], first.problem) == ("partial", "signed_out")
     assert first.kinds[-1] == "stopped"
     assert first.told[-1].problem.command == "aws login"  # type: ignore[union-attr]
     assert len(lab.tried(first.id)) == calls
@@ -206,14 +207,14 @@ def test_a_scan_that_was_cut_off_in_a_later_round_goes_on_there(lab: Lab) -> Non
 
 def test_the_sign_in_now_leads_to_another_account(lab: Lab) -> None:
     done = lab.scan(LAB, account="aws:444455556666")
-    assert (done.row["status"], done.row["error"]) == ("failed", "other_account")
+    assert (done.row["status"], done.problem) == ("failed", "other_account")
     assert done.kinds == ["started", "failed"]
     assert lab.known(account="aws:444455556666") == {}  # not one reply under the wrong name
 
 
 def test_nobody_says_whose_account_it_is(lab: Lab) -> None:
     done = lab.scan([refused(WHO, Status.TIMEOUT, "ConnectTimeoutError")])
-    assert (done.row["status"], done.row["error"]) == ("partial", "offline")
+    assert (done.row["status"], done.problem) == ("partial", "offline")
     assert lab.known() == {}
 
 
@@ -357,9 +358,14 @@ def test_facts_that_change_each_time_do_not_keep_us_here_for_ever(lab: Lab) -> N
 
 def test_a_mistake_of_ours_is_noted_and_not_hidden(lab: Lab) -> None:
     with pytest.raises(NotSaved):
-        lab.scan([r for r in LAB if r.ask != SERVERS])
-    assert (lab.last()["status"], lab.last()["error"]) == ("failed", "NotSaved")  # the name, never the text
-    assert lab.told[-1].model_dump() == {"kind": "failed", "problem": None}
+        lab.scan([r for r in LAB if r.ask != SERVERS], note=lambda _: "ab12cd34")
+    assert (lab.last()["status"], code_of(lab.last())) == ("failed", "bug")
+    said = lab.told[-1]
+    assert said.kind == "failed"
+    assert said.problem.ref == "ab12cd34"
+    assert (
+        "DescribeInstances" not in said.model_dump_json() + lab.last()["error"]
+    )  # never the text of the error
 
 
 def test_the_disk_is_full(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
