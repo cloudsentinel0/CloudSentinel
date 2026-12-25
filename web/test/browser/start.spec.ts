@@ -130,7 +130,7 @@ test.describe("choosing where to start", () => {
     await expect(page.getByRole("heading", title("Following the connections"))).toBeVisible();
     await looksRight(page);
     await page.getByRole("button", { name: "Stop scan" }).click();
-    await expect(page.getByRole("heading", title("Stopped"))).toBeVisible();
+    await expect(page.getByRole("heading", title("Stopped. This result is not complete"))).toBeVisible();
   });
 
   test("a second scan leads to the one that runs", async ({ page, app }) => {
@@ -156,7 +156,7 @@ test.describe("choosing where to start", () => {
     await page.getByRole("button", { name: "Show it" }).click();
     await expect(page).toHaveURL(first);
     await app.go();
-    await expect(page.getByRole("heading", title("Done"))).toBeVisible();
+    await expect(page.getByRole("heading", title(/^Done/))).toBeVisible();
   });
 });
 

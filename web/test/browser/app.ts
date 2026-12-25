@@ -3,7 +3,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 const ASK = "http://127.0.0.1:48790/apps";
 
-interface App {
+export interface App {
   link: string;
   address: string;
   newLink(): Promise<string>;

@@ -1,5 +1,7 @@
-import { QueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api, ask } from "./client";
+import { follow, NOTHING_YET } from "./events";
 import type { components } from "./types";
 
 type Shapes = components["schemas"];
@@ -42,10 +44,25 @@ export const useStopScan = () =>
     mutationFn: (scan: string) => ask(api.POST("/api/scans/{scan}/stop", { params: { path: { scan } } })),
   });
 
-/** While it runs, every three seconds. */
 export const useScan = (scan: string) =>
   useQuery({
     queryKey: ["scan", scan],
     queryFn: () => ask(api.GET("/api/scans/{scan}", { params: { path: { scan } } })),
-    refetchInterval: (query) => (query.state.data?.status === "running" ? 3000 : false),
   });
+
+/** The live events of a scan. When they stop coming, asking for the scan says why. */
+export function useStory(scan: string) {
+  const [now, become] = useState({ story: NOTHING_YET, lost: false });
+  const queries = useQueryClient();
+  useEffect(() => {
+    const again = () => void queries.invalidateQueries({ queryKey: ["scan", scan] });
+    return follow(scan, {
+      tell(story, lost) {
+        become({ story, lost });
+        if (story.end) again();
+      },
+      gone: again,
+    });
+  }, [scan, queries]);
+  return now;
+}

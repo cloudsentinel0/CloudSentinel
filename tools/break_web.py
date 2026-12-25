@@ -15,6 +15,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 C, S, A, G, Y = "api/client.ts", "api/session.ts", "App.tsx", "parts/Bar.tsx", "styles.css"
 T, N, P = "screens/start/Start.tsx", "parts/names.ts", "parts/Button.tsx"
 Q, W = "api/queries.ts", "screens/start/words.ts"
+E, L, V, M = "api/events.ts", "screens/scan/Scan.tsx", "screens/scan/words.ts", "parts/numbers.ts"
 NEAR = {
     C: "src/api/client.test.ts",
     S: "src/api/session.test.ts",
@@ -23,6 +24,9 @@ NEAR = {
     Y: "src/colours.test.ts",
     **dict.fromkeys((T, P, Q, W), "src/screens/start/Start.test.tsx"),
     N: "src/parts/names.test.ts",
+    E: "src/api/events.test.ts",
+    **dict.fromkeys((L, V), "src/screens/scan/Scan.test.tsx"),
+    M: "src/parts/numbers.test.ts",
 }
 
 BREAKS = [
@@ -80,7 +84,7 @@ BREAKS = [
     Break("nobody says what is missing", T, "            {missing}\n", ""),
     Break("a grey button works", P, "onClick={waits ? undefined : onClick}", "onClick={onClick}"),
     Break("the running scan can't be reached", T, "onClick={() => show(running)}", "onClick={() => {}}"),
-    Break("the command is missing", T, "command={problem.command} ", ""),
+    Break("the command is missing", T, " command={problem.command}", ""),
     Break("no second check", T, "again={() => void check.refetch()}", "again={() => {}}"),
     Break("no profile, and nobody says so", T, "profiles.data?.length === 0", "profiles.data?.length === -1"),
     Break("the warning about a strong sign-in is missing", T, "{known.hint}</span>", "</span>"),
@@ -88,6 +92,52 @@ BREAKS = [
     Break("signs that hide stay hidden", N, "\\p{Cf}", ""),
     Break("long names aren't cut", N, "letters.length <= START + END + 1", "true"),
     Break("only the beginning of a name is left", N, '${letters.slice(-END).join("")}', ""),
+    # The Scan page
+    Break("an event that comes twice counts twice", E, "if (event.n <= now.heard && !last) continue;", ""),
+    Break("the end of an old scan is dropped", E, " && !last) continue;", ") continue;"),
+    Break(
+        "calls are counted as settings",
+        E,
+        "answers.set(`${event.call} ${event.about}`",
+        "answers.set(`${event.n}`",
+    ),
+    Break(
+        "half an answer counts as read", E, 'new Set(["ok", "none"])', 'new Set(["ok", "none", "partial"])'
+    ),
+    Break("'there is none' counts as missed", E, 'new Set(["ok", "none"])', 'new Set(["ok"])'),
+    Break(
+        "any missing answer is a refusal",
+        E,
+        'if (status === "denied") refused',
+        "if (!ANSWERED.has(status)) refused",
+    ),
+    Break(
+        "slowed down for ever",
+        E,
+        "        now.calls += 1;\n        now.slowed = null;",
+        "        now.calls += 1;",
+    ),
+    Break("the stream stays open after the end", E, "if (story.end) stop();", ""),
+    Break("the stream stays open while nobody looks", E, "document.hidden ? close() : open()", "open()"),
+    Break("every hiccup is told", E, "const HICCUP = 1000", "const HICCUP = 0"),
+    Break("the connection is back, and nobody says so", E, "source.onopen = found;", ""),
+    Break("nobody asks why the stream is gone", E, "    gone();\n", ""),
+    Break("no new stream after the browser gave up", E, "retry = window.setTimeout(open, AGAIN);", ""),
+    Break("Stop can be pressed twice", L, "waits={stopping}", "waits={false}"),
+    Break("nobody says that it stops", L, 'stopping\n      ? "Stopping.', 'false\n      ? "Stopping.'),
+    Break("the problem isn't shown", L, "      {problem && (", "      {false && problem && ("),
+    Break("refusals go unsaid", L, "{refused > 0 && (", "{refused < 0 && ("),
+    Break("the scan is over and still busy", L, "const busy = !end && ", "const busy = "),
+    Break("missed settings go unsaid", V, "return missed\n", "return !missed\n"),
+    Break("a stopped scan looks complete", V, 'if (end.kind === "stopped")', 'if (end.kind === "failed")'),
+    Break("no servers is said although there may be some", V, "  if (more) return", "  if (more < 0) return"),
+    Break(
+        "no servers is said although there is one",
+        V,
+        'thing.kind === "server")) return seen;',
+        'thing.kind === "none")) return seen;',
+    ),
+    Break("a comma is missing", M, 'n.toLocaleString("en-US")', "String(n)"),
 ]
 
 

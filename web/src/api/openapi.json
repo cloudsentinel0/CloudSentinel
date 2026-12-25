@@ -561,6 +561,13 @@
             "type": "string"
           },
           "kind": {
+            "enum": [
+              "network",
+              "server",
+              "load_balancer",
+              "role",
+              "bucket"
+            ],
             "title": "Kind",
             "type": "string"
           },

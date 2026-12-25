@@ -40,7 +40,7 @@ class ReplyCame(_Event):
 
 class SeenThing(_Event):
     id: str
-    kind: str
+    kind: Literal["network", "server", "load_balancer", "role", "bucket"]  # as in account/first_look.py
     name: str
     of: str | None
 

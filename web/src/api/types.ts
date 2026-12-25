@@ -320,8 +320,11 @@ export interface components {
         SeenThing: {
             /** Id */
             id: string;
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "network" | "server" | "load_balancer" | "role" | "bucket";
             /** Name */
             name: string;
             /** Of */

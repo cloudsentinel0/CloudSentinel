@@ -1,12 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
-import { type Problem, Refused } from "../../api/client";
+import { useState } from "react";
+import { Refused } from "../../api/client";
 import { type Checked, useCheck, useProfiles, useStartScan } from "../../api/queries";
 import { Button } from "../../parts/Button";
 import { Pane } from "../../parts/Glass";
 import { Name } from "../../parts/Name";
 import { visible } from "../../parts/names";
 import { Pick } from "../../parts/Pick";
+import { Problem } from "../../parts/Problem";
 import { HOW, isRegion, place, spaced } from "./words";
 
 const SERVICES = [
@@ -138,11 +139,12 @@ export function Start() {
           {profiles.error ? (
             <Trouble error={profiles.error} again={() => void profiles.refetch()} />
           ) : profiles.data?.length === 0 ? (
-            <Said
+            <Problem
               what="No AWS sign-in found on this computer."
               next="Sign in with the AWS tools first. They keep the sign-in, CloudSentinel never asks for keys."
-              again={() => void profiles.refetch()}
-            />
+            >
+              <Again click={() => void profiles.refetch()} />
+            </Problem>
           ) : check.isFetching ? (
             "Asking AWS who this is"
           ) : check.error ? (
@@ -162,7 +164,7 @@ export function Start() {
   );
 }
 
-const refusal = (error: unknown): Problem | null => (error instanceof Refused ? error.problem : null);
+const refusal = (error: unknown) => (error instanceof Refused ? error.problem : null);
 
 function Account({ known, region }: { known: Checked; region: string | null }) {
   const [kind, ...name] = known.who.split("/");
@@ -197,27 +199,15 @@ function RegionField({ value, set }: { value: string; set: (value: string) => vo
 function Trouble({ error, again }: { error: Error; again?: () => void }) {
   const problem = refusal(error);
   if (!problem) return null; // nobody answered: the whole page says so
-  return <Said what={problem.what} next={problem.do} command={problem.command} again={again} />;
-}
-
-function Said(props: {
-  what: string;
-  next: ReactNode;
-  command?: string | null | undefined;
-  again?: (() => void) | undefined;
-}) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-      <p className="max-w-[66ch]">
-        <span className="block font-medium text-text">{props.what}</span>
-        {props.next}
-        {props.command && <code className="mono mt-1 block break-all text-text">{props.command}</code>}
-      </p>
-      {props.again && (
-        <Button quiet onClick={props.again}>
-          Check again
-        </Button>
-      )}
-    </div>
+    <Problem what={problem.what} next={problem.do} command={problem.command}>
+      {again && <Again click={again} />}
+    </Problem>
   );
 }
+
+const Again = ({ click }: { click: () => void }) => (
+  <Button quiet onClick={click}>
+    Check again
+  </Button>
+);

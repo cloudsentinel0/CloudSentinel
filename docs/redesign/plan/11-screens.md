@@ -431,7 +431,7 @@ far, one refused. You can leave this page, the scan keeps going." "Show every ca
 | `reply` | The counter, and one line in the list: "policy of acme-legal-archive, refused" |
 | `picture` | Panes appear: servers, roles, buckets. Thin grey lines, **no light** |
 | `waiting` | "AWS asked us to slow down. Going on in 4 seconds" |
-| `settling` | "Checking everything behind a path once more" |
+| `settling` | "A second look. Reading some settings again, in case they changed meanwhile" (from step 17 on: "Checking everything behind a path once more") |
 | `done` | The light comes on. "Done. Three ways found" counts every way in the account, also those without a server (step 9, before there are paths: "Done. We read 141 settings and missed three"). Button "Show the results" |
 | `stopped` | "Stopped. This result is not complete." Button "Show what we have". With a `problem` if the sign-in ended on the way |
 | `failed` | The problem and its next step. "Everything read so far is saved" |
