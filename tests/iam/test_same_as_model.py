@@ -37,7 +37,7 @@ SLOW = [
 
 @pytest.mark.parametrize(("many", "part"), [(500, 0), *SLOW])
 def test_never_a_sure_answer_that_the_model_denies(many: int, part: int) -> None:
-    seed = random.randrange(2**32)  # noqa: S311 - no secret
+    seed = random.randrange(2**32)
     print("seed", seed)
     maker = model()
     judge = maker.load()

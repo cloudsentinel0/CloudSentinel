@@ -71,7 +71,7 @@ def tidy(s: Ranges) -> bool:
 
 @pytest.mark.parametrize("start", range(20))  # the starting number of 500 tries each
 def test_10_000_random_sets_agree_with_python(start: int) -> None:
-    rng = random.Random(start)  # noqa: S311
+    rng = random.Random(start)
     for _ in range(500):
         left, right = random_nets(rng), random_nets(rng)
         a, b = ours(left), ours(right)

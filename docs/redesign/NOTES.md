@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 14, and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** 15. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 15, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 16. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
 - **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
   and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
@@ -183,6 +183,10 @@ The plan is right in all of these.
   AWS's pages say so, the plan didn't.
 - **Step 14:** all 108 cases were right, and still 40 of about 100 broken rules went unnoticed. The cases show what must be right, the broken rules
   show what nobody looks at.
+- **Step 15:** to find the different ways to one target, the model left out one step, then two, then three. With 30 roles that all reach a bucket, it
+  had found 9 ways after 500 tries. Following what led to something new finds 25 in about 50 tries.
+- **Step 15:** `sorted` and a shuffled test are not enough for "same input, same answer". Two equally good ways need a rule for who comes first. The
+  names decide.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -247,3 +251,6 @@ The plan is right in all of these.
 - **2026-12-25** **Step 14 done: load balancers, and from server to server.** Listener rules, target states, who really arrives at the server, a
   balancer behind a balancer, IPv6 fronts, UDP. All 108 network cases due by now right, the other 16 never wrong. The balancer of the saved lab is shut
   by its security group, as it should be. 165 rules of the network broken on purpose in all (planned: 44), all noticed.
+- **2026-12-25** **Step 15 done: the path engine.** It knows nothing about AWS. 2,048 toy accounts against a program that plays the attacker: 316 with a
+  real path, all found, none invented. Everything shuffled 100 times: the same answer. Choke points agree with leaving out every step.
+  56 rules broken on purpose, all noticed.

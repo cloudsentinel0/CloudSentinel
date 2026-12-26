@@ -54,7 +54,7 @@ def test_killed_at_a_random_moment(data_folder: Path, start: int) -> None:
     process = child(SAVES_UNTIL_KILLED, data_folder)
     assert process.stdout is not None
     process.stdout.readline()
-    time.sleep(random.Random(start).random() * 0.2)  # noqa: S311
+    time.sleep(random.Random(start).random() * 0.2)
     process.send_signal(signal.SIGKILL)
     said = [0, *map(int, process.stdout.read().split("\n")[:-1])]
     process.wait()

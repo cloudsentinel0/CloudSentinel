@@ -95,12 +95,14 @@ model does both in one function. The product splits them, so every answer knows 
 
 | Function | Gives |
 |---|---|
-| `discover(rules, look, start, *, note_blocked=False, master="admin") -> Found` | Every step that is possible |
-| `rank(steps, start, banned=frozenset()) -> dict[Fact, tuple[Cost, Step \| None]]` | The best proof of every fact |
+| `discover(rules, look, start, *, note_blocked=False, master="admin") -> Found` | Every step that is possible, every "no" (`blocked`), and what we couldn't look at (`open_ends`) |
+| `rank(steps, start, banned=frozenset()) -> dict[Fact, Best]` | The best proof of every fact: its cost and its last step |
 | `route(best, target) -> list[Step]` | That proof as a list, in order. A step used twice is listed once |
-| `ways(found, target, limit=25, tries=500) -> tuple[list[list[Step]], bool]` | Different ways, best first. True = there are more |
-| `status(steps) -> Status` | confirmed or possible, the gaps, the assumptions |
+| `ways(found, target, *, limit=25, tries=500, keep=...) -> Ways` | Different ways, best first (`shown`), `more` if there may be others, `left_out`: how many `keep` didn't want |
+| `others(found, step) -> list[Step]` | The same move with other things |
+| `status(steps) -> Status` | confirmed or possible, the gaps, the account-wide gaps, the assumptions |
 | `is_path(steps) -> bool` | Not empty, and the last step is not an assumed one |
+| `at_most(assumed) -> keep` | For `ways`: leaves out what needs more lucky breaks than that. They don't use up the limit |
 | `choke_points(found, target) -> list[Step]` | Steps that every way needs |
 
 **`discover`**
@@ -121,8 +123,9 @@ A step with two facts fires when the second one arrives, whichever that is. So t
 destructive steps, number of steps), compared from left to right. A proof without a gap always beats one with a gap, however long
 it is. A proof is only built from facts that were finished earlier, so it can't prove itself.
 
-**`ways`** takes the best route, leaves out one of its steps, ranks again, and so on with two and three steps left out. Doubles are
-dropped. It stops at 25 ways or 500 tries, and says so.
+**`ways`** takes the best route, leaves out one of its steps, ranks again, and so on. Doubles are dropped. What led to a **new** way is
+followed first, the cheapest of them before the others. Plain round after round, as planned first, needs a thousand tries for the
+eleventh way. It stops at 25 ways or 500 tries, and says so.
 
 **`choke_points`** tries each step of the best route once: is the target still reachable without it? What every way needs is also in
 the best way, so those few are enough. Ways that we don't show (two assumptions) count here too. That is the careful side.
@@ -133,6 +136,7 @@ Whoever controls the account can do everything else too. Listing all of it only 
 is tried first, and no other step is tried with that identity as the one acting. The lab with an administrator role gave 7 paths for
 one problem. Now it gives 2: one to the account, one to the public bucket.
 
+- The step that gives `admin` may need only one fact. Else it would depend on the order of things who counts as an administrator.
 - Only when it is certain, or when only account-wide gaps are left. If "administrator" is just possible, we go on. Otherwise a gap
   would hide proven paths.
 - `is_admin` asks about made-up things (04), so "administrator, but a boundary keeps it to S3" and "everything except IAM" are not
@@ -484,12 +488,12 @@ worst of the three.
 
 **Step 15, the engine.** `rules.py`, `discover.py`, `rank.py`, `ways.py`, `status.py`, `choke.py`. No AWS words anywhere.
 
-- [ ] The toy test: 316 found, 0 false, 0 missed
-- [ ] Same result with everything shuffled, 100 times
-- [ ] Two functions with one role: the certain one wins, the other is named
-- [ ] `choke_points` agrees with leaving out every step, on random small accounts
-- [ ] `ways` with a limit of 2 on a target with 3 ways says there are more
-- [ ] `engine` imports only `answers`
+- [x] The toy test: 316 found, 0 false, 0 missed
+- [x] Same result with everything shuffled, 100 times
+- [x] Two functions with one role: the certain one wins, the other is named
+- [x] `choke_points` agrees with leaving out every step, on random small accounts
+- [x] `ways` with a limit of 2 on a target with 3 ways says there are more
+- [x] `engine` imports only `answers`
 
 **Step 16, the account picture, questions, batch 1.** `account/*` for servers, identities, buckets and keys, `knowledge/loader.py`,
 `questions/`, four attack steps, `analyse.py` points 1 to 7.
