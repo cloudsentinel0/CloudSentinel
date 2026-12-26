@@ -206,7 +206,8 @@ def test_a_missing_reply_never_shuts_the_balancer(ask: Ask, status: Status | Non
         others.append(refused(ask))
     doors = [d for d in ways_in(built(*others), SERVER)[0] if d.kind == "load balancer"]
     assert any(d.answer.value is not Value.DENIED for d in doors)
-    if ask.operation != "DescribeRules":  # the default action already sends everybody to the server
+    # The default action already sends everybody to the server, and no setting matters to this balancer
+    if ask.operation != "DescribeRules" and not ask.operation.endswith("Attributes"):
         assert all(d.answer.value is Value.UNKNOWN for d in doors)
 
 

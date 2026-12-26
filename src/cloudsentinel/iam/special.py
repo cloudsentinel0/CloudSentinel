@@ -68,7 +68,7 @@ _ACL = {
 _ACL["FULL_CONTROL"] = set().union(*_ACL.values())
 
 
-def limits(q: Request, bucket: Bucket | None, resource: tuple[Policy, ...] | Unread) -> Answer:
+def limits(q: Request, bucket: Bucket | None, resource: tuple[Policy | Unread, ...] | Unread) -> Answer:
     outside = q.caller.account != q.owner
     action = q.action.lower()
     if outside and q.service == "kms" and not any(action_matches(a, q.action) for a in _KEYS_FROM_OUTSIDE):
@@ -97,7 +97,7 @@ def _file_owner(q: Request, bucket: Bucket) -> Answer:
     return no(Proof("the file belongs to another account, so the bucket's owner can't open it", "", ""))
 
 
-def _not_shut(q: Request, bucket: Bucket, resource: tuple[Policy, ...] | Unread) -> Answer:
+def _not_shut(q: Request, bucket: Bucket, resource: tuple[Policy | Unread, ...] | Unread) -> Answer:
     """RestrictPublicBuckets: one public statement, and everybody outside the account stays out, partners too."""
     shut = ALL(guarded(_is_on, bucket.restrict_public), guarded(is_public_policy, resource))
     if shut.value is Value.ALLOWED:

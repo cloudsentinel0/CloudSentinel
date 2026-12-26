@@ -20,7 +20,7 @@ BREAKS = [
     Break("a list with missing pages deletes", R, "listed.status not in COMPLETE or ", ""),
     Break("a reply without its list deletes", R, "content.get(kind.rows) if", "content.get(kind.rows, []) if"),
     Break("accounts mix", R, "WHERE reply.account_id = ?\"", "WHERE reply.account_id != '' || ?\""),
-    Break("regions mix", R, "region IN (?, ?) AND read_at", "(region IN (?, ?) OR 1) AND read_at"),
+    Break("regions mix", R, "reply.service = 'kms')", "1)"),
     Break("what is global isn't shared", R, "(account, region, GLOBAL, until)", "(account, region, region, until)"),
     Break("yesterday sees today", R, "AND read_at <= ? ORDER", "AND read_at <> ? ORDER"),
     # A scan that was cut off

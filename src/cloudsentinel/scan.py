@@ -8,6 +8,7 @@ from threading import Event
 
 from cloudsentinel.account.first_look import loose_ends, things_seen
 from cloudsentinel.account.picture import Picture
+from cloudsentinel.analyse import analyse, steps
 from cloudsentinel.aws.caller import Caller
 from cloudsentinel.collect.asks import WITH_CONTENT, Ask, Reply
 from cloudsentinel.collect.catalogue import call
@@ -64,9 +65,14 @@ class Look:
 Think = Callable[[Picture[Known]], Look]
 
 
-def no_rules(_: Picture[Known]) -> Look:
-    """Until step 16. Nobody asks for more than the first list."""
-    return Look()
+def with_rules(account: str, settings: Settings) -> Think:
+    """The attack steps look at what we have, and say what else they need."""
+
+    def think(picture: Picture[Known]) -> Look:
+        found = analyse(picture, account=account, settings=settings, rules=steps().rules)
+        return Look(found.wanted, found.behind_paths)
+
+    return think
 
 
 def run_scan(
@@ -80,8 +86,8 @@ def run_scan(
     progress: Progress,
     stop: Event,
     clock: Callable[[], datetime],
+    think: Think,
     name: str | None = None,
-    think: Think = no_rules,
     note: Callable[[Exception], str] = lambda _: "-",
 ) -> str:
     """Gives the ID of the scan. `name` is the sign-in, "lab". `think` runs the rules.

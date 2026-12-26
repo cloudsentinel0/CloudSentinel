@@ -5,6 +5,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Protocol
 
+from cloudsentinel.analyse import steps
 from cloudsentinel.api.events import EventLog
 from cloudsentinel.api.log import Log
 from cloudsentinel.api.schemas import ScanLine
@@ -13,7 +14,7 @@ from cloudsentinel.aws.session import Profile, Region
 from cloudsentinel.collect.progress import Done, Event, Failed, Progress, StoppedEarly
 from cloudsentinel.collect.reader import AwsReader
 from cloudsentinel.errors import Problem, UserProblem
-from cloudsentinel.scan import READY, run_scan
+from cloudsentinel.scan import READY, run_scan, with_rules
 from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store
 from cloudsentinel.store.scans import ScanRow, scans
@@ -47,6 +48,7 @@ class Runner:
     def __init__(
         self, store: Store, aws: Aws, settings: Settings, clock: Callable[[], datetime], log: Log
     ) -> None:
+        steps()  # a broken file with attack steps must stop the app now, not in the middle of a scan
         self._store = store
         self._aws = aws
         self._settings = settings
@@ -90,6 +92,7 @@ class Runner:
                         progress=progress,
                         stop=run.stop,
                         clock=self._clock,
+                        think=with_rules(caller.account, self._settings),
                         name=profile or None,
                         note=self._log.bug,
                     )

@@ -7,7 +7,7 @@ import pytest
 from network_cases import BASE, case, doors_to, net, of_case, shown, world
 
 from cloudsentinel.answers import ANY, Value
-from cloudsentinel.network.addresses import crowd
+from cloudsentinel.network.addresses import cidr, crowd, union
 from cloudsentinel.network.gates import gate_bpa
 from cloudsentinel.network.net import Door
 from cloudsentinel.network.ways import NOT_BUILT, ways_in
@@ -376,3 +376,25 @@ def test_a_shut_group_does_not_hide_a_shut_filter() -> None:
 def test_a_group_for_private_addresses_is_what_holds_it_shut() -> None:
     (door,) = doors_to(of_case(case("N37")), "i-web")
     assert door.shut_by == "security groups"
+
+
+OPEN_TO = "security_groups/sg-web/IpPermissions/0/IpRanges"
+
+
+@pytest.mark.parametrize(
+    ("sources", "own", "is_way_in"),
+    [
+        (["198.51.100.0/24"], ["198.51.100.0/24"], False),
+        (["198.51.100.0/24"], ["198.51.0.0/16"], False),
+        (["198.51.100.0/24"], ["198.51.100.0/25"], True),  # the other half is still open
+        (["198.51.100.0/24", "203.0.113.7/32"], ["198.51.100.0/24"], True),
+        (["0.0.0.0/0"], ["198.51.100.0/24"], True),
+    ],
+)
+def test_a_door_that_only_your_own_office_can_use(
+    sources: list[str], own: list[str], is_way_in: bool
+) -> None:
+    made = net(world(["set", OPEN_TO, [{"CidrIp": s} for s in sources]]))
+    assert ways_in(made, "i-web")[1].value is YES
+    answer = ways_in(made, "i-web", union(*map(cidr, own)))[1]
+    assert (answer.value is YES) == is_way_in

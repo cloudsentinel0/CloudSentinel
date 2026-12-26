@@ -100,6 +100,8 @@ class Rule:
     changes: bool = False
     destructive: bool = False
     learn_more: tuple[str, ...] = ()
+    stop: tuple[str, ...] = ()  # kinds of fixes that take one of the needs away
+    setting: str = ""  # only if the person switched this on
 
     @classmethod
     def read(cls, about: Mapping[str, Any]) -> "Rule":
@@ -114,6 +116,8 @@ class Rule:
             changes=about.get("changes", False),
             destructive=about.get("destructive", False),
             learn_more=tuple(about.get("learn_more", ())),
+            stop=tuple(about.get("stop", ())),
+            setting=about.get("setting", ""),
         )
         known = frozenset[str]().union(*(n.variables for n in rule.needs))
         if loose := sorted(rule.gives.variables - known):

@@ -1,7 +1,8 @@
 """What we know about one account right now. Notes what was looked at, and what is missing."""
 
-from collections.abc import Callable, Hashable, Iterator, Mapping
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -19,6 +20,16 @@ class Known(Protocol):
     def refused_at(self) -> datetime | None: ...
 
 
+@dataclass(frozen=True, slots=True)
+class Old:
+    """A fact from an earlier scan."""
+
+    ask: Ask
+    words: str  # "policy of bucket acme-backups"
+    read_at: datetime
+    refused: bool  # AWS wouldn't repeat it
+
+
 class Picture[K: Known]:
     def __init__(self, known: Mapping[Ask, K], *, region: str, is_fresh: Callable[[K], bool]) -> None:
         """`is_fresh`: does this reply count as read now? If not it is still used, but also wanted once more."""
@@ -29,16 +40,21 @@ class Picture[K: Known]:
         self._traces: list[set[Ask]] = [set()]
         self._once: dict[Hashable, tuple[Any, frozenset[Ask]]] = {}
 
-    def get(self, service: str, operation: str, /, **params: str | list[str]) -> Any:
-        """The contents. None means that AWS says there is none. `Unread` means that we don't know."""
-        ask, known = self._look(service, operation, params)
+    def get(
+        self, service: str, operation: str, /, *, region: str | None = None, **params: str | list[str]
+    ) -> Any:
+        """The contents. None means that AWS says there is none. `Unread` means that we don't know.
+
+        `region`: where the thing is, if not where the scan runs.
+        """
+        ask, known = self._look(service, operation, params, region)
         if known is None:
-            return Unread(str(ask), "not read yet")
+            return Unread(str(ask), call(service, operation).words(ask))
         if known.reply.status is Status.NONE:
             return None
         if known.reply.status in WITH_CONTENT:
             return known.reply.content
-        return Unread(str(ask), str(known.reply.status))
+        return Unread(str(ask), call(service, operation).words(ask))
 
     def rows(self, service: str, operation: str, /, **params: str | list[str]) -> Any:
         """The list that the catalogue names, or `Unread`. For calls with several lists, use `get`."""
@@ -48,7 +64,9 @@ class Picture[K: Known]:
         ask, known = self._look(service, operation, params)
         if known is None or known.reply.status not in WITH_CONTENT:
             return (
-                [] if known and known.reply.status is Status.NONE else self.get(service, operation, **params)
+                []
+                if known and known.reply.status is Status.NONE
+                else self.get(service, operation, region=None, **params)
             )
         content: Any = known.reply.content
         for name in names[0].split("."):
@@ -67,22 +85,32 @@ class Picture[K: Known]:
         found = ((known.reply.content if known else None) or {}).get(field or about.rows[0])
         return found if isinstance(found, list) else []
 
-    def complete(self, service: str, operation: str, /, **params: str | list[str]) -> bool:
+    def complete(
+        self, service: str, operation: str, /, *, region: str | None = None, **params: str | list[str]
+    ) -> bool:
         """May something that isn't in it count as "not there"? Not if pages are missing, or if it was refused since."""
-        _, known = self._look(service, operation, params)
+        _, known = self._look(service, operation, params, region)
         return known is not None and known.reply.status in COMPLETE and known.refused_at is None
 
-    def ask(self, service: str, operation: str, /, **params: str | list[str]) -> Ask:
+    def ask(
+        self, service: str, operation: str, /, *, region: str | None = None, **params: str | list[str]
+    ) -> Ask:
         """How the call is named in a proof. It doesn't count as looked at."""
-        return call(service, operation).ask(self._region, **params)
+        return call(service, operation).ask(region or self._region, **params)
 
-    def _look(self, service: str, operation: str, params: Mapping[str, Any]) -> tuple[Ask, K | None]:
-        ask = call(service, operation).ask(self._region, **params)
+    def _look(
+        self, service: str, operation: str, params: Mapping[str, Any], region: str | None = None
+    ) -> tuple[Ask, K | None]:
+        ask = call(service, operation).ask(region or self._region, **params)
         self._traces[-1].add(ask)
         known = self._known.get(ask)
         if known is None or not self._is_fresh(known):
             self._wanted.add(ask)
         return ask, known
+
+    @property
+    def region(self) -> str:
+        return self._region
 
     @property
     def wanted(self) -> frozenset[Ask]:
@@ -98,6 +126,27 @@ class Picture[K: Known]:
         finally:
             inside = self._traces.pop()
             self._traces[-1] |= inside
+
+    @contextmanager
+    def aside(self) -> Iterator[set[Ask]]:
+        """Like `trace`, but whoever traces outside doesn't see them. Then say with `rests_on` which ones count."""
+        self._traces.append(set())
+        try:
+            yield self._traces[-1]
+        finally:
+            self._traces.pop()
+
+    def rests_on(self, asks: Iterable[Ask]) -> None:
+        self._traces[-1] |= set(asks)
+
+    def old(self, asks: Iterable[Ask]) -> list["Old"]:
+        """Which of them come from an earlier scan, and AWS wouldn't repeat them, or nobody asked again yet."""
+        known = [(ask, self._known[ask]) for ask in sorted(asks, key=str) if ask in self._known]
+        return [
+            Old(ask, call(ask.service, ask.operation).words(ask), k.reply.read_at, k.refused_at is not None)
+            for ask, k in known
+            if k.refused_at is not None or not self._is_fresh(k)
+        ]
 
     def once[T](self, key: Hashable, work: Callable[[], T]) -> T:
         """Works it out the first time. Later users of the value rest on the same replies, so they get its trace too."""

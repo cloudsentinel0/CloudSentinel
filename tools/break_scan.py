@@ -22,8 +22,8 @@ NEAR = {
 
 BREAKS = [
     # What we know
-    Break("what nobody read is just None", P, 'return Unread(str(ask), "not read yet")', "return None"),
-    Break("a refused list is empty", P, "if known and known.reply.status is Status.NONE else self.get(service, operation, **params)", ""),
+    Break("what nobody read is just None", P, '        if known is None:\n            return Unread(str(ask), call(service, operation).words(ask))', "        if known is None:\n            return None"),
+    Break("a refused list is empty", P, "if known and known.reply.status is Status.NONE\n                else self.get(service, operation, region=None, **params)", ""),
     Break("'there is none' is not known", P, "        if known.reply.status is Status.NONE:\n            return None\n", ""),
     Break("a missing list is an empty one", P, 'return [] if content.get("Quantity") == 0 else', "return [] if True else"),
     Break("CloudFront without sites is a riddle", P, 'return [] if content.get("Quantity") == 0 else', "return"),

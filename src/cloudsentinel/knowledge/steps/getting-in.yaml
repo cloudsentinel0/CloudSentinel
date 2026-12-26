@@ -1,0 +1,12 @@
+# From outside into the account. What the fields mean: docs/redesign/plan/06-attack-steps.md, section 2.
+- id: NET-FOOTHOLD
+  batch: 1
+  needs: ["outside(E)", "reaches(E, I)"]
+  gives: runs_code(I)
+  say: "Someone on the internet gets into {I}"
+  assumes: "a stolen key, a weak login or a flaw in whatever listens on {I}"
+  stop: [close-port, limit-port, vpc-block-public-access]
+  covers: [IN-1, IN-2, IN-4]
+  learn_more:
+    - https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
+    - https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html

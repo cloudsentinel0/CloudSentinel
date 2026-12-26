@@ -218,12 +218,13 @@ def newest(
     as_of: datetime | None = None,
 ) -> dict[Ask, Known]:
     """For every call the reply that counts, whichever scan it came from. `as_of` gives an earlier moment."""
+    # A bucket in another region has its key there. The region is part of the ask, so nothing gets mixed up
     until = "9999" if as_of is None else to_text(as_of)
     by_ask: dict[Ask, list[_Row]] = defaultdict(list)
     with store.read() as db:
         for row in db.execute(
             "SELECT reply.*, scan.redactor_version FROM reply JOIN scan ON scan.id = scan_id WHERE reply.account_id = ?"
-            " AND reply.region IN (?, ?) AND read_at <= ? ORDER BY read_at, reply.id",
+            " AND (reply.region IN (?, ?) OR reply.service = 'kms') AND read_at <= ? ORDER BY read_at, reply.id",
             (account, region, GLOBAL, until),
         ):
             ask = _ask(row)

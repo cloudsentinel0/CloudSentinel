@@ -8,6 +8,9 @@ from typing import Any, Self
 
 GLOBAL = "global"  # the region of replies that are the same everywhere: IAM, Organizations, the bucket list
 
+# Stands in place of a tag or description that held a login. What a rule needs from it is then unknown
+TAKEN_OUT = "[a login was taken out]"
+
 
 class Status(StrEnum):
     OK = "ok"  # complete contents

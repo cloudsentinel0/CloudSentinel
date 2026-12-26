@@ -7,7 +7,7 @@ AWS refused to give us is an `Unread`, which can't be mistaken for an empty list
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import IntEnum
-from typing import Any, Literal, NoReturn
+from typing import Any, Literal, NoReturn, final
 
 
 class Value(IntEnum):
@@ -106,6 +106,7 @@ class NotRead(Exception):
         self.ask, self.what = ask, what
 
 
+@final
 class Unread:
     """Stands in for data we don't have. Looking at it in any way raises NotRead.
 

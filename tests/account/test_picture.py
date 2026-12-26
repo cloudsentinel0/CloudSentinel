@@ -10,8 +10,10 @@ from scans import BUCKETS, IAM, SERVERS, changed, policy, refused
 
 from cloudsentinel.account.first_look import loose_ends, things_seen
 from cloudsentinel.account.picture import Picture
-from cloudsentinel.answers import NotRead
+from cloudsentinel.answers import NotRead, Value
 from cloudsentinel.collect.asks import Ask, Reply, Status
+from cloudsentinel.knowledge.questions import QUESTIONS, Look
+from cloudsentinel.settings import Settings
 
 LOGS = "acme-edge-logs-prod-111122223333-us-east-1"  # has no policy
 BACKUPS = "acme-payments-backups-prod-111122223333-us-east-1"
@@ -35,7 +37,7 @@ def test_there_is_one_there_is_none_and_nobody_knows() -> None:
 
 def test_a_refused_list_is_not_an_empty_one() -> None:
     p = picture(refused(BUCKETS))
-    with pytest.raises(NotRead, match="denied"):
+    with pytest.raises(NotRead, match="names of all buckets"):
         list(p.rows("s3", "ListBuckets"))
     assert picture(*load("empty")).rows("s3", "ListBuckets") == []
 
@@ -248,3 +250,82 @@ def test_what_a_deleted_server_names_is_no_loose_end() -> None:
         *[r for r in load("lab1") if r.ask != SERVERS], changed(load("lab1"), SERVERS, delete_and_rename)
     )
     assert IAM not in loose_ends(p, HERE)
+
+
+# ---- what an answer rests on
+
+
+@pytest.mark.row(113)
+def test_a_rule_that_touches_what_nobody_has_read() -> None:
+    """Unknown, and noted to be read. Never a crash, never "no"."""
+    seen = picture()
+    look = Look(seen, "aws:111122223333", Settings())
+    server = "arn:aws:ec2:us-east-1:111122223333:instance/i-1"
+    role = "arn:aws:iam::111122223333:role/acme"
+    asked = {
+        "reaches": ("internet", server),
+        "server_role": (server, role),
+        "metadata_on": (server,),
+        "can": (role, "s3:GetObject", "arn:aws:s3:::acme"),
+        "anyone_can": ("s3:GetObject", "arn:aws:s3:::acme"),
+    }
+    assert asked.keys() == QUESTIONS.keys()
+    for name, args in asked.items():
+        assert look.ask(name, args).value is Value.UNKNOWN, name
+    assert {SERVERS, IAM} <= seen.wanted
+    assert policy("acme") in seen.wanted
+
+
+@pytest.mark.row(114)
+def test_a_thing_that_a_policy_names_and_that_we_can_not_find() -> None:
+    """Mentioned, but not found. Unknown, not "nothing there"."""
+
+    def other_role(content: dict[str, Any]) -> None:
+        content["RoleDetailList"][0]["RoleName"] = "another"
+        content["RoleDetailList"][0]["Arn"] = "arn:aws:iam::111122223333:role/another"
+
+    replies = [changed(load("lab1"), IAM, other_role) if r.ask == IAM else r for r in load("lab1")]
+    look = Look(picture(*replies), "aws:111122223333", Settings())
+    role = "arn:aws:iam::111122223333:role/acme-payments-api-prod-role"
+    answer = look.ask("can", (role, "s3:GetObject", f"arn:aws:s3:::{BACKUPS}"))
+    assert answer.value is Value.UNKNOWN
+    assert [m.what for m in answer.missing] == ["role/acme-payments-api-prod-role, which something names"]
+
+
+def test_a_value_that_was_worked_out_once_keeps_what_it_rests_on() -> None:
+    p, worked = lab(), []
+
+    def work() -> int:
+        worked.append(1)
+        return len(p.rows("s3", "ListBuckets"))
+
+    for _ in range(2):
+        with p.trace() as used:
+            assert p.once("buckets", work) == 3
+        assert used == {BUCKETS}
+    assert worked == [1]
+
+
+def test_looking_aside_leaves_no_trace_until_somebody_says_so() -> None:
+    p = lab()
+    with p.trace() as used:
+        with p.aside() as beside:
+            p.rows("s3", "ListBuckets")
+            p.get("ec2", "DescribeInstances")
+        assert beside == {BUCKETS, SERVERS}
+        assert used == set()
+        p.rests_on({SERVERS})
+    assert used == {SERVERS}
+
+
+def test_which_replies_are_old() -> None:
+    p = picture(*load("lab1"), is_fresh=lambda k: k.reply.ask != IAM, refused_since=frozenset({BUCKETS}))
+    found = p.old([BUCKETS, IAM, SERVERS, policy("acme-not-there")])
+    assert [(o.ask, o.refused) for o in found] == [(IAM, False), (BUCKETS, True)]
+
+
+def test_a_thing_in_another_region() -> None:
+    p = picture()
+    p.get("kms", "GetKeyPolicy", region="eu-west-1", KeyId="1")
+    p.get("kms", "GetKeyPolicy", KeyId="1")
+    assert {a.region for a in p.wanted} == {"eu-west-1", "us-east-1"}

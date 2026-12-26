@@ -111,6 +111,7 @@ class Lab:
                 "progress": self.told.append,
                 "stop": self.time.stop,
                 "clock": self.time.now,
+                "think": no_rules,
                 **more,
             },
         )
@@ -151,6 +152,11 @@ def changed(replies: Iterable[Reply], ask: Ask, change: Callable[[dict[str, Any]
 
 def refused(ask: Ask, status: Status = Status.DENIED, code: str = "AccessDenied") -> Reply:
     return Reply(ask, status, None, datetime.fromisoformat("2026-01-15T12:00:00+00:00"), code, "no")
+
+
+def no_rules(_: Picture[Known]) -> Look:
+    """Nobody asks for more than the first list."""
+    return Look()
 
 
 def about_buckets(picture: Picture[Known]) -> Look:

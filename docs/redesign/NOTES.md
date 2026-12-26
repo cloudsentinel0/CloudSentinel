@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 15, and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** 16. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 16, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 17. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
 - **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
   and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
@@ -187,6 +187,12 @@ The plan is right in all of these.
   had found 9 ways after 500 tries. Following what led to something new finds 25 in about 50 tries.
 - **Step 15:** `sorted` and a shuffled test are not enough for "same input, same answer". Two equally good ways need a rule for who comes first. The
   names decide.
+- **Step 16:** a key that the attacker can't use looked like a "no". But a bucket's setting only counts for new files. "No" would have hidden older files.
+- **Step 16:** the first test copies of an account forgot every change but the last one, and 43 of 44 cases still looked right. Helpers need tests too:
+  the one wrong number was the only sign.
+- **Step 16:** the model had 31 calls for the lab, the product has 36. It also reads the settings of the load balancer, which the model left out.
+- **Step 16, for step 22:** a role that is taken over without its server is still judged as if it could also be used from that server. That can only
+  matter to policies with a condition on the network. The policies of VPC endpoints aren't read yet.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -254,3 +260,7 @@ The plan is right in all of these.
 - **2026-12-25** **Step 15 done: the path engine.** It knows nothing about AWS. 2,048 toy accounts against a program that plays the attacker: 316 with a
   real path, all found, none invented. Everything shuffled 100 times: the same answer. Choke points agree with leaving out every step.
   56 rules broken on purpose, all noticed.
+- **2026-12-25** **Step 16 done: rules meet the account.** The first four attack steps, their five questions, and the analysis. From nothing but "who am
+  I" a scan of the saved lab asks for what the rules need, in three rounds, and finds exactly the 3 paths, each with its proof. All 44 variants as
+  planned, 41 with their final number. Each of the 38 calls refused once: nothing lost silently, nothing new confirmed. 46 rules broken
+  on purpose, all noticed. Tested on saved and made-up accounts only, not on real AWS.

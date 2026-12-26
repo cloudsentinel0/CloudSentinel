@@ -9,14 +9,14 @@ The collector reads and saves. It never decides anything.
 
 It also doesn't know which services are "connected to EC2". It gets told. The rules run on what we have. Whenever a rule
 touches something nobody has read yet, that call is written down. The collector makes those calls, and the rules run again.
-When nobody asks for anything new, the scan is done. For the lab this went:
+When nobody asks for anything new, the scan is done. For the lab this went (measured with the product in step 16):
 
 | Round | Calls | Why |
 |---|---|---|
-| 1 | 15 | "Can the internet reach a server, and what is its role?" Servers, network, load balancers, IAM, the bucket list |
-| 2 | 14 | "Can this role read those buckets?" Policy, public-access switch and owner rule of each bucket |
-| 3 | 1 | One more detail |
-| | 31 | with "who am I". 3 paths, the same as when everything was read up front |
+| 1 | 18 | "Can the internet reach a server, and what is its role?" Servers, network, load balancers, IAM, the bucket list |
+| 2 | 16 | "Can this role read those buckets?" Policy and owner rule of each bucket. And what hangs on the load balancer |
+| 3 | 1 | The public-access switch of the one bucket whose policy could let strangers in |
+| | 36 | with "who am I". IAM is read once more at the end. 3 paths, the same as when everything was read up front |
 
 So the depth is not a number we choose. A bucket is read because a rule asked about it. `MAX_ROUNDS = 6` is only a safety
 stop. When it is hit, the result says "stopped after 6 rounds, there may be more".

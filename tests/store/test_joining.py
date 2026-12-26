@@ -1,19 +1,29 @@
 """EC2 today, S3 tomorrow: which saved reply counts?
 
-The twelve stories of docs/redesign/plan/02, section 7. Here they check the replies. Step 16 adds their paths.
+The twelve stories of docs/redesign/plan/02, section 7. The first half checks the replies, the second half the paths.
 """
 
 import gzip
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from pathlib import Path
+from threading import Event
 from typing import Any
 
 import pytest
 from play_aws import BUCKETS, POLICY, ROLES, SERVERS, buckets
 from saved import load
-from scans import Lab, moved
+from scans import Lab, moved, refused
+from variants import BACKUPS as BACKUP_BUCKET
+from variants import Copy, count, key
 
-from cloudsentinel.collect.asks import GLOBAL, Ask, Status
+from cloudsentinel.account.picture import Picture
+from cloudsentinel.analyse import Analysis, analyse, steps
+from cloudsentinel.collect.asks import GLOBAL, Ask, Reply, Status
+from cloudsentinel.collect.follow import FIRST, OWN
+from cloudsentinel.collect.replay import ReplayReader
+from cloudsentinel.errors import UserProblem
+from cloudsentinel.scan import with_rules
 from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store, open_store
 from cloudsentinel.store.replies import Known, cut_off, may_reuse, newest, tried
@@ -323,3 +333,164 @@ def test_story_8_a_second_region_leaves_the_first_alone(lab: Lab) -> None:
     there = lab.known("eu-west-1")
     assert there[ROLES] == before[ROLES]
     assert content(there, Ask.make("ec2", "DescribeInstances", "eu-west-1")) == {"Reservations": []}
+
+
+# ---- the same stories, and what they do to the paths. S3 as the start comes in step 28
+
+
+SAVED = load("lab1")
+RULES = with_rules(A, Settings())
+OF_SERVERS = ("ec2", "elbv2", "ssm", "rds")
+REFUSED_TODAY = "last read on 15 January, today's check was refused"
+
+
+def look(lab: Lab, region: str = "us-east-1", account: str = A, since: datetime | None = None) -> Analysis:
+    """`since`: older replies don't count as read now."""
+    known = lab.known(region, account)
+    picture = Picture(known, region=region, is_fresh=lambda k: since is None or k.reply.read_at >= since)
+    return analyse(picture, account=account, settings=Settings(), rules=steps().rules)
+
+
+def without_servers(replies: list[Reply]) -> list[Reply]:
+    return [refused(r.ask) if r.ask.service in OF_SERVERS else r for r in replies]
+
+
+@pytest.mark.row(50)
+def test_ec2_then_s3_half_an_hour_later(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Allowed to use what is an hour old, the second scan leaves the network alone. Only what lies behind a path is
+    read once more at the end. S3 gets its own first list in step 28, so this one is made up."""
+    monkeypatch.setitem(FIRST, "s3", ("s3:ListBuckets",))
+    monkeypatch.setitem(OWN, "s3", {"s3", "s3control"})
+    lab.scan(SAVED, think=RULES)
+    lab.time.seconds += 1800
+    second = lab.scan(SAVED, think=RULES, service="s3", settings=Settings(max_age_minutes=60))
+    at_the_end = second.kinds.index("settling")
+    collected = [e.call for e in second.told[:at_the_end] if e.kind == "reply"]
+    assert "s3:GetBucketPolicy" in collected
+    assert not {name.split(":")[0] for name in collected} & {*OF_SERVERS, "iam", "organizations"}
+    again = {a.operation for a in second.asked if a.service == "ec2"}
+    assert again == {a.operation for a in look(lab).behind_paths if a.service == "ec2"}
+    assert "DescribeVpcs" not in again  # no path rests on it
+    assert count(look(lab)) == (3, 0)
+
+
+@pytest.mark.row(51)
+def test_a_bucket_is_opened_right_after_a_scan(lab: Lab) -> None:
+    before = copied(lambda a: a.put("s3", "GetBucketPolicy", None, Bucket=BACKUP_BUCKET))
+    lab.scan(before, think=RULES)
+    assert not any(len(w.steps) == 1 for w in look(lab).ways)
+    lab.time.seconds += 300
+    lab.scan(SAVED, think=RULES)
+    assert count(look(lab)) == (3, 0)
+
+
+def test_the_ports_are_closed_right_after_a_scan(lab: Lab) -> None:
+    lab.scan(SAVED, think=RULES)
+    lab.time.seconds += 300
+    lab.scan(copied(lambda a: a.group.update(IpPermissions=[])), think=RULES)
+    assert [key(w)[1] for w in look(lab).ways] == [("S3-PUBLIC-READ",)]
+
+
+@pytest.mark.row(53)
+def test_a_day_later_everything_about_servers_is_refused(lab: Lab) -> None:
+    """The paths stay, possible, and say from when the old facts are. The public bucket has nothing to do with it."""
+    lab.scan(SAVED, think=RULES)
+    lab.time.seconds += 86400
+    lab.scan(without_servers(SAVED), think=RULES)
+    found = look(lab)
+    assert count(found) == (1, 2)
+    for way in found.ways:
+        assert (way.status.word == "confirmed") == (len(way.steps) == 1)
+        assert {m.cause for m in way.status.gaps} == ({REFUSED_TODAY} if len(way.steps) == 3 else set())
+
+
+@pytest.mark.row(54)
+def test_a_no_that_rests_on_an_old_reply(lab: Lab) -> None:
+    """Yesterday the server was stopped. Today nobody may look. So nothing is called shut."""
+    lab.scan(copied(lambda a: a.server.update(State={"Code": 80, "Name": "stopped"})), think=RULES)
+    assert any(s.rule.id == "NET-FOOTHOLD" for s in look(lab).outside.blocked)
+    lab.time.seconds += 86400
+    lab.scan(without_servers(SAVED), think=RULES)
+    found = look(lab).outside
+    assert not any(s.rule.id == "NET-FOOTHOLD" for s in found.blocked)
+    ends = [s for s in found.open_ends if s.rule.id == "NET-FOOTHOLD"]
+    assert ends
+    assert REFUSED_TODAY in {m.cause for s in ends for m in s.answer.missing}
+
+
+def test_a_reply_that_is_too_old_is_no_proof(lab: Lab) -> None:
+    lab.scan(SAVED, think=RULES)
+    found = look(lab, since=lab.time.now())
+    assert count(found) == (0, 3)
+    assert {m.cause for w in found.ways for m in w.status.gaps} == {
+        "last read on 15 January, not read again yet"
+    }
+    assert found.wanted >= found.behind_paths
+
+
+def test_only_the_policy_of_one_bucket_is_refused(lab: Lab) -> None:
+    lab.scan(SAVED, think=RULES)
+    lab.time.seconds += 86400
+    ask = Ask.make("s3", "GetBucketPolicy", GLOBAL, Bucket=BACKUP_BUCKET)
+    lab.scan([refused(ask) if r.ask == ask else r for r in SAVED], think=RULES)
+    found = look(lab)
+    assert count(found) == (1, 2)
+    assert all(BACKUP_BUCKET in str(w.target) for w in found.ways if w.status.word == "possible")
+
+
+def test_a_bucket_that_was_made_again_is_never_called_public(lab: Lab) -> None:
+    """The name is the same, the bucket isn't. The old policy says nothing about it."""
+    lab.scan(SAVED, think=RULES)
+    lab.time.seconds += 86400
+
+    def newer(a: Copy) -> None:
+        for bucket in a.get("s3", "ListBuckets")["Buckets"]:
+            if bucket["Name"] == BACKUP_BUCKET:
+                bucket["CreationDate"] = "2026-01-16T09:00:00+00:00"
+        a.refuse(a.ask("s3", "GetBucketPolicy", Bucket=BACKUP_BUCKET))
+
+    lab.scan(copied(newer), think=RULES)
+    found = look(lab)
+    assert not any(len(w.steps) == 1 for w in found.ways)
+    assert any(s.rule.id == "S3-PUBLIC-READ" for s in found.outside.open_ends)
+
+
+@pytest.mark.row(56)
+def test_a_deleted_server_takes_its_paths_along(lab: Lab) -> None:
+    """Gone from the list, or still in it for an hour as "terminated"."""
+    lab.scan(SAVED, think=RULES)
+    lab.time.seconds += 300
+    lab.scan(copied(lambda a: a.server.update(State={"Code": 48, "Name": "terminated"})), think=RULES)
+    assert [len(w.steps) for w in look(lab).ways] == [1]
+    lab.scan(copied(lambda a: a.get("ec2", "DescribeInstances").update(Reservations=[])), think=RULES)
+    found = look(lab)
+    assert [len(w.steps) for w in found.ways] == [1]
+    assert found.outside.open_ends == []
+
+
+def test_a_scan_that_was_cut_off_gives_the_same_paths_when_it_is_finished(lab: Lab) -> None:
+    class Ends(ReplayReader):
+        def read(self, ask: Ask, stop: Event) -> Reply:
+            if len(self.asked) > 25:
+                raise UserProblem("signed_out", "Your AWS sign-in has ended.", "Sign in again.", "aws login")
+            return super().read(ask, stop)
+
+    first = lab.scan(Ends(SAVED, clock=lab.time.now), think=RULES)
+    assert first.row["status"] == "partial"
+    second = lab.scan(SAVED, think=RULES)
+    assert len(second.asked) < len(SAVED)
+    assert count(look(lab)) == (3, 0)
+
+
+def test_the_same_paths_after_a_restart(lab: Lab, data_folder: Path, now: datetime) -> None:
+    lab.scan(SAVED, think=RULES)
+    before = [(key(w), w.status) for w in look(lab).ways]
+    lab.store.close()
+    lab.store = open_store(data_folder, now)
+    assert [(key(w), w.status) for w in look(lab).ways] == before
+
+
+def copied(change: Callable[[Copy], object]) -> list[Reply]:
+    account = Copy(SAVED)
+    change(account)
+    return list(account.replies.values())

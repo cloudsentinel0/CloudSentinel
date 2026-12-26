@@ -185,10 +185,10 @@ pairs:
 | `lab1` | The normal case: one server, one role, three buckets, 3 paths | From `../reference/lab1.py`. Later the owner's real scan, made anonymous | 5, real one after the first lab scan |
 | `refused` | An account where we may read nothing | Not saved. The test takes `lab1` and refuses everything except "who am I" | 7 |
 | `secrets_everywhere` | Logins in every field where people can type | Not saved. `tests/planted.py` builds it: one login in every place where people can type | 6 |
-| `administrator` | A role that may do everything | `lab1` with `Action: *` on `Resource: *` | 16, final number in 22 |
+| `administrator` | A role that may do everything | Not saved. A case in `tests/variants.py`: `lab1` with `Action: *` on `Resource: *` | 16, final number in 22 |
 | `two_accounts` | Two accounts with the same IDs and names | `lab1` twice. The second is 444455556666, and its server has no public address. If anything mixes, a path moves | 3 |
 | `empty` | A new account | By hand: the network that every account has, no server, no bucket | 7 |
-| `organization` | Member of an organization whose limits can't be read | `lab1` plus the organization, its policies refused | 16 |
+| `organization` | Member of an organization whose limits can't be read | Not saved. `tests/lab/test_refused.py` builds it from `lab1` | 16 |
 | `many` | 1,000 servers, 1,500 roles, 300 buckets | Not saved. `many.py` builds it with a fixed starting number. It plants 40 paths and 40 near misses, so the truth is known | 17 |
 | `example1` to `example8` | The eight worked examples of `../research/03-attack-steps.md`, section 7 | By hand, when the steps they need exist. Kept back until then, so nobody tunes the rules for them | 22 to 27 |
 
@@ -286,7 +286,7 @@ holds two numbers for each:
 The other 41 are right from step 16 on. Some of them ("may start servers, but may not hand over that role") are only right
 because the attack step doesn't exist yet. They start to mean something in step 23.
 
-**Refused calls.** Each call of each account is refused once (33 in the lab). Three rules:
+**Refused calls.** Each call of each account is refused once (38 in the lab). Three rules:
 
 1. Every path of the full run is still there, confirmed or possible, or an open end names the place where we lost it.
 2. Nothing is confirmed that wasn't confirmed before.
@@ -301,7 +301,7 @@ because the attack step doesn't exist yet. They start to mean something in step 
 | `tools/break_collect.py` | Signing in, reading, taking logins out | `tests/collect` | 4, 5, 6 |
 | `tools/break_iam.py` | 56 permission rules | The 139 cases | 10, 11, 12 |
 | `tools/break_network.py` | 51 network rules (27, 17 and 7) | The 124 cases | 13, 14, 26 |
-| `tools/break_steps.py` | 109 conditions of attack steps, one at a time | The near misses | 16, 22 to 27 |
+| `tools/break_steps.py` | 109 conditions of attack steps, one at a time, and the rules around them | The near misses | 16, 22 to 27 |
 | `tools/break_engine.py` | Search, keys, levels, trials, comparing, the checks on AI text. At least five for each file | Sections 5, 6 and 8 | 15, 17, 19, 20, 21 |
 | `tools/break_fixes.py` | Templates and commands: the eight mistakes in 08, section 15 | The tests in 08, section 15 | 19 |
 
@@ -355,14 +355,14 @@ when a step is done, each of its rows must have a test with that number.
 | 26 | The bucket lives in another region | It is asked there | `collect/test_reader` | 5 |
 | 27 | Something is deleted while we read | "Gone" for this scan, no crash | `collect/test_follow` | 7 |
 | 28 | Something is created while we read | Found when loose ends are read once more | `collect/test_follow` | 7 |
-| 29 | IAM changes during the scan | The second read counts, the rules run again | `collect/test_follow` | 16 |
-| 30 | What lies behind a path keeps changing | Read again at most two times, then "things changed while we were reading" | `collect/test_follow` | 16 |
-| 31 | A boundary's policy is missing from the big IAM reply | Read on its own. Refused too: unknown | `collect/test_follow` | 16 |
+| 29 | IAM changes during the scan | The second read counts, the rules run again | `collect/test_rounds` | 16 |
+| 30 | What lies behind a path keeps changing | Read again at most two times, then "things changed while we were reading" | `collect/test_rounds` | 16 |
+| 31 | A boundary's policy is missing from the big IAM reply | Read on its own. Refused too: unknown | `collect/test_rounds` | 16 |
 | 32 | A policy that isn't valid JSON | Unknown, with its name. Not a crash, not "no permissions" | `iam/test_odd_input` | 10 |
 | 33 | AWS adds a field that our boto3 doesn't know | boto3 drops it without a word. The monthly check warns | `collect/test_catalogue` | 4 |
 | 34 | The code wants a call that isn't in the list | It can't be sent | `collect/test_catalogue` | 4 |
 | 35 | A rule asks for something that a saved account doesn't have | The test fails. It is never "denied" by itself | `collect/test_reader` | 5 |
-| 36 | Six rounds weren't enough | "Stopped after 6 rounds, there may be more", `complete` is false | `collect/test_follow` | 16 |
+| 36 | Six rounds weren't enough | "Stopped after 6 rounds, there may be more", `complete` is false | `collect/test_rounds` | 16 |
 | 37 | Stop, at any moment | Ends within one call. The result says "stopped early" | `collect/test_stop` | 7 |
 | 38 | The computer sleeps during a scan | Timeouts, one more try, then holes that the next scan fills | `collect/test_errors` | 5 |
 | 39 | The disk is full | `disk_full` with a clear text. What was saved stays, the database opens | `store/test_crash` | 3 |

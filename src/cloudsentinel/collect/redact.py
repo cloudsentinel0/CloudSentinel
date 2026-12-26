@@ -10,13 +10,10 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
-from cloudsentinel.collect.asks import Reply
+from cloudsentinel.collect.asks import TAKEN_OUT, Reply
 from cloudsentinel.collect.logins import find, opened, summary, without_logins, without_sure_logins
 
 VERSION = 1  # one more whenever we find more. Replies that an older version cleaned are then read again
-TAKEN_OUT = (
-    "[a login was taken out]"  # in place of a tag or description. What a rule needs from it is then unknown
-)
 
 # Fields where people type anything. A list on the way is not named.
 LB_ACTIONS = (

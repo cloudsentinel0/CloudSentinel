@@ -184,7 +184,7 @@ Made from `../reference/steps.yaml` by a script. "Effect" is what the attacker's
 | `NET-FOOTHOLD` | Someone on the internet gets into I | `outside(E)` | `reaches(E, I)`. **Assumed:** a stolen key, a weak login or a flaw in whatever listens on I | `runs_code(I)` | only reads or uses | close-port, limit-port, vpc-block-public-access |
 | `EC2-ROLE-CREDENTIALS` | I hands out the credentials of R | `runs_code(I)` | `server_role(I, R)`, `metadata_on(I)` | `holds(R)` | only reads or uses | detach-role |
 | `S3-READ` | X reads files in B | `holds(X)` | `can(X, s3:GetObject, B)` | `reads(B)` | only reads or uses | remove-permission, limit-permission |
-| `S3-PUBLIC-READ` | Anyone can read files in B | `outside(E)` | `anyone_can(s3:GetObject, B)` | `reads(B)` | only reads or uses | remove-public-statement, block-public-access |
+| `S3-PUBLIC-READ` | Anyone can read files in B | `outside(internet)` | `anyone_can(s3:GetObject, B)` | `reads(B)` | only reads or uses | remove-public-statement, block-public-access |
 
 ### Batch 2: other identities, secrets, Systems Manager (step 22, 7 steps)
 
@@ -623,14 +623,26 @@ def _(a):
     yield near("can", a.but(role=allow("ssm:SendCommand", "arn:aws:ssm:*:*:document/*")))        # the document, but no server
 ```
 
-## 16. Done when
+## 16. What step 16 changed
+
+- `S3-PUBLIC-READ` starts from the fixed word `internet`. With a variable, "somebody with an AWS account" gave every public bucket a second,
+  equal path. `S3-PUBLIC-WRITE` must do the same in its batch.
+- `reaches` only lists `internet`, because an AWS account opens no more doors to a server.
+- **Encryption is a maybe, not a no.** The setting of a bucket is for new files. If the attacker can't use that key, older files or files that
+  were saved with another key can still be open. So the path is "possible", and the gap says which setting to look at. A key we can't read does
+  the same: the bucket itself already said yes.
+- What works for a role is asked from every place it can be used: anywhere, inside its own network, from its server, and through a VPC endpoint.
+  The policies of endpoints come with step 22. Until then that place alone never gives a yes.
+- One refused call rarely matters to a "yes" that stands without it. `test_batch1.py` lists the calls that can't close a step.
+
+## 17. Done when
 
 Step 16:
 
-- [ ] The loader reads batch 1 and refuses 15 broken files, each with a sentence that names file, step and field.
-- [ ] The lab account gives exactly its 3 paths, and the twin accounts of the model give the same result as the model.
-- [ ] Each path lists only the replies it really needs. A test counts them.
-- [ ] No question touches AWS, the database or the clock. `tests/test_imports.py` watches this.
+- [x] The loader reads batch 1 and refuses 21 broken files (planned: 15), each with a sentence that names file, step and field.
+- [x] The lab account gives exactly its 3 paths, and the twin accounts of the model give the same result as the model.
+- [x] Each path lists only the replies it really needs. A test counts them.
+- [x] No question touches AWS, the database or the clock. `tests/test_imports.py` watches this.
 
 Each of steps 22 to 27:
 

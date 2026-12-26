@@ -5,8 +5,9 @@ It decides what the switch RestrictPublicBuckets does, so we need their meaning 
 
 import ipaddress
 from collections.abc import Iterable
+from typing import Any
 
-from cloudsentinel.answers import ANY, Answer, no, unknown, yes
+from cloudsentinel.answers import ANY, Answer, Unread, guarded, no, unknown, yes
 
 from .document import Condition, Policy, Statement
 
@@ -20,8 +21,12 @@ _TYING = {"StringEquals", "StringLike", "ArnEquals", "ArnLike", "IpAddress"}
 _BROAD_V4, _BROAD_V6 = 8, 32
 
 
-def is_public_policy(policies: Iterable[Policy]) -> Answer:
-    return ANY(*(is_public(s) for p in policies for s in p.statements))
+def is_public_policy(policies: Iterable[Policy | Unread]) -> Answer:
+    return ANY(*(guarded(_is_public, p) for p in policies))
+
+
+def _is_public(policy: Any) -> Answer:
+    return ANY(*(is_public(s) for s in policy.statements))
 
 
 def is_public(statement: Statement) -> Answer:

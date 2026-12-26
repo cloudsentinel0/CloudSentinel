@@ -56,7 +56,7 @@ def test_what_a_scan_read(served: Served, client: TestClient) -> None:
     served.finish()
     found = client.get(f"/api/accounts/{ACCOUNT}/coverage", params={"region": "us-east-1"}).json()
     assert set(found) == {"calls", "not_read", "missing_permissions"}
-    assert sum(line["answered"] for line in found["calls"]) == 19
+    assert sum(line["answered"] for line in found["calls"]) == 36  # everything that a rule needs, and no more
     assert found["not_read"] == []
     elsewhere = client.get(f"/api/accounts/{ACCOUNT}/coverage", params={"region": "eu-west-1"})
     assert elsewhere.json()["code"] == "no_result"

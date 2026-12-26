@@ -7,6 +7,7 @@ if a later check says no, the answer is a sure no.
 import itertools
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from typing import Any
 
 from cloudsentinel.answers import ALL, ANY, NOT, Answer, Proof, Unread, Value, guarded, no, unknown, yes
 
@@ -39,12 +40,17 @@ class Level:
 
 @dataclass(frozen=True, slots=True)
 class Policies:
-    """All that has a say. Every field can be Unread. An empty one means: we looked, and there is none."""
+    """All that has a say. Every field can be Unread. An empty one means: we looked, and there is none.
 
-    identity: tuple[Policy, ...] | Unread = ()  # of the role or user, for a user also those of the groups
+    In the first and the fourth also a single policy can be: then the others still count.
+    """
+
+    identity: (
+        tuple[Policy | Unread, ...] | Unread
+    ) = ()  # of the role or user, for a user also those of the groups
     boundary: Policy | Unread | None = None
     session: tuple[Policy, ...] | Unread = ()
-    resource: tuple[Policy, ...] | Unread = ()  # of the thing. A key can have two
+    resource: tuple[Policy | Unread, ...] | Unread = ()  # of the thing. A key can have two
     scps: tuple[Level, ...] | Unread | None = None  # of the caller's account. None: there are no limits
     rcps: tuple[Level, ...] | Unread | None = None  # of the owner's account
     endpoint: Policy | Unread | None = None  # of the VPC endpoint, only used if the call goes through one
@@ -135,7 +141,9 @@ def _endpoint(q: Request, p: Policies) -> Answer:
 def _source(q: Request, p: Policies) -> Answer:
     who = q.caller
     ways = {how: _look(p.resource, "Allow", q, frozenset({how})) for how in Grant}
-    by_acl_too = guarded(by_acl, q, p.bucket) if p.bucket and who.account != q.owner else no()
+    by_acl_too = no()
+    if p.bucket and who.account != q.owner:  # if we can't look, nothing says yes
+        by_acl_too = _blind_if(True, guarded(by_acl, q, p.bucket))
     if who.kind == "anonymous":
         return _or_say(ANY(ways[Grant.DIRECT], by_acl_too), q, "resource-based policy")
     # Somebody else's account: they give themselves whatever they need
@@ -173,7 +181,7 @@ def _guards_itself(q: Request) -> bool:
 
 
 def _look(
-    some: tuple[Policy, ...] | Policy | Unread | None,
+    some: tuple[Policy | Unread, ...] | Policy | Unread | None,
     effect: Effect,
     q: Request,
     ways: frozenset[Grant] | None = None,
@@ -211,7 +219,7 @@ def _blind_if(blind: bool, answer: Answer) -> Answer:
 
 
 def scan(
-    policies: Iterable[Policy],
+    policies: Iterable[Policy | Unread],
     effect: Effect,
     request: Request,
     ways: frozenset[Grant] | None = None,
@@ -226,6 +234,9 @@ def scan(
     """
     answers = []
     for policy in policies:
+        if type(policy) is Unread:
+            answers.append(_blind_if(True, guarded(_says, policy)))
+            continue
         for s in policy.statements:
             if s.effect != effect:
                 continue
@@ -238,6 +249,11 @@ def scan(
                 )
             answers.append(answer)
     return ANY(*answers)
+
+
+def _says(policy: Any) -> Answer:
+    """Of a policy that nobody could read: looking at it raises, and `guarded` names the call."""
+    return yes() if policy.statements else no()
 
 
 def about(statement: Statement, action: str) -> bool:
@@ -338,4 +354,5 @@ def _every(policies: Policies) -> Iterator[Policy]:
         if type(some) is Unread or some is None:
             continue
         for one in (some,) if isinstance(some, Policy) else some:
-            yield from one.policies if isinstance(one, Level) else (one,)
+            if type(one) is not Unread:
+                yield from one.policies if isinstance(one, Level) else (one,)

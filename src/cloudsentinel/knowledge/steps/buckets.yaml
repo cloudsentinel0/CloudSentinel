@@ -1,0 +1,22 @@
+# Files in buckets.
+- id: S3-READ
+  batch: 1
+  who: X
+  needs: ["holds(X)", "can(X, s3:GetObject, B)"]
+  gives: reads(B)
+  say: "{X} reads files in {B}"
+  stop: [remove-permission, limit-permission]
+  covers: [OUT-2]
+  learn_more:
+    - https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-policy-language-overview.html
+    - https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html
+- id: S3-PUBLIC-READ
+  batch: 1
+  # "internet" and not a variable: somebody with an AWS account doesn't need it here, and would only double the path
+  needs: ["outside(internet)", "anyone_can(s3:GetObject, B)"]
+  gives: reads(B)
+  say: "Anyone can read files in {B}"
+  stop: [remove-public-statement, block-public-access]
+  covers: [OUT-2]
+  learn_more:
+    - https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
