@@ -10,6 +10,11 @@ async function everyPage(page: Page, app: App, look: (name: string) => Promise<v
   await page.goto(app.link);
   await expect(page.getByRole("heading", { level: 1, name: "See how someone could get in" })).toBeVisible();
   await look("start");
+  await page.goto(`${app.address}/start?open=access`);
+  await expect(page.getByRole("dialog", { name: "Set up read access" })).toBeVisible();
+  await look("set up read access");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await startScan(page);
   await expect(page.getByRole("main")).toContainText("6 calls so far");
   await look("a scan that runs");
@@ -79,8 +84,8 @@ test("row 172: the keyboard reaches everything, the focus shows, Esc closes", as
 test("row 173: axe finds no problem, and every page has one main heading", async ({ page, app }) => {
   await everyPage(page, app, async () => {
     await looksRight(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, includeHidden: true })).toHaveCount(1);
+    await expect(page.getByRole("main", { includeHidden: true })).toHaveCount(1);
   });
 });
 

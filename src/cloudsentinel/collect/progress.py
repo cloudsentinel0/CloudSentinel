@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from cloudsentinel.errors import Problem
 
-MOST_THINGS = 60
+Kind = Literal["network", "server", "load_balancer", "role", "bucket"]  # as in account/first_look.py
 
 
 class _Event(BaseModel):
@@ -40,15 +40,16 @@ class ReplyCame(_Event):
 
 class SeenThing(_Event):
     id: str
-    kind: Literal["network", "server", "load_balancer", "role", "bucket"]  # as in account/first_look.py
+    kind: Kind
     name: str
-    of: str | None
+    of: tuple[str, ...]  # what it belongs to. Always things that are on the map too
 
 
 class PictureGrew(_Event):
     kind: Literal["picture"] = "picture"
     things: list[SeenThing]
-    more: int  # how many there are besides
+    seen: dict[Kind, int]  # how many there are in all
+    more: dict[Kind, int]  # how many belong on the map and don't fit
 
 
 class Waiting(_Event):

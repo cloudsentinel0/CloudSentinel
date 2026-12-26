@@ -18,7 +18,7 @@ export interface Different {
   hold?: number;
   profiles?: string[];
   regions?: null;
-  trouble?: boolean;
+  trouble?: "signed_out" | "root_user";
   refuse?: string[];
 }
 

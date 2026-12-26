@@ -9,6 +9,8 @@ import { visible } from "../../parts/names";
 import { Pick } from "../../parts/Pick";
 import { Problem } from "../../parts/Problem";
 import { moment } from "../../parts/when";
+import { type Access, SetUpAccess } from "../Access";
+import { FirstTime } from "./FirstTime";
 import { HOW, isRegion, place, spaced } from "./words";
 
 const SERVICES = [
@@ -18,7 +20,7 @@ const SERVICES = [
 ];
 
 /** Nothing is chosen for the person: not the profile, not the region, not the service. */
-export function Start() {
+export function Start({ access }: { access: Access }) {
   const [name, setName] = useState<string | null>(null);
   const [region, setRegion] = useState<string | null>(null);
   const [service, setService] = useState<string | null>(null);
@@ -41,6 +43,11 @@ export function Start() {
   const running = refusal(start.error)?.code === "scan_running" ? refusal(start.error)?.scan : null;
   const show = (scan: string) => void navigate({ to: "/scan/$scan", params: { scan } });
 
+  const none = profiles.data?.length === 0;
+  const trouble = refusal(profiles.error ?? check.error ?? start.error);
+  const again = profiles.error ? profiles.refetch : check.error ? check.refetch : null;
+  const root = trouble?.code === "root_user";
+
   function begin() {
     if (!profile || !region) return;
     start.mutate({ profile: profile.name, region, service: "ec2" }, { onSuccess: (scan) => show(scan.id) });
@@ -49,121 +56,139 @@ export function Start() {
   return (
     <main className="relative grid min-h-dvh content-center overflow-hidden px-5 pt-24 pb-16">
       <div className="relative mx-auto w-[min(66rem,100%)]">
-        <h1 className="display max-w-[13ch] text-hero">See how someone could get in</h1>
-        <p className="mt-4 max-w-[54ch] text-[1.0938rem] text-soft">
-          Pick a place to start. CloudSentinel follows every connection from there, and shows each way that
-          leads to your data with the setting that proves it.
-        </p>
-        <div className="relative mt-9">
-          <div
-            aria-hidden
-            className="beam-behind pointer-events-none absolute top-1/2 left-1/2 h-[300px] w-[max(100vw,90rem)] -translate-x-1/2 -translate-y-1/2"
-          />
-          <Pane
-            radius={28}
-            refraction={150}
-            bezel={30}
-            frost={0.2}
-            blur={0.6}
-            contentClassName="grid items-end gap-4 p-5 md:grid-cols-[1fr_1fr_1.15fr_auto]"
-          >
-            <Pick
-              label="AWS profile on this computer"
-              placeholder={
-                profiles.isPending
-                  ? "Looking for profiles"
-                  : profiles.data?.length
-                    ? "Choose a profile"
-                    : "No profile found"
-              }
-              shut={!profiles.data?.length}
-              choices={(profiles.data ?? []).map((one) => ({
-                value: `name:${one.name}`, // the keys from the terminal have no name, and an empty value means "nothing"
-                label: visible(one.name) || HOW.environment,
-                ...(one.name && {
-                  show: <Name of={one.name} whole />,
-                  brief: <Name of={one.name} />,
-                  small: HOW[one.kind],
-                }),
-              }))}
-              value={name === null ? null : `name:${name}`}
-              set={(value) => {
-                setName(value.slice("name:".length));
-                setRegion(null); // another account may not have it
-                start.reset();
-              }}
-            />
-            {known?.regions === null ? (
-              <RegionField value={region ?? ""} set={setRegion} />
-            ) : (
-              <Pick
-                label="Region"
-                placeholder="Choose a region"
-                shut={!known}
-                choices={(known?.regions ?? [])
-                  .filter((one) => one.on)
-                  .map((one) => ({ value: one.name, label: place(one.name) }))}
-                value={region}
-                set={(value) => {
-                  setRegion(value);
-                  start.reset();
-                }}
+        <h1 className={`display max-w-[13ch] ${none ? "text-display" : "text-hero"}`}>
+          See how someone could get in
+        </h1>
+        {none && <FirstTime again={profiles.refetch} setUp={() => access.set(true)} />}
+        {!none && (
+          <>
+            <p className="mt-4 max-w-[54ch] text-[1.0938rem] text-soft">
+              Pick a place to start. CloudSentinel follows every connection from there, and shows each way
+              that leads to your data with the setting that proves it.
+            </p>
+            <div className="relative mt-9">
+              <div
+                aria-hidden
+                className="beam-behind pointer-events-none absolute top-1/2 left-1/2 h-[300px] w-[max(100vw,90rem)] -translate-x-1/2 -translate-y-1/2"
               />
-            )}
-            <Pick
-              label="Start from"
-              placeholder="Choose a service"
-              choices={SERVICES}
-              value={service}
-              set={setService}
-            />
-            {running ? (
-              <Button className="h-11 px-6" onClick={() => show(running)}>
-                Show it
-              </Button>
-            ) : (
-              <Button
-                className="h-11 px-6"
-                waits={missing !== null || start.isPending}
-                aria-describedby="missing"
-                onClick={begin}
+              <Pane
+                radius={28}
+                refraction={150}
+                bezel={30}
+                frost={0.2}
+                blur={0.6}
+                contentClassName="grid items-end gap-4 p-5 md:grid-cols-[1fr_1fr_1.15fr_auto]"
               >
-                Start scan
-              </Button>
+                <Pick
+                  label="AWS profile on this computer"
+                  placeholder={
+                    profiles.isPending
+                      ? "Looking for profiles"
+                      : profiles.data
+                        ? "Choose a profile"
+                        : "No profile found"
+                  }
+                  shut={!profiles.data?.length}
+                  choices={(profiles.data ?? []).map((one) => ({
+                    value: `name:${one.name}`, // the keys from the terminal have no name, and an empty value means "nothing"
+                    label: visible(one.name) || HOW.environment,
+                    ...(one.name && {
+                      show: <Name of={one.name} whole />,
+                      brief: <Name of={one.name} />,
+                      small: HOW[one.kind],
+                    }),
+                  }))}
+                  value={name === null ? null : `name:${name}`}
+                  set={(value) => {
+                    setName(value.slice("name:".length));
+                    setRegion(null); // another account may not have it
+                    start.reset();
+                  }}
+                />
+                {known?.regions === null ? (
+                  <RegionField value={region ?? ""} set={setRegion} />
+                ) : (
+                  <Pick
+                    label="Region"
+                    placeholder="Choose a region"
+                    shut={!known}
+                    choices={(known?.regions ?? [])
+                      .filter((one) => one.on)
+                      .map((one) => ({ value: one.name, label: place(one.name) }))}
+                    value={region}
+                    set={(value) => {
+                      setRegion(value);
+                      start.reset();
+                    }}
+                  />
+                )}
+                <Pick
+                  label="Start from"
+                  placeholder="Choose a service"
+                  choices={SERVICES}
+                  value={service}
+                  set={setService}
+                />
+                {running ? (
+                  <Button className="h-11 px-6" onClick={() => show(running)}>
+                    Show it
+                  </Button>
+                ) : (
+                  <Button
+                    className="h-11 px-6"
+                    waits={missing !== null || start.isPending}
+                    aria-describedby="missing"
+                    onClick={begin}
+                  >
+                    Start scan
+                  </Button>
+                )}
+              </Pane>
+              <span id="missing" className="sr-only">
+                {missing}
+              </span>
+            </div>
+            <div className="relative mt-5 min-h-6 text-[0.9375rem] text-soft" aria-live="polite">
+              {check.isFetching ? (
+                "Asking AWS who this is"
+              ) : trouble ? (
+                <Problem what={trouble.what} next={trouble.do} command={trouble.command}>
+                  {root && (
+                    <Button quiet onClick={() => access.set(true)}>
+                      Set up read access
+                    </Button>
+                  )}
+                  {again && (
+                    <Button quiet onClick={() => void again()}>
+                      Check again
+                    </Button>
+                  )}
+                </Problem>
+              ) : known ? (
+                <>
+                  <Account known={known} region={region} />
+                  {known.last_scan && <LastScan scan={known.last_scan} />}
+                </>
+              ) : null}
+            </div>
+            {!trouble && (
+              <p className="mt-2 max-w-[66ch] text-small text-muted">
+                It reads settings only. It never opens your files, never reads the value of a secret and never
+                changes anything. Your AWS keys stay with the AWS tools on this computer.
+              </p>
             )}
-          </Pane>
-          <span id="missing" className="sr-only">
-            {missing}
-          </span>
-        </div>
-        <div className="relative mt-5 min-h-6 text-[0.9375rem] text-soft" aria-live="polite">
-          {profiles.error ? (
-            <Trouble error={profiles.error} again={() => void profiles.refetch()} />
-          ) : profiles.data?.length === 0 ? (
-            <Problem
-              what="No AWS sign-in found on this computer."
-              next="Sign in with the AWS tools first. They keep the sign-in, CloudSentinel never asks for keys."
-            >
-              <Again click={() => void profiles.refetch()} />
-            </Problem>
-          ) : check.isFetching ? (
-            "Asking AWS who this is"
-          ) : check.error ? (
-            <Trouble error={check.error} again={() => void check.refetch()} />
-          ) : start.error ? (
-            <Trouble error={start.error} />
-          ) : known ? (
-            <>
-              <Account known={known} region={region} />
-              {known.last_scan && <LastScan scan={known.last_scan} />}
-            </>
-          ) : null}
-        </div>
-        <p className="mt-2 max-w-[66ch] text-small text-muted">
-          It reads settings only. It never opens your files, never reads the value of a secret and never
-          changes anything. Your AWS keys stay with the AWS tools on this computer.
-        </p>
+          </>
+        )}
       </div>
+      <SetUpAccess
+        key={known?.number} // a number typed for another account doesn't stay
+        {...access}
+        number={known?.number}
+        profile={profile?.name ?? null}
+        region={region && isRegion(region) ? region : (profile?.region ?? null)}
+        taken={profiles.data?.map((one) => one.name) ?? []}
+        root={root}
+      />
     </main>
   );
 }
@@ -224,19 +249,3 @@ function RegionField({ value, set }: { value: string; set: (value: string) => vo
     </label>
   );
 }
-
-function Trouble({ error, again }: { error: Error; again?: () => void }) {
-  const problem = refusal(error);
-  if (!problem) return null; // nobody answered: the whole page says so
-  return (
-    <Problem what={problem.what} next={problem.do} command={problem.command}>
-      {again && <Again click={again} />}
-    </Problem>
-  );
-}
-
-const Again = ({ click }: { click: () => void }) => (
-  <Button quiet onClick={click}>
-    Check again
-  </Button>
-);

@@ -13,6 +13,7 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true, // the backend only lets this one in
+    fs: { allow: [".", "../src/cloudsentinel/collect"] }, // the read-only policy, for "Set up read access"
     proxy: { "/api": { target: "http://127.0.0.1:8750" } },
   },
   test: {

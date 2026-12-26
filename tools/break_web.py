@@ -23,6 +23,8 @@ R, U, X, AGO, K, SUM = (
     "parts/Copy.tsx",
     "screens/words.ts",
 )
+MAP, ACC, FIRST = "map/ScanMap.tsx", "screens/Access.tsx", "screens/start/FirstTime.tsx"
+PROB = "parts/Problem.tsx"
 E, L, V, M = "api/events.ts", "screens/scan/Scan.tsx", "screens/scan/words.ts", "parts/numbers.ts"
 NEAR = {
     C: "src/api/client.test.ts",
@@ -30,10 +32,10 @@ NEAR = {
     A: "src/App.test.tsx",
     G: "src/rules.test.ts",
     Y: "src/colours.test.ts",
-    **dict.fromkeys((T, P, Q, W), "src/screens/start/Start.test.tsx"),
+    **dict.fromkeys((T, P, Q, W, ACC, FIRST, PROB), "src/screens/start/Start.test.tsx"),
     N: "src/parts/names.test.ts",
     E: "src/api/events.test.ts",
-    **dict.fromkeys((L, V), "src/screens/scan/Scan.test.tsx"),
+    **dict.fromkeys((L, V, MAP), "src/screens/scan/Scan.test.tsx"),
     M: "src/parts/numbers.test.ts",
     **dict.fromkeys((R, U, K), "src/screens/read/Read.test.tsx"),
     X: "src/screens/Top.test.tsx",
@@ -96,8 +98,8 @@ BREAKS = [
     Break("nobody says what is missing", T, "            {missing}\n", ""),
     Break("a grey button works", P, "onClick={waits ? undefined : onClick}", "onClick={onClick}"),
     Break("the running scan can't be reached", T, "onClick={() => show(running)}", "onClick={() => {}}"),
-    Break("the command is missing", T, " command={problem.command}", ""),
-    Break("no second check", T, "again={() => void check.refetch()}", "again={() => {}}"),
+    Break("the command is missing", T, " command={trouble.command}", ""),
+    Break("no second check", T, "check.error ? check.refetch : null", "null"),
     Break("no profile, and nobody says so", T, "profiles.data?.length === 0", "profiles.data?.length === -1"),
     Break("the warning about a strong sign-in is missing", T, "{known.hint}</span>", "</span>"),
     Break("the account number is hard to read", W, '"$1 $2 $3"', '"$1$2$3"'),
@@ -142,12 +144,12 @@ BREAKS = [
     Break("the scan is over and still busy", L, "const busy = !end && ", "const busy = "),
     Break("missed settings go unsaid", SUM, "  missed\n", "  !missed\n"),
     Break("a stopped scan looks complete", V, 'if (end.kind === "stopped")', 'if (end.kind === "failed")'),
-    Break("no servers is said although there may be some", V, "  if (more) return", "  if (more < 0) return"),
+    Break("no servers is said although there is one", V, "if (seen.server) return all;", ""),
     Break(
-        "no servers is said although there is one",
-        V,
-        'thing.kind === "server")) return seen;',
-        'thing.kind === "none")) return seen;',
+        "only what is on the map is counted",
+        E,
+        "now.seen = event.seen;",
+        "now.seen = { server: event.things.length };",
     ),
     Break("a comma is missing", M, 'n.toLocaleString("en-US")', "String(n)"),
     # What we read, and the bar
@@ -170,7 +172,7 @@ BREAKS = [
         "not_read.filter((gap) => !gap.refused).map((gap) => gap.count)",
         "not_read.filter((gap) => !gap.refused).map(() => 1)",
     ),
-    Break("almost nothing was read, and nobody says so", U, "refused > 4 * read", "refused < 0"),
+    Break("almost nothing was read, and nobody says so", U, "> 4 * answered(coverage)", "< 0"),
     Break("the policy allows everything", U, "Action: permissions", 'Action: "*"'),
     Break("copying failed, and nobody says so", K, 'become("refused");', ""),
     Break("the text isn't selected", K, "box?.select()", "undefined"),
@@ -185,6 +187,55 @@ BREAKS = [
     Break("the bar never hears that the scan ended", Q, "? 3000", "? false"),
     Break("the bar asks for ever", Q, "? 3000\n        : false", "? 3000\n        : 3000"),
     Break("a clock that is behind", AGO, "if (past < MINUTE)", "if (past < MINUTE && past >= 0)"),
+    # The map while it reads
+    Break("no map", L, "story.things.length > 0 && <ScanMap", "story.things.length < 0 && <ScanMap"),
+    Break(
+        "a shared role stands there once per server",
+        MAP,
+        "one.of[0] === thing.id",
+        "one.of.includes(thing.id)",
+    ),
+    Break("nobody hears that a role is shared", MAP, "thing.of.length > 1 ? `", "thing.of.length > 9 ? `"),
+    Break("nobody hears that there are more", MAP, "{hidden.length > 0 && ", "{hidden.length > 99 && "),
+    Break(
+        "a line for the first connection only",
+        MAP,
+        "thing.of.map((of) =>",
+        "thing.of.slice(0, 1).map((of) =>",
+    ),
+    Break("as much glass as there are things", MAP, "MOST_GLASS = 10", "MOST_GLASS = 99"),
+    # The first visit, and "Set up read access"
+    Break("nobody hears that nothing was found again", FIRST, 'note("nothing");', 'note("no");'),
+    Break(
+        "the wrong command for the kind of sign-in", FIRST, 'text="aws configure sso"', 'text="aws configure"'
+    ),
+    Break("half a number goes into the commands", ACC, "/^\\d{12}$/", "/^\\d{1,12}$/"),
+    Break("anything can be typed as a number", ACC, '.replace(/\\D/g, "")', ""),
+    Break("the root user as the source of a role", ACC, "(!root && profile)", "profile"),
+    Break("nobody tells the root user", ACC, 'root ? " The root user', '!root ? " The root user'),
+    Break("two profiles with one name", ACC, "taken.includes(name)", "!name"),
+    Break("the role lets somebody else in", ACC, "arn:aws:iam::${account}:root", "*"),
+    Break(
+        "the role gets another policy",
+        ACC,
+        "${account}:policy/CloudSentinelRead",
+        "aws:policy/ReadOnlyAccess",
+    ),
+    Break(
+        "what is copied isn't the policy",
+        ACC,
+        "copy: `aws iam create-policy",
+        "copy: `echo aws iam create-policy",
+    ),
+    Break("the root user gets no way out", T, "{root && (", "{false && ("),
+    Break("two things to read at once", T, "{!trouble && (", "{(!trouble || trouble) && ("),
+    Break("the rest of the problem is lost", PROB, "{rest} {props.next}", "{props.next}"),
+    Break(
+        "no way out when AWS refuses almost everything",
+        R,
+        "{almostNothing(coverage.data) && (",
+        "{false && (",
+    ),
     Break("another year isn't said", AGO, "year(at) !== year(new Date(now))", "false"),
 ]
 
@@ -193,6 +244,9 @@ def _copy_in(folder: str) -> Path:
     copy = Path(folder).resolve() / "web"
     shutil.copytree(WEB, copy, ignore=shutil.ignore_patterns("node_modules"))
     (copy / "node_modules").symlink_to(WEB / "node_modules")
+    policy = Path("src/cloudsentinel/collect/scanner-policy.json")  # the page shows this very file
+    (copy.parent / policy).parent.mkdir(parents=True)
+    shutil.copy(WEB.parent / policy, copy.parent / policy)
     return copy
 
 

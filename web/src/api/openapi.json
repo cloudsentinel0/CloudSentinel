@@ -1422,8 +1422,36 @@
             "type": "string"
           },
           "more": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "network",
+                "server",
+                "load_balancer",
+                "role",
+                "bucket"
+              ]
+            },
             "title": "More",
-            "type": "integer"
+            "type": "object"
+          },
+          "seen": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "network",
+                "server",
+                "load_balancer",
+                "role",
+                "bucket"
+              ]
+            },
+            "title": "Seen",
+            "type": "object"
           },
           "things": {
             "items": {
@@ -1435,6 +1463,7 @@
         },
         "required": [
           "things",
+          "seen",
           "more"
         ],
         "title": "PictureGrew",
@@ -2027,15 +2056,11 @@
             "type": "string"
           },
           "of": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Of"
+            "items": {
+              "type": "string"
+            },
+            "title": "Of",
+            "type": "array"
           }
         },
         "required": [

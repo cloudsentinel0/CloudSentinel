@@ -6,15 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import Event
 
-from cloudsentinel.account.first_look import loose_ends, things_seen
+from cloudsentinel.account.first_look import for_the_map, loose_ends, things_seen
 from cloudsentinel.account.picture import Picture
-from cloudsentinel.analyse import analyse, steps
+from cloudsentinel.analyse import analyse, opened_by_roles, steps
 from cloudsentinel.aws.caller import Caller
 from cloudsentinel.collect.asks import WITH_CONTENT, Ask, Reply
 from cloudsentinel.collect.catalogue import call
 from cloudsentinel.collect.follow import FIRST, LED_TO, SHOWN, Follower, first_list, where_listed
 from cloudsentinel.collect.progress import (
-    MOST_THINGS,
     Done,
     Failed,
     PictureGrew,
@@ -61,6 +60,7 @@ class Look:
 
     wanted: frozenset[Ask] = frozenset()
     behind_paths: frozenset[Ask] = frozenset()
+    leads: frozenset[tuple[str, str]] = frozenset()  # role and bucket. For the map, long before the result
 
 
 Think = Callable[[Picture[Known]], Look]
@@ -71,7 +71,7 @@ def with_rules(account: str, settings: Settings) -> Think:
 
     def think(picture: Picture[Known]) -> Look:
         found = analyse(picture, account=account, settings=settings, rules=steps().rules)
-        return Look(found.wanted, found.behind_paths)
+        return Look(found.wanted, found.behind_paths, opened_by_roles(found))
 
     return think
 
@@ -271,10 +271,11 @@ class _Job:
 
     def _look(self) -> Look:
         picture = self._picture()
-        things = things_seen(picture)
-        shown = [SeenThing(id=t.id, kind=t.kind, name=t.name, of=t.of) for t in things[:MOST_THINGS]]
-        self._progress(PictureGrew(things=shown, more=len(things) - len(shown)))
-        return self._think(picture)
+        look = self._think(picture)
+        shown = for_the_map(things_seen(picture, look.leads))
+        things = [SeenThing(id=t.id, kind=t.kind, name=t.name, of=t.of) for t in shown.things]
+        self._progress(PictureGrew(things=things, seen=shown.seen, more=shown.more))
+        return look
 
     # ---- a result that holds together
 

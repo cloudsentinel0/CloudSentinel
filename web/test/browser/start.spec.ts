@@ -151,7 +151,7 @@ test.describe("choosing where to start", () => {
     const first = page.url();
     await page.goto(`${app.address}/start`);
     await choose();
-    await expect(page.getByText("A scan is already running.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "A scan is already running" })).toBeVisible();
     await looksRight(page);
     await page.getByRole("button", { name: "Show it" }).click();
     await expect(page).toHaveURL(first);
@@ -161,15 +161,67 @@ test.describe("choosing where to start", () => {
 });
 
 test.describe("a sign-in that has ended", () => {
-  test.use({ different: { trouble: true } });
+  test.use({ different: { trouble: "signed_out" } });
 
   test("says what to do", async ({ page, app }) => {
     await page.goto(app.link);
     await page.getByRole("combobox", { name: "AWS profile on this computer" }).click();
     await page.getByRole("option", { name: /lab/ }).click();
-    await expect(page.getByText("The sign-in for lab has ended.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "The sign-in for lab has ended" }),
+    ).toBeVisible();
     await expect(page.getByText("aws sso login --profile lab")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check again" })).toBeVisible();
+    await looksRight(page);
+  });
+});
+
+test.describe("nobody is signed in on this computer", () => {
+  test.use({ different: { profiles: [] } });
+
+  test("rows 1 and 169: three steps, and the sheet with what to copy", async ({ page, app }) => {
+    await page.goto(app.link);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "1. Sign in with the AWS tools" }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "Identity Center" }).click();
+    await expect(page.getByText("aws configure sso")).toBeVisible();
+    await looksRight(page);
+
+    const button = page.getByRole("button", { name: "Set up read access" });
+    const sheet = page.getByRole("dialog", { name: "Set up read access" });
+    await button.click();
+    await expect(sheet).toBeVisible();
+    await expect(page).toHaveURL(`${app.address}/start?open=access`);
+    await looksRight(page);
+    await page.goBack(); // Back closes the sheet and stays here
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(`${app.address}/start`);
+
+    await button.press("Enter");
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(page).toHaveURL(`${app.address}/start`);
+
+    await page.goto(`${app.address}/start?open=access`); // a reload shows the same
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(`${app.address}/start`);
+  });
+});
+
+test.describe("the root user", () => {
+  test.use({ different: { trouble: "root_user" } });
+
+  test("is led to a role that only reads", async ({ page, app }) => {
+    await page.goto(app.link);
+    await page.getByRole("combobox", { name: "AWS profile on this computer" }).click();
+    await page.getByRole("option", { name: /lab/ }).click();
+    await page.getByRole("button", { name: "Set up read access" }).click();
+    await expect(page.getByText("The root user can’t take a role")).toBeVisible();
     await looksRight(page);
   });
 });

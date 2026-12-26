@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { Refused } from "../../api/client";
 import { type Coverage, useAccounts, useCoverage } from "../../api/queries";
+import { Button } from "../../parts/Button";
 import { Copy } from "../../parts/Copy";
 import { visible } from "../../parts/names";
-import { headline, missedHow, policy, UNFINISHED } from "./words";
+import { type Access, SetUpAccess } from "../Access";
+import { almostNothing, headline, missedHow, policy, UNFINISHED } from "./words";
 
-export function Read({ account, region }: { account: string; region: string }) {
+export function Read({ account, region, access }: { account: string; region: string; access: Access }) {
   const coverage = useCoverage(account, region);
   const last = useAccounts()
     .data?.find((one) => one.id === account)
@@ -39,6 +41,15 @@ export function Read({ account, region }: { account: string; region: string }) {
       }
     >
       {unfinished && <span className="block text-honey">{unfinished}</span>}
+      {almostNothing(coverage.data) && (
+        <span className="mb-4 block">
+          This sign-in may not read this account.
+          <Button quiet className="mt-3 block text-text" onClick={() => access.set(true)}>
+            Set up read access
+          </Button>
+          <SetUpAccess {...access} number={account.split(":")[1]} region={region} />
+        </span>
+      )}
       {missedHow(coverage.data)} This is about {region} and what belongs to the whole account. No other region
       was looked at.
     </Page>

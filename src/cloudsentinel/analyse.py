@@ -89,6 +89,17 @@ def _for_the_result(look: Look, facts: Iterable[Fact]) -> None:
     compare_with_aws(look)
 
 
+def opened_by_roles(found: Analysis) -> frozenset[tuple[str, str]]:
+    """Role and bucket, for each bucket that a role on a server may open, or perhaps may. No verdict."""
+    return frozenset(
+        (fact.args[0], step.fact.args[0])
+        for step in found.inside.steps
+        if step.fact.name in {"reads", "writes"}
+        for fact in step.before
+        if fact.name == "holds"
+    )
+
+
 def starts(settings: Settings) -> list[Fact]:
     who = [(INTERNET, settings.start_internet), (ANYONE, settings.start_anyone)]
     return [Fact("outside", (name,)) for name, on in who if on]

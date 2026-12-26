@@ -6,10 +6,13 @@ from saved import load
 from scans import SERVERS, Lab, about_buckets, changed
 
 from cloudsentinel.collect.follow import first_list
-from cloudsentinel.collect.progress import MOST_THINGS, Waiting
+from cloudsentinel.collect.progress import Waiting
 from cloudsentinel.errors import Problem, UserProblem
+from cloudsentinel.scan import with_rules
+from cloudsentinel.settings import Settings
 
 LAB = load("lab1")
+RULES = with_rules("aws:111122223333", Settings())
 
 
 def test_a_scan_tells_its_story_in_order(lab: Lab) -> None:
@@ -44,23 +47,28 @@ def test_a_reply_says_what_was_read_in_words(lab: Lab) -> None:
 
 
 def test_the_map_grows(lab: Lab) -> None:
-    done = lab.scan(LAB)
-    grew = next(e for e in done.told if e.kind == "picture")
-    assert [t.kind for t in grew.things] == ["network", "server", "load_balancer", "role", *["bucket"] * 3]
-    assert grew.more == 0
-    ids = {t.id for t in grew.things}
-    assert all(t.of in ids for t in grew.things if t.of)
+    """With the attack steps: the server, its role, and only the two buckets that the role may open."""
+    grew = [e for e in lab.scan(LAB, think=RULES).told if e.kind == "picture"]
+    for e in grew:
+        server, role, *buckets = e.things
+        assert (server.kind, server.of) == ("server", ())
+        assert (role.kind, role.of) == ("role", (server.id,))
+        assert sorted(b.name.split("-")[1] for b in buckets) == ["customer", "payments"]
+        assert {b.of for b in buckets} == {(role.id,)}
+        assert e.seen == {"network": 1, "server": 1, "load_balancer": 1, "role": 1, "bucket": 3}
+        assert e.more == {}
 
 
-def test_a_big_account_shows_the_first_sixty(lab: Lab) -> None:
+def test_a_big_account_says_how_many_there_are_besides(lab: Lab) -> None:
     def many(content: dict[str, list[dict[str, list[dict[str, str]]]]]) -> None:
         one = content["Reservations"][0]["Instances"][0]
         content["Reservations"][0]["Instances"] = [{**one, "InstanceId": f"i-{n:017x}"} for n in range(100)]
 
     replies = [r for r in LAB if r.ask != SERVERS] + [changed(LAB, SERVERS, many)]
     grew = next(e for e in lab.scan(replies).told if e.kind == "picture")
-    assert len(grew.things) == MOST_THINGS == 60
-    assert len(grew.things) + grew.more == 1 + 100 + 1 + 1 + 3
+    assert [t.kind for t in grew.things] == ["server"] * 6 + ["role"]
+    assert (grew.seen["server"], grew.more) == (100, {"server": 94})
+    assert len(grew.things[-1].of) == 6  # all of them have this role. Only those on the map are named
 
 
 def test_events_are_plain_json() -> None:

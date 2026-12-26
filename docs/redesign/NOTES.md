@@ -14,13 +14,12 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 17, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 17 are built, and all checks pass. Of step 9 only the owner's
+  first real scan is open.
 - **Next step:** 18, the pages for servers and proof. It needs its own yes. Steps 10 to 17 were approved in one go on 2026-12-25.
-- **Before that:** ask the owner whether `redesign` may be merged into `main`, as a normal merge, so every commit stays visible.
-- **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
-  and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
-- **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
-  during a scan. The pictures are in `mockup/README.md`. Until then a sign-in problem is plain text under the bar.
+  The owner said "later" on 2026-12-25.
+- **`main`:** steps 1 to 17 were merged into it on 2026-12-25, with every commit. Each further merge needs its own yes.
+- **Later:** the owner has no AWS account at hand now. The first real scan waits for one. Only then does 9 go into `STEPS_DONE`.
 
 ## The idea in five lines
 
@@ -206,6 +205,11 @@ The plan is right in all of these.
 - **Step 17:** "accepted" can't be a simple tick. The person says yes to what they see now. If the proof changes later, the path comes back and says what
   is different.
 - **Step 17:** whoever has an AWS account is on the internet too. The list of what is really reachable had left that out, not the program.
+- **Step 9, the rest:** a second profile with the same name makes the whole AWS config file unreadable, for every AWS tool. The lines we hand out
+  look for a free name first.
+- **Step 9, the rest:** the root user can't take a role. Lines with the root sign-in as the source would have looked right and never worked.
+- **Step 9, the rest:** "the first 60 things" was a poor choice for the map. In a big account those are 60 servers and nothing they lead to. Now the
+  ones that lead to data come first, and every number is still said.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -283,3 +287,9 @@ The plan is right in all of these.
   result as one file with its proof. A mark works the last result out again without asking AWS. The same account gives the same bytes. 1,000 made-up
   servers take 4.5 seconds. 2,308 Python tests and 48 in a real Chrome. 96 new rules broken on purpose, all noticed in the end, 12 of them only after
   more tests. The other lists of the backend ran again with the corrected tool. Saved and made-up accounts only, not real AWS.
+- **2026-12-25** **Steps 1 to 17 merged into `main`**, with a normal merge, so every commit stays visible. The owner said yes to this one.
+- **2026-12-25** **Step 9, the rest, done up to the owner's scan:** the owner accepted the five pictures, and they are built. The first visit in three steps, sign-in
+  problems with the command to copy, "Set up read access" as a sheet that slides up, and the map while a scan runs, as a list on a phone. The
+  policy in the sheet is the very file that our tests check. The commands were tested as text only, nobody has run them in AWS yet.
+  2,312 Python tests, 286 web tests, 52 in a real Chrome. 110 rules of the page and 67 of the scan broken on purpose: all but two noticed at once,
+  those two after their tests grew. Made-up accounts only, not tried in Safari or Firefox.

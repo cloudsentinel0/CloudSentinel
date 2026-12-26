@@ -18,6 +18,8 @@ test.describe("a scan that stands still in the middle", () => {
     await app.go();
     await expect(page.getByRole("heading", title(/^Done\. We read all \d+ settings/))).toBeVisible();
     await expect(main).toContainText("Found 1 server");
+    // what leads to what: the server, its role, and only the two buckets that the role may open
+    await expect(page.getByRole("list", { name: "Found so far" }).getByRole("listitem")).toHaveCount(4);
     await looksRight(page);
     const after = await main.innerText();
     await page.reload();

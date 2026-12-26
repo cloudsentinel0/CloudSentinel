@@ -12,8 +12,10 @@ export interface Story {
   calls: number;
   /** The last answer to each question. Some are asked twice, and then only the second one counts. */
   answers: ReadonlyMap<string, string>;
-  things: Shapes["SeenThing"][] | null;
-  more: number;
+  /** On the map. What doesn't fit there is only counted: `seen` is all there are, `more` belongs there too. */
+  things: Shapes["SeenThing"][];
+  seen: Record<string, number> | null;
+  more: Record<string, number>;
   /** Seconds that AWS makes us wait, until the next answer comes. */
   slowed: number | null;
   settling: boolean;
@@ -26,8 +28,9 @@ export const NOTHING_YET: Story = {
   rounds: [],
   calls: 0,
   answers: new Map(),
-  things: null,
-  more: 0,
+  things: [],
+  seen: null,
+  more: {},
   slowed: null,
   settling: false,
   end: null,
@@ -69,6 +72,7 @@ export function add(before: Story, events: Event[]): Story {
         break;
       case "picture":
         now.things = event.things;
+        now.seen = event.seen;
         now.more = event.more;
         break;
       case "waiting":

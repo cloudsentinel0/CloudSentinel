@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { add, type Event, NOTHING_YET, type Story } from "../../api/events";
@@ -74,8 +74,13 @@ const reply = (about: string, status = "ok") => ({
   rows: 1,
   ms: 1,
 });
-const server = { id: "i-1", kind: "server", name: "acme", of: null };
-const bucket = { id: "acme-b", kind: "bucket", name: "acme-b", of: null };
+const thing = (kind: string, name: string, ...of: string[]) => ({ id: name, kind, name, of });
+const picture = (seen: object, things: object[] = [], more: object = {}) => ({
+  kind: "picture",
+  things,
+  seen,
+  more,
+});
 const begun = () =>
   story(
     NOTHING_YET,
@@ -94,19 +99,14 @@ test("a scan from its first second to its end", async () => {
   expect(heading()).toBe("Following the connections");
   says("What this service shows on its own page. 18 calls");
   expect(screen.getByRole("listitem").getAttribute("aria-current")).toBe("step");
-  now = story(now, reply("a"), reply("b", "denied"), { kind: "picture", things: [bucket], more: 0 });
+  now = story(now, reply("a"), reply("b", "denied"), picture({ bucket: 1 }));
   tell(now);
   says("2 calls so far, one refused. You can leave this page, the scan keeps going.");
   says("No servers in us-east-1 so far. Found 1 bucket so far.");
   now = story(now, { kind: "waiting", lane: "s3", seconds: 3.2 });
   tell(now);
   expect(screen.getByRole("status").textContent).toBe("AWS asked us to slow down. Going on in 4 seconds.");
-  now = story(
-    now,
-    reply("c"),
-    { kind: "picture", things: [server, bucket, bucket], more: 0 },
-    { kind: "settling" },
-  );
+  now = story(now, reply("c"), picture({ server: 1, bucket: 2 }), { kind: "settling" });
   tell(now);
   expect(screen.getByRole("status").textContent).toBe("");
   says("Found 1 server and 2 buckets so far.");
@@ -133,12 +133,41 @@ test("the end leads to what was read", async () => {
   expect(asked.filter((one) => one === "GET /api/scans/s1").length).toBeGreaterThan(1); // its state is new
 });
 
-test("nothing missed, and more things than fit in one message", () => {
+test("nothing missed, and every number is said, also of what isn't on the map", () => {
   open();
-  tell(story(begun(), reply("a"), { kind: "picture", things: [bucket], more: 299 }, { kind: "done" }));
+  const seen = { network: 1, server: 1300, load_balancer: 2 };
+  tell(story(begun(), reply("a"), picture(seen), { kind: "done" }));
   expect(heading()).toBe("Done. We read all 1 setting we asked for");
-  says("Found 300 things.");
-  never("no servers"); // there may be some among the rest
+  says("Found 1,300 servers, 2 load balancers and 1 network.");
+});
+
+test("the map: what belongs to what, once, and how many more there are", () => {
+  open();
+  const things = [
+    thing("server", "web"),
+    thing("server", "batch"),
+    thing("role", "reader", "web", "batch"),
+    thing("bucket", "records", "reader"),
+  ];
+  tell(story(begun(), picture({ server: 296, role: 1, bucket: 11 }, things, { server: 294, bucket: 1 })));
+  const list = screen.getByRole("list", { name: "Found so far" });
+  const lines = within(list)
+    .getAllByRole("listitem")
+    .map((one) => one.firstElementChild?.textContent);
+  expect(lines).toEqual(["webServer", "readerRole, on 2 servers", "recordsBucket", "batchServer"]);
+  says("294 more servers, 1 more bucket");
+  expect(document.querySelectorAll("svg path[d^=M]").length).toBe(3); // one for each connection
+});
+
+test("no more than twelve panes of glass", () => {
+  open();
+  const servers = Array.from({ length: 6 }, (_, i) => thing("server", `s${i}`));
+  const roles = servers.map((one) => thing("role", `role of ${one.name}`, one.name));
+  const glass = () => document.querySelectorAll("[data-pane]").length;
+  tell(story(begun(), picture({ server: 6 }, [...servers, ...roles.slice(0, 4)])));
+  expect(glass()).toBe(10);
+  tell(story(begun(), picture({ server: 6 }, [...servers, ...roles])));
+  expect(glass()).toBe(6);
 });
 
 test("Stop can't be pressed twice", async () => {
@@ -166,7 +195,8 @@ test.each([
   await waitFor(() => expect(heading()).toBe("Signing in"));
   tell(story(begun(), reply("a"), { kind, problem: PROBLEM }));
   expect(heading()).toBe(title);
-  for (const text of [PROBLEM.what, PROBLEM.do, PROBLEM.command, "Everything we read is saved."]) says(text);
+  for (const text of ["The sign-in ended", PROBLEM.do, PROBLEM.command, "Everything we read is saved."])
+    says(text);
   expect(screen.queryByRole("button", { name: /^Show/ }) === null).toBe(kind === "failed");
   await userEvent.click(screen.getByRole("button", { name: "Scan again" }));
   expect(went).toHaveBeenCalledWith({ to: "/start" });

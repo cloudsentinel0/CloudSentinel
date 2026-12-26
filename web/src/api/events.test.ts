@@ -18,7 +18,12 @@ const SCAN = numbered(
   reply("policy of acme-a", "ok"),
   { kind: "waiting", lane: "s3", seconds: 4 },
   reply("policy of acme-b", "denied"),
-  { kind: "picture", things: [{ id: "i-1", kind: "server", name: "acme", of: null }], more: 2 },
+  {
+    kind: "picture",
+    things: [{ id: "i-1", kind: "server", name: "acme", of: [] }],
+    seen: { server: 3 },
+    more: { server: 2 },
+  },
   { kind: "settling" },
   reply("policy of acme-b", "ok"),
   { kind: "done", analysis: null },
@@ -28,7 +33,8 @@ test("one by one, all at once, or twice: the same story", () => {
   const whole = add(NOTHING_YET, SCAN);
   expect(SCAN.reduce((story, event) => add(story, [event]), NOTHING_YET)).toEqual(whole);
   expect(add(add(NOTHING_YET, SCAN.slice(0, 5)), SCAN)).toEqual(whole);
-  expect(whole).toMatchObject({ heard: 9, region: "us-east-1", calls: 3, more: 2, settling: true });
+  expect(whole).toMatchObject({ heard: 9, region: "us-east-1", calls: 3, settling: true });
+  expect(whole).toMatchObject({ things: [{ name: "acme" }], seen: { server: 3 }, more: { server: 2 } });
   expect(whole.end?.kind).toBe("done");
   expect(NOTHING_YET.answers.size).toBe(0);
 });

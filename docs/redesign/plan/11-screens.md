@@ -16,7 +16,7 @@ yet. Each of them gets a picture there and its own yes, before the step that bui
 
 | Not in the mockup yet | Before step |
 |---|---|
-| "Set up read access" and the sign-in problems. The scan map without light | 9 |
+| "Set up read access", the first visit and the sign-in problems. The scan map without light. **Accepted on 2026-12-25** | 9 |
 | Dotted light in the big map. Thin grey lines where no light arrives | 18 |
 | Pages for servers that are open, shut, "might" and quiet. A way that runs through no server. Search and filter | 18 |
 | The five states of a fix | 19 |
@@ -124,11 +124,12 @@ web/
       Glass.tsx           Pane, GlassTheme (9)
       Bar.tsx             the floating bar (9)
       Button.tsx  Pick.tsx  Copy.tsx  Code.tsx  Icon.tsx                 (9)
-      Segments.tsx  Toggle.tsx                                           (18, 19)
+      Segments.tsx                                                       (9)
+      Toggle.tsx                                                         (19)
       Name.tsx            names that somebody else wrote (9)
       When.tsx            times (9)
       Problem.tsx  Empty.tsx  Notice.tsx                                 (9)
-      ui/drawer.tsx       the sheet, copied from Liqui Design, licence beside it (9)
+      Sheet.tsx           the sheet, made from Liqui Design's drawer, licence beside it (9)
 
     map/
       model.ts            panes, beams, light. Types only (18)
@@ -140,7 +141,8 @@ web/
       ScanMap.tsx         things that appear during a scan, without light (9)
 
     screens/
-      start/              Start.tsx  Access.tsx                          (9)
+      Access.tsx          "Set up read access", for Start and "What we read" (9)
+      start/              Start.tsx  FirstTime.tsx                       (9)
       scan/               Scan.tsx                                       (9)
       read/               Read.tsx                                       (9)
       servers/            Servers.tsx  ServerRow.tsx  headline.ts  find.ts   (18)
@@ -416,7 +418,9 @@ Sign-in problems, as the backend words them (`03-collector.md`, section 2):
 
 **"Set up read access"** is a sheet with three steps and a copy button each: the policy (115 permissions, folded), the role, the lines
 for the AWS config file. Under it: "AWS's own SecurityAudit policy works too. It reads more than we need. Don't use ReadOnlyAccess,
-it can open your files." The policy text is `scanner-policy.json`, packed into the web files when they are built, so it can't
+it can open your files." The root user can't take a role, so for it the lines name another sign-in. If a profile `cloudsentinel` is
+there already, the new one gets another name: two with the same name, and no AWS tool can read the file. The sheet is part of the
+address (`/start?open=access`), so Back closes it. The policy text is `scanner-policy.json`, packed into the web files when they are built, so it can't
 differ from the one we test.
 
 ### 6.4 Scan
@@ -429,7 +433,7 @@ far, one refused. You can leave this page, the scan keeps going." "Show every ca
 | `started` | "Reading acme-lab in us-east-1" |
 | `round` | A new entry with the sentence from the backend: "Round 2. The role can read 2 buckets, so we look at them" |
 | `reply` | The counter, and one line in the list: "policy of acme-legal-archive, refused" |
-| `picture` | Panes appear: servers, roles, buckets. Thin grey lines, **no light** |
+| `picture` | Panes appear: servers, roles, and the buckets that those roles may open. Thin grey lines, **no light**. At most six per column, then "294 more servers". On a phone a list, each thing under the one it belongs to |
 | `waiting` | "AWS asked us to slow down. Going on in 4 seconds" |
 | `settling` | "A second look. Reading some settings again, in case they changed meanwhile" (from step 17 on: "Checking everything behind a path once more") |
 | `done` | The light comes on. "Done. Three ways found" counts every way in the account, also those without a server (step 9, before there are paths: "Done. We read 141 settings and missed three"). Button "Show the results" |
@@ -807,7 +811,7 @@ Sizes from the mockup: door 204 x 54, server and things 236 x 112, data 226 x 92
 <LightMap model={MapModel} picked={string | null} onOpen={(spot: Spot) => void} />
 <PathChain steps={ChainStep[]} onOpen={(spot: Spot) => void} />
 <LightStrip state={ServerView["state"]} />
-<ScanMap picture={ScanPicture} />                                   // same panes, never any light
+<ScanMap things={SeenThing[]} more={Record<string, number>} />     // same panes, never any light
 <Sheet spot={Spot | null} ways={Path[]} fixes={Fix[]} tried={string[]} onTry={(id: string) => void} onClose={() => void} />
 ```
 

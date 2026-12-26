@@ -250,7 +250,7 @@ again. A scan that starts within an hour goes on from there (02, section 6). Not
 | `started` | scan, account, service, region | |
 | `round` | number, how many calls, why in words | "Round 2. The role can read 2 buckets, so we look at them" |
 | `reply` | about, status, rows, ms | One line in the list |
-| `picture` | `things`: id, kind, name, and `of`, the thing it belongs to. The first 60. `more`: how many there are besides | The map grows |
+| `picture` | `things`: id, kind, name, and `of`, all the things on the map that it belongs to. At most 6 servers, 6 roles and 6 buckets, those that lead far first. `seen`: how many of each kind there are, networks and load balancers too. `more`: how many belong on the map and don't fit | The map grows |
 | `waiting` | lane, seconds | "AWS asked us to slow down" |
 | `settling` | | "Checking everything behind a path once more" |
 | `done`, `stopped`, `failed` | analysis id or problem | Go to the result |

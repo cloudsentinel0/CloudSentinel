@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Refused } from "../../api/client";
 import { count, type Story } from "../../api/events";
 import { type Scan as Line, useScan, useStopScan, useStory } from "../../api/queries";
+import { ScanMap } from "../../map/ScanMap";
 import { Button } from "../../parts/Button";
 import { cn } from "../../parts/cn";
 import { few, many } from "../../parts/numbers";
@@ -64,10 +65,11 @@ export function Scan({ id }: { id: string }) {
       }
     >
       {problem && (
-        <div className="mt-6 text-soft">
+        <div className="mt-6">
           <Problem what={problem.what} next={problem.do} command={problem.command} />
         </div>
       )}
+      {story.things.length > 0 && <ScanMap things={story.things} more={story.more} />}
       <Rounds story={story} />
       <div className="mt-10 grid max-w-[80ch] gap-1.5 text-small text-muted">
         <Calls story={story} />

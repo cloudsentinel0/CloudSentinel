@@ -47,10 +47,11 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
+const set = vi.fn();
 const open = () =>
   render(
     <QueryClientProvider client={newQueryClient()}>
-      <Read account="aws:111122223333" region="us-east-1" />
+      <Read account="aws:111122223333" region="us-east-1" access={{ open: false, set }} />
     </QueryClientProvider>,
   );
 const page = () => document.body.textContent;
@@ -69,6 +70,14 @@ test("what was read, what wasn't, and why", async () => {
     "141",
     "3",
   ]);
+});
+
+test("almost everything refused: single permissions don't help, a role for reading does", async () => {
+  coverage = { ...GAPS, calls: [line(2, 17)], not_read: [gap(17)] };
+  open();
+  await screen.findByRole("heading", { level: 1, name: "AWS refused almost everything" });
+  fireEvent.click(screen.getByRole("button", { name: "Set up read access" }));
+  expect(set).toHaveBeenCalledWith(true);
 });
 
 test("nothing missed: no list of gaps, no button", async () => {

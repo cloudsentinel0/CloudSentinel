@@ -21,10 +21,10 @@ makes the light stop on the spot. The numbers ("closes 2 of 3") come from the wo
 | Address | What it shows | Picture |
 |---|---|---|
 | `#start` | Choose profile, region and service. No service is chosen for you. | `pictures/start.jpg` |
-| `#start?state=none` | **New, not accepted yet.** First time, no sign-in found on this computer | `pictures/first-time.jpg` |
-| `#start?state=ended`, `root`, `key` | **New, not accepted yet.** A problem with the sign-in, under the glass bar | `pictures/sign-in-ended.jpg`, `root-user.jpg` |
-| `#start?state=none&sheet=access` | **New, not accepted yet.** "Set up read access" | `pictures/read-access.jpg` |
-| `#scan` | The rounds of a scan. **New, not accepted yet:** the map without light, and as a list on a phone | `pictures/scan.jpg`, `phone-scan.jpg` |
+| `#start?state=none` | First time, no sign-in found on this computer | `pictures/first-time.jpg` |
+| `#start?state=ended`, `root`, `key` | A problem with the sign-in, under the glass bar | `pictures/sign-in-ended.jpg`, `root-user.jpg` |
+| `#start?state=none&sheet=access` | "Set up read access" | `pictures/read-access.jpg` |
+| `#scan` | The rounds of a scan. The map without light, and as a list on a phone | `pictures/scan.jpg`, `phone-scan.jpg` |
 | `#overview` | Every server, with a small strip that shows where the light stops | `pictures/servers.jpg` |
 | `#server` | One server: map, ways in, fixes to try | `pictures/server.jpg`, `one-path.jpg`, `all-closed.jpg` |
 | `#server?sheet=policy` | The sheet that slides up: proof, assumption, fix, undo | `pictures/sheet.jpg` |

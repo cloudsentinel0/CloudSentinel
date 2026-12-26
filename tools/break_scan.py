@@ -16,7 +16,7 @@ NEAR = {
     },
     **{
         P: "tests/account/test_picture.py",
-        L: "tests/account/test_picture.py",
+        L: "tests/account/test_first_look.py",
         G: "tests/collect/test_progress.py",
     },
 }
@@ -81,12 +81,20 @@ BREAKS = [
     Break("trouble while tidying up spoils the scan", S, "with suppress(UserProblem):  # the scan itself", "with suppress(ZeroDivisionError):  # the scan itself"),
     Break("nothing is ever deleted", S, "clean_up(store, settings.keep_scans)", "pass"),
     Break("the name of the sign-in is lost", S, "        name=name,\n", ""),
-    Break("everything is on the map", S, "things[:MOST_THINGS]", "things"),
-    Break("nobody hears that there are more", S, "more=len(things) - len(shown)", "more=0"),
+    Break("everything is on the map", L, "key=last)[:MOST]", "key=last)"),
+    Break("nobody hears that there are more", S, "more=shown.more", "more={}"),
+    Break("the first servers, whether they lead anywhere or not", L, "sorted(things, key=last)", "list(things)"),
+    Break("a server that leads to data counts like any with a role", L, "(s.id not in leads_far, s.id not in has_role)", "s.id not in has_role"),
+    Break("things jump when one more turns up", L, "return [t for t in things if t.id in chosen]", "return sorted(things, key=last)[:MOST]"),
+    Break("a line that begins nowhere", L, "(of := tuple(o for o in t.of if o in ids))", "(of := t.of)"),
+    Break("buckets that nobody opens are on the map", L, 'of_kind("bucket") if b.of]', 'of_kind("bucket")]'),
+    Break("only one of the servers has the role", L, 'behind.setdefault(i["IamInstanceProfile"]["Arn"], []).append(i["InstanceId"])', 'behind[i["IamInstanceProfile"]["Arn"]] = [i["InstanceId"]]'),
+    Break("nobody hears what a role opens", S, "things_seen(picture, look.leads)", "things_seen(picture)"),
+    Break("what a role reads is not on the map", "analyse.py", 'step.fact.name in {"reads", "writes"}', 'step.fact.name in {"writes"}'),
     Break("the command to sign in isn't told", "errors.py", "command=problem.command, scan", "command=None, scan"),
     # Saved accounts
     Break("a saved account doesn't stop", Y, "        if stop.is_set():\n            raise Stopped\n", ""),
 ]  # fmt: skip
 
 if __name__ == "__main__":
-    sys.exit(run(BREAKS, "tests/collect", NEAR))
+    sys.exit(run(BREAKS, "tests/collect tests/account", NEAR))

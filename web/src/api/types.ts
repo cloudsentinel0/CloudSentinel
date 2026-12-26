@@ -774,7 +774,13 @@ export interface components {
              */
             kind: "picture";
             /** More */
-            more: number;
+            more: {
+                [key: string]: number;
+            };
+            /** Seen */
+            seen: {
+                [key: string]: number;
+            };
             /** Things */
             things: components["schemas"]["SeenThing"][];
         };
@@ -991,7 +997,7 @@ export interface components {
             /** Name */
             name: string;
             /** Of */
-            of: string | null;
+            of: string[];
         };
         /** ServerLine */
         ServerLine: {

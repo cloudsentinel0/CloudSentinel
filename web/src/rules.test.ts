@@ -38,3 +38,7 @@ test.each(code)("%s: imports only what it may", (file, text) => {
   const from = [...text.matchAll(/from "(\.[^"]+)"/g)].map((found) => found[1]);
   expect(from.filter((path) => !path?.startsWith("./"))).toEqual([]); // both stand on their own
 });
+
+test.each(code.filter(([file]) => file.startsWith("./map/")))("%s: the map knows no screen", (_, text) => {
+  expect(text.match(/from "\.\.\/screens/)).toBeNull();
+});

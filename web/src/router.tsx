@@ -1,5 +1,16 @@
-import { createRootRoute, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouter,
+  useSearch,
+} from "@tanstack/react-router";
+import { useRef } from "react";
 import { allAccounts } from "./api/queries";
+import type { Access } from "./screens/Access";
 import { Read } from "./screens/read/Read";
 import { Scan } from "./screens/scan/Scan";
 import { Start } from "./screens/start/Start";
@@ -29,7 +40,34 @@ const home = createRoute({
     });
   },
 });
-const start = createRoute({ getParentRoute: () => root, path: "/start", component: Start });
+/** An open sheet is part of the address: a reload shows it again, and Back closes it. */
+const sheet = (search: Record<string, unknown>): { open?: "access" } =>
+  search.open === "access" ? { open: "access" } : {};
+
+function useAccess(): Access {
+  const open = useSearch({ strict: false }).open === "access";
+  const navigate = useNavigate();
+  const { history } = useRouter();
+  const opened = useRef(false); // by a click here, so the step before is this page without the sheet
+  return {
+    open,
+    set(wanted) {
+      if (wanted === open) return;
+      if (!wanted && opened.current) history.back();
+      else void navigate({ to: ".", search: wanted ? { open: "access" } : {}, replace: !wanted });
+      opened.current = wanted;
+    },
+  };
+}
+
+const start = createRoute({
+  getParentRoute: () => root,
+  path: "/start",
+  validateSearch: sheet,
+  component: function StartPage() {
+    return <Start access={useAccess()} />;
+  },
+});
 const scan = createRoute({
   getParentRoute: () => root,
   path: "/scan/$scan",
@@ -41,8 +79,9 @@ const scan = createRoute({
 const read = createRoute({
   getParentRoute: () => root,
   path: "/a/$account/$region/read",
+  validateSearch: sheet,
   component: function ReadPage() {
-    return <Read {...read.useParams()} />;
+    return <Read {...read.useParams()} access={useAccess()} />;
   },
 });
 

@@ -6,11 +6,15 @@ const sum = (numbers: number[]) => numbers.reduce((all, one) => all + one, 0);
 const calls = (n: number) => `${few(n)} ${n === 1 ? "call" : "calls"}`;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function headline({ calls: lines, not_read }: Coverage): string {
-  const read = sum(lines.map((line) => line.answered));
-  const missed = sum(lines.map((line) => line.missed));
-  const refused = sum(not_read.filter((gap) => gap.refused).map((gap) => gap.count));
-  return refused > 4 * read ? "AWS refused almost everything" : summary(read, missed);
+const answered = ({ calls: lines }: Coverage) => sum(lines.map((line) => line.answered));
+
+/** Then single permissions don't help. This sign-in was not made for reading. */
+export const almostNothing = (coverage: Coverage) =>
+  sum(coverage.not_read.filter((gap) => gap.refused).map((gap) => gap.count)) > 4 * answered(coverage);
+
+export function headline(coverage: Coverage): string {
+  if (almostNothing(coverage)) return "AWS refused almost everything";
+  return summary(answered(coverage), sum(coverage.calls.map((line) => line.missed)));
 }
 
 export function missedHow({ not_read }: Coverage): string | null {

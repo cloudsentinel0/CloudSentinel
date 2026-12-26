@@ -31,8 +31,23 @@ class Different(TypedDict, total=False):
     hold: int  # the scan stands still after so many calls, until /go
     profiles: list[str]
     regions: None  # this sign-in may not list them
-    trouble: bool  # the sign-in has ended
+    trouble: str  # what is wrong with the sign-in: "signed_out" or "root_user"
     refuse: list[str]  # calls that AWS refuses: "s3:GetBucketPolicy"
+
+
+TROUBLE = {
+    "signed_out": UserProblem(
+        "signed_out",
+        "The sign-in for lab has ended.",
+        "Sign in again in the terminal.",
+        "aws sso login --profile lab",
+    ),
+    "root_user": UserProblem(
+        "root_user",
+        "This is the root user, which can do everything in the account.",
+        "Please use a read-only role. 'Set up read access' shows how to make one.",
+    ),
+}
 
 
 class App:
@@ -80,13 +95,8 @@ class App:
         if "profiles" in self.different:
             names = self.different["profiles"]
             aws.profiles = lambda: [Profile(name, "sso", None) for name in names]  # type: ignore[method-assign]
-        if self.different.get("trouble"):
-            aws.trouble = UserProblem(
-                "signed_out",
-                "The sign-in for lab has ended.",
-                "Sign in again in the terminal.",
-                "aws sso login --profile lab",
-            )
+        if trouble := self.different.get("trouble"):
+            aws.trouble = TROUBLE[trouble]
 
     def stop(self) -> None:
         self.server.should_exit = True

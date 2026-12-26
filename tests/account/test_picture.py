@@ -174,10 +174,10 @@ def test_things_of_the_lab() -> None:
     found = [(t.kind, t.name, t.of) for t in things_seen(lab())]
     server, vpc = "i-0a1b2c3d4e5f60001", "vpc-0a1b2c3d4e5f60001"
     assert found[:4] == [
-        ("network", "acme-payments-prod-vpc", None),
-        ("server", "acme-payments-api-prod-01", vpc),
-        ("load_balancer", "acme-payments-edge-prod-alb", vpc),
-        ("role", "acme-payments-api-prod-role", server),
+        ("network", "acme-payments-prod-vpc", ()),
+        ("server", "acme-payments-api-prod-01", (vpc,)),
+        ("load_balancer", "acme-payments-edge-prod-alb", (vpc,)),
+        ("role", "acme-payments-api-prod-role", (server,)),
     ]
     assert [kind for kind, _, _ in found[4:]] == ["bucket"] * 3
 
