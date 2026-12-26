@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 13, and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** 14. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 14, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 15. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
 - **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
   and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
@@ -176,6 +176,13 @@ The plan is right in all of these.
 - **Step 13:** AWS gives a stopped server a new public address only if it has a single network card. The model said "maybe" for all.
 - **Step 13:** for a subnet that another account shares with us, the best answer is "unknown" for now. We can't see whether an appliance
   stands in front of it.
+- **Step 14:** two gates can each be open for somebody and shut together: the balancer's group lets in one office, its rule only another one. The
+  sources have to be carried through every gate, and counted at the end.
+- **Step 14:** a list of cards with a page missing made the second card look like the first. "The first of what we have" is not "the first".
+- **Step 14:** a network balancer hides the client's address when it turns IPv6 into IPv4, and keeps it for UDP even if the setting says no.
+  AWS's pages say so, the plan didn't.
+- **Step 14:** all 108 cases were right, and still 40 of about 100 broken rules went unnoticed. The cases show what must be right, the broken rules
+  show what nobody looks at.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -237,3 +244,6 @@ The plan is right in all of these.
 - **2026-12-25** **Step 13 done: doors from the internet.** Ten gates, each with its proof, for every public address of a server. All 64
   network cases of this step right, the other 60 "unknown" or right, 0 wrong. For every case each list was made unreadable, and each record
   was put on a missing page: never an opposite answer. 70 rules broken on purpose (planned: 27), all noticed.
+- **2026-12-25** **Step 14 done: load balancers, and from server to server.** Listener rules, target states, who really arrives at the server, a
+  balancer behind a balancer, IPv6 fronts, UDP. All 108 network cases due by now right, the other 16 never wrong. The balancer of the saved lab is shut
+  by its security group, as it should be. 165 rules of the network broken on purpose in all (planned: 44), all noticed.

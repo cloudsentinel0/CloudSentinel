@@ -4,9 +4,9 @@ import copy
 from typing import Any
 
 import pytest
-from network_cases import BASE, CASES, case, doors_to, net, of_case, shown, world
+from network_cases import BASE, case, doors_to, net, of_case, shown, world
 
-from cloudsentinel.answers import ANY, Unread, Value
+from cloudsentinel.answers import ANY, Value
 from cloudsentinel.network.addresses import crowd
 from cloudsentinel.network.gates import gate_bpa
 from cloudsentinel.network.net import Door
@@ -32,33 +32,6 @@ def rule(**parts: Any) -> dict[str, Any]:
 
 
 # ---- something is missing
-
-
-TABLES = [
-    *("enis", "subnets", "vpcs", "route_tables", "nacls", "security_groups", "internet_gateways"),
-    *("bpa", "bpa_exclusions"),
-]
-DIRECT = [c for c in CASES if c["step"] == 13]
-
-
-@pytest.mark.parametrize("table", TABLES)
-def test_a_list_we_could_not_read_never_turns_an_answer_around(table: str) -> None:
-    for c in DIRECT:
-        whole = ANY(*(d.answer for d in doors(*c["change"]))).value
-        assert answer(*c["change"], ["unread", table]) in (whole, MAYBE), c["id"]
-
-
-@pytest.mark.parametrize("table", [t for t in TABLES if t != "bpa"])
-def test_a_cut_list_never_turns_an_answer_around(table: str) -> None:
-    """One record is on a page that didn't come."""
-    for c in DIRECT:
-        whole = ANY(*(d.answer for d in doors(*c["change"]))).value
-        records = world(*c["change"])[table]
-        if type(records) is Unread:
-            continue
-        for record in range(len(records)) if type(records) is list else list(records):
-            got = answer(*c["change"], ["remove", f"{table}/{record}"], cut={table: "the call"})
-            assert got in (whole, MAYBE), (c["id"], record)
 
 
 def test_what_is_in_a_cut_list_is_there() -> None:

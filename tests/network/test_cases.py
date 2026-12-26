@@ -3,9 +3,8 @@
 from typing import Any
 
 import pytest
-from network_cases import BUILT, CASES, case, doors_to, of_case, problems
+from network_cases import BUILT, CASES, case, doors_to, judge, of_case
 
-from cloudsentinel.answers import ANY
 from cloudsentinel.network.ways import ways_in
 
 
@@ -25,12 +24,15 @@ def due() -> list[Any]:
 @pytest.mark.row(70)  # N46
 @pytest.mark.row(71)  # N36
 @pytest.mark.row(73)  # N100
+@pytest.mark.row(74)  # N02
+@pytest.mark.row(75)  # N52
+@pytest.mark.row(76)  # N56
+@pytest.mark.row(77)  # N57
 @pytest.mark.row(78)  # N85, N91
 @pytest.mark.row(79)  # N101
 @pytest.mark.parametrize("case", due())
 def test_case(case: dict[str, Any]) -> None:
-    doors = doors_to(of_case(case), case["ask"].split(" to ")[1])
-    assert problems(case, doors, ANY(*(d.answer for d in doors))) == []
+    assert judge(case) == []
 
 
 @pytest.mark.parametrize("case", [c for c in CASES if c["ask"].startswith("internet")], ids=lambda c: c["id"])
@@ -41,7 +43,7 @@ def test_never_wrong(case: dict[str, Any]) -> None:
 
 
 def test_how_many_are_due() -> None:
-    assert sum(c["step"] <= BUILT for c in CASES) == 64
+    assert sum(c["step"] <= BUILT for c in CASES) == 108
 
 
 def test_the_gate_that_shuts_it_is_named() -> None:

@@ -6,16 +6,18 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
-from cloudsentinel.answers import Answer, Unread
+from cloudsentinel.answers import ANY, Answer, Unread
 from cloudsentinel.network.addresses import INTERNET4, cidr, size, union
+from cloudsentinel.network.balancer import lb_doors
 from cloudsentinel.network.direct import direct_doors
+from cloudsentinel.network.inside import inside
 from cloudsentinel.network.net import AddressList, Door, Net
 
 _FILE = json.loads((Path(__file__).parent / "network" / "cases.json").read_text())
 BASE: dict[str, Any] = _FILE["base"]
 CASES: list[dict[str, Any]] = _FILE["cases"]
 ACCOUNT = "111122223333"
-BUILT = 13  # doors of later steps don't exist yet
+BUILT = 14  # doors of later steps don't exist yet
 
 
 def world(*changes: list[Any]) -> dict[str, Any]:
@@ -68,7 +70,7 @@ def problems(case: dict[str, Any], doors: list[Door], answer: Answer) -> list[st
     """Empty if the case is right."""
     best = [d for d in doors if d.answer.value is answer.value]
     got: dict[str, Any] = {"expect": answer.value.name.lower()}
-    if got["expect"] == "allowed":
+    if doors and got["expect"] == "allowed":  # from server to server there are no doors
         got["ports"] = shown(best)
         most = max(size(p.sources) for d in best for p in d.ports)
         got["sources"] = "internet" if most == size(INTERNET4) else most
@@ -82,4 +84,16 @@ def problems(case: dict[str, Any], doors: list[Door], answer: Answer) -> list[st
 
 
 def doors_to(network: Net, server: str) -> list[Door]:
-    return direct_doors(network, server)
+    return [*direct_doors(network, server), *lb_doors(network, server)]
+
+
+def ask(network: Net, question: str) -> tuple[list[Door], Answer]:
+    who, to = question.split(" to ")
+    if who == "internet":
+        doors = doors_to(network, to)
+        return doors, ANY(*(d.answer for d in doors))
+    return [], inside(network, who, to)
+
+
+def judge(case: dict[str, Any]) -> list[str]:
+    return problems(case, *ask(of_case(case), case["ask"]))

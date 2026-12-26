@@ -67,7 +67,7 @@ The model has no `gates`, `maybe`, `lists` and `places`. The screens need them: 
 | `prefix_lists` | `DescribeManagedPrefixLists` for the names, `GetManagedPrefixListEntries` for each list that a rule or a route names | 13 |
 | `load_balancers` | `DescribeLoadBalancers`, and for each one its settings, listeners and rules | 14 |
 | `target_groups` | `DescribeTargetGroups`, and for each one its settings and `DescribeTargetHealth` | 14 |
-| `databases` | `DescribeDBInstances`, `DescribeDBClusters` | 25 |
+| `databases` | `DescribeDBInstances`, `DescribeDBClusters`. Until then `Unread`, so a question about one is unknown | 25 |
 | `accelerators`, `vpc_origins`, `classic`, `connect_endpoints` | The batch 5 calls in the catalogue | 26 |
 
 - A call that failed gives `Unread(call, "route tables")`, never an empty table. If only the rules of one listener failed, only that
@@ -117,7 +117,6 @@ def sg_sources(net, groups, proto, first, last, member_sgs=(), member_ips=EMPTY)
 # network/entry.py (step 13)
 def entry_gates(net, subnet, vpc, group_ids, everyone, sg_required=True) -> Entry      # gates 2 to 10, ports, maybe
         # Every port is worked out twice: who surely gets through, and who may because of something unread
-def part(passes: Ranges, possible: Ranges) -> Answer                      # new, section 8
 
 # network/direct.py (step 13)
 def public_addresses(net, card) -> list[tuple[str, int, Answer]]          # new: gate 1 for each address of a card
@@ -128,17 +127,26 @@ def database_doors(net, database) -> list[Door]                           # new,
 NOT_BUILT: tuple[str, ...]             # kinds of door we know of and don't look at yet
 def ways_in(net, server) -> tuple[list[Door], Answer]
 
-# network/balancer.py (step 14)
-def lb_doors(net, server) -> list[Door]                                   # with _lb_doors and _door
-def lb_routes(net, server) -> Iterator[Way]                               # balancer, listener, target group, target, card
-def listener_sources(listener, group_arn, sources) -> tuple[Answer, Ranges]      # new, section 5.2
-def target_answer(target, others, server_state) -> Answer                 # new, section 5.3
-def balancer_addresses(net, lb) -> Ranges                                 # new, section 5.4
-def lb_to_server(net, way: Way, sources) -> tuple[Answer, Ranges]
+# network/balancer.py (step 14): which balancer leads here, and its front
+def lb_doors(net, server) -> list[Door]
+def lb_routes(net, server, latent, group, target) -> Iterator[Way | Door]     # a Door: a balancer we couldn't read
+
+# network/listener.py (step 14): which rule takes a request, which target gets it
+def protos(listener) -> tuple[Proto, ...]                                 # TCP_UDP is both
+def listener_sources(net, listener, group, sources) -> tuple[Answer, Ranges, Ranges]     # section 5.2. Who surely, who may
+def target_answer(net, group, target, others, *, stopped) -> Answer       # section 5.3
+
+# network/arrive.py (step 14): from the balancer to its target
+class Way: balancer; listener; group; target
+class End: name; subnet; address: Ranges; groups; has_groups              # a server's card, or a second balancer
+def keeps_client(way, client: int, target: int) -> bool                   # section 5.4. IPv4 or IPv6 on each side
+def balancer_addresses(net, lb, subnet) -> Ranges
+def lb_to_server(net, way, proto, subnet, sources, end) -> tuple[Answer, Ranges, Ranges]
 
 # network/inside.py (step 14)
-def nacl_between(net, from_subnet, to_subnet, from_ips, to_ips, port, proto="tcp", always=False) -> Answer
-def inside(net, server, to, port=None) -> Answer                          # with _inside
+def part(passes, possible, passed, shut, doubt) -> Answer                 # section 8
+def nacl_between(net, start, end, from_ips, to_ips, port, proto="tcp", always=False) -> Answer
+def inside(net, server, to, port=None) -> Answer
 
 # network/relays.py (step 26)
 def relay_doors(net, server) -> list[Door]                                # with _relay_doors
@@ -231,7 +239,10 @@ Take the rules by priority and the default action last, like the lines of a subn
 
 One rule with a login and another one without it: the door is open (N106). `MutualAuthentication` in mode `verify` wants a client
 certificate: unknown for the whole listener. Mode `passthrough` checks nothing. On a network balancer, `source-ip` only tells IPv4
-from IPv6.
+from IPv6 (`IpAddressType`), and there are rules only on a dualstack one. For the others `DescribeRules` isn't asked.
+
+Two gates can each be open for somebody, and shut together: the group lets in office A, the rule only office B. Then a last gate
+"all together" says no.
 
 ### 5.3 The target (`target_answer`)
 
@@ -249,7 +260,7 @@ from IPv6.
 |---|---|
 | Port | The target's registered port, not the listener's |
 | Which card | Registered by server ID: the **first card** (`DeviceIndex` 0) with its main address. By address: the card with that address **in the target group's network**. Many networks use the same private ranges, so the address alone may be another server |
-| Who arrives | Application balancer: always the balancer. Network balancer: with `preserve_client_ip.enabled` the **real client**, else the balancer |
+| Who arrives | Application balancer: always the balancer. Network balancer: the **real client** if it keeps the address, else the balancer. It keeps it if `preserve_client_ip.enabled` says so. Not set: yes for targets by server ID, no for targets by address. For `UDP`, `TCP_UDP`, `QUIC`, `TCP_QUIC` and for `alb` targets always yes. From IPv6 to IPv4, or back, always no ([AWS](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/edit-target-group-attributes.html)) |
 | What the server's groups must accept | The balancer's group (always enough), or the address that arrives. With real client addresses, the door's sources are cut down to those the server's groups let in |
 | The balancer's own addresses | From its network cards (description starts with `ELB app/` or `ELB net/` and the balancer's name). Not found: its subnets' ranges, with the "part" rule of section 8 |
 | Subnet filters | `nacl_between`, from the balancer's subnet to the server's and back. With real client addresses, the server's filter must let in the client |
@@ -259,6 +270,9 @@ No public address and no internet route is needed on the server's side.
 **A network balancer in front of an application balancer** (`TargetType` is `alb`): the front is the network balancer, the
 application balancer may be internal. Its group must accept the client or the network balancer's group. Then go on at 5.2 with the
 listener on the target's port. `via` names both.
+
+**Built differently than planned:** the card of a target by server ID counts only if its `DeviceIndex` is 0. If the list of cards is cut
+and the first one is missing, the answer is unknown, not the second card's.
 
 **Each balancer is guarded alone.** A balancer we couldn't read gives one more, unknown door. It never hides an open one (N117).
 
@@ -573,16 +587,16 @@ open, and "What we read" says so.
 - [ ] 10,000 random address sets agree with `ipaddress`. `crowd` and `describe` are right for IPv4 and IPv6.
 
 **Step 13**
-- [ ] 55 cases and N94 to N102 are right, all 93 give 0 wrong. All 27 broken versions are noticed.
-- [ ] The saved lab gives one open door: 203.0.113.10, tcp 22, 3306 and 8080, the whole internet, with a proof for each gate.
-- [ ] Each proof leads to the right place in the saved reply (`ask` and `pointer`).
-- [ ] Refusing any network call never turns the open door into a "no".
+- [x] 55 cases and N94 to N102 are right, all 93 give 0 wrong. All 27 broken versions are noticed.
+- [x] The saved lab gives one open door: 203.0.113.10, tcp 22, 3306 and 8080, the whole internet, with a proof for each gate.
+- [x] Each proof leads to the right place in the saved reply (`ask` and `pointer`).
+- [x] Refusing any network call never turns the open door into a "no".
 
 **Step 14**
-- [ ] 81 cases and N94 to N120 are right, 0 wrong. All 44 broken versions are noticed.
-- [ ] The lab's balancer door is shut, and `shut_by` says "security groups".
-- [ ] A balancer that lets in one office shows that office, not the internet.
-- [ ] `inside` is right for N76 to N82, N84 and N118 to N120.
+- [x] 81 cases and N94 to N120 are right, 0 wrong. All 44 broken versions are noticed.
+- [x] The lab's balancer door is shut, and `shut_by` says "security groups".
+- [x] A balancer that lets in one office shows that office, not the internet.
+- [x] `inside` is right for N76 to N82, N84 and N118 to N120.
 
 **Step 26**
 - [ ] All 124 cases are right. All 51 broken versions and the new ones are noticed.

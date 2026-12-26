@@ -26,6 +26,8 @@ WORDS = {
     "nacls": "subnet filters",
     "security_groups": "security groups",
     "internet_gateways": "internet gateways",
+    "load_balancers": "load balancers",
+    "target_groups": "target groups",
     "bpa_exclusions": "networks left out of the internet block",
 }
 
@@ -53,6 +55,11 @@ class Net:
     bpa: Table = field(default_factory=dict)
     bpa_exclusions: list[Any] = field(default_factory=list)
     prefix_lists: Table = field(default_factory=dict)  # name -> AddressList, only those we have read
+    load_balancers: list[Any] = field(
+        default_factory=list
+    )  # each with Listeners, their Rules, and Attributes
+    target_groups: Table = field(default_factory=dict)  # each with Targets and Attributes
+    databases: Table = field(default_factory=dict)
     cut: Mapping[str, str] = field(default_factory=dict)  # name of a field here -> the call that was cut
     places: Mapping[str, tuple[str, str]] = field(
         default_factory=dict

@@ -5,13 +5,13 @@ from typing import Any
 
 from hypothesis import given
 from hypothesis import strategies as st
-from network_cases import CASES, doors_to, net, world
+from network_cases import BUILT, CASES, doors_to, net, world
 
 from cloudsentinel.answers import ANY, NotRead, Value
 from cloudsentinel.network.addresses import EMPTY, cidr, intersect, subtract, union
 from cloudsentinel.network.net import Net
 
-CHANGES = [c["change"] for c in CASES if c["step"] == 13 and c["change"]]
+CHANGES = [c["change"] for c in CASES if c["step"] <= BUILT and c["change"]]
 
 
 @st.composite
@@ -20,7 +20,9 @@ def mixes(draw: st.DrawFn) -> dict[str, Any]:
     changes: list[Any] = []
     for more in draw(st.lists(st.sampled_from(CHANGES), max_size=3)):
         try:
-            world(*changes, *more)
+            made = world(*changes, *more)
+            if any(b["Listeners"] is None for b in made["load_balancers"]):  # the same balancer twice
+                continue
         except (KeyError, IndexError, TypeError, NotRead):
             continue
         changes += more
@@ -92,17 +94,28 @@ def test_less_allowed_never_opens_anything(made: dict[str, Any], data: st.DataOb
         assert not subtract(sources, before.get(port, EMPTY))
 
 
+def front(made: dict[str, Any], via: str) -> list[str] | None:
+    """The groups at the front of a door. None: it has none, and lets everybody in."""
+    if not via:
+        return [g["GroupId"] for e in made["enis"].values() for g in e["Groups"]]
+    name = via.partition(",")[0]
+    lb = next(b for b in made["load_balancers"] if b["LoadBalancerName"] == name)
+    return lb.get("SecurityGroups") or None
+
+
 @given(mixes())
-def test_nobody_comes_in_whom_no_group_names(made: dict[str, Any]) -> None:
-    if type(made["security_groups"]) is not dict:
+def test_nobody_comes_in_whom_the_front_does_not_name(made: dict[str, Any]) -> None:
+    if type(made["security_groups"]) is not dict or type(made["enis"]) is not dict:
         return
-    named = EMPTY
-    for group in made["security_groups"].values():
-        for rule in group["IpPermissions"]:
-            named = union(named, *(cidr(r["CidrIp"]) for r in rule["IpRanges"]))
-            named = union(named, *(cidr(r["CidrIpv6"]) for r in rule["Ipv6Ranges"]))
-            for x in rule["PrefixListIds"]:
+    for door in doors_to(net(made), "i-web") + doors_to(net(made), "i-app"):
+        if not door.ports or (groups := front(made, door.via)) is None:
+            continue
+        rules = [r for g in groups for r in made["security_groups"].get(g, {}).get("IpPermissions", [])]
+        named = EMPTY
+        for rule in rules:
+            named = union(named, *(cidr(r["CidrIp"]) for r in rule.get("IpRanges", [])))
+            named = union(named, *(cidr(r["CidrIpv6"]) for r in rule.get("Ipv6Ranges", [])))
+            for x in rule.get("PrefixListIds", []):
                 named = union(named, *map(cidr, made["prefix_lists"].get(x["PrefixListId"], [])))
-    for door in doors_to(net(made), "i-web"):
         for p in door.ports:
             assert intersect(p.sources, named) == p.sources

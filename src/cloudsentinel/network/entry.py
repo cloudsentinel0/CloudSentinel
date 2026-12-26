@@ -44,12 +44,18 @@ class Entry:
 
 
 def entry_gates(
-    net: Net, subnet: str, vpc: str, group_ids: Iterable[str], everyone: Ranges, sg_required: bool = True
+    net: Net,
+    subnet: str,
+    vpc: str,
+    group_ids: Iterable[str],
+    everyone: Ranges,
+    sg_required: bool = True,
+    only: tuple[Proto, int] | None = None,
 ) -> Entry:
-    """Many servers share a subnet and groups, so the result is kept."""
+    """Many servers share a subnet and groups, so the result is kept. `only`: one port, of a listener."""
     ids = tuple(sorted(set(group_ids)))
-    key = ("entry", subnet, vpc, ids, everyone, sg_required)
-    return net.once(key, lambda: _Row(net, subnet, vpc, ids, everyone, sg_required).entry())
+    key = ("entry", subnet, vpc, ids, everyone, sg_required, only)
+    return net.once(key, lambda: _Row(net, subnet, vpc, ids, everyone, sg_required).entry(only))
 
 
 @dataclass(slots=True)
@@ -74,11 +80,11 @@ class _Row:
     ) -> None:
         self.net, self.subnet, self.vpc, self.ids = net, subnet, vpc, ids
         self.everyone, self.sg_required = everyone, sg_required
-        self.groups, self.lost = _groups(net, ids) if sg_required else ([], [])
+        self.groups, self.lost = find_groups(net, ids) if sg_required else ([], [])
         self.nacl: Any = None
         self.no_filter: Answer | None = None
         try:
-            self.nacl = _readable(nacl_of(net, subnet))
+            self.nacl = readable(nacl_of(net, subnet))
         except NotRead as gap:
             self.no_filter = _gap(gap)
         try:
@@ -86,12 +92,15 @@ class _Row:
         except NotRead as gap:
             self.back, self.replies, self.may_reply = _gap(gap), EMPTY, everyone
 
-    def entry(self) -> Entry:
+    def entry(self, only: tuple[Proto, int] | None) -> Entry:
         seen = _Seen()
-        protos: tuple[Proto, ...] = ("tcp", "udp")
-        for proto in protos:
-            for first, last in port_edges(self.groups, *([self.nacl] if self.nacl else [])):
-                self._walk(seen, proto, first, last)
+        if only:
+            self._walk(seen, only[0], only[1], only[1])
+        else:
+            protos: tuple[Proto, ...] = ("tcp", "udp")
+            for proto in protos:
+                for first, last in port_edges(self.groups, *([self.nacl] if self.nacl else [])):
+                    self._walk(seen, proto, first, last)
         where = self.net, self.subnet, self.vpc
         answers = {
             "internet gateway": guarded(gate_igw, *where),
@@ -187,13 +196,13 @@ def _gap(gap: NotRead) -> Answer:
     return unknown(gap.what, f"{gap.ask} was refused or not read")
 
 
-def _readable(nacl: Mapping[str, Any]) -> Mapping[str, Any]:
+def readable(nacl: Mapping[str, Any]) -> Mapping[str, Any]:
     if odd := {line["RuleAction"] for line in nacl["Entries"]} - {"allow", "deny"}:
         raise NotRead(f"the meaning of {', '.join(sorted(odd))}", f"subnet filter {nacl['NetworkAclId']}")
     return nacl
 
 
-def _groups(net: Net, ids: Iterable[str]) -> tuple[list[Any], list[Answer]]:
+def find_groups(net: Net, ids: Iterable[str]) -> tuple[list[Any], list[Answer]]:
     """Those we have, and those we don't. Another group can only let in more, so what we have stays true."""
     found, gaps = [], []
     for name in ids:
