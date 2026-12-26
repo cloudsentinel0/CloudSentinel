@@ -15,6 +15,7 @@ from .document import Effect, Policy, Statement
 from .match import action_matches, resource_matches
 from .principals import ANYHOW, DIRECT, Grant, names
 from .request import ABSENT, CHOSEN, Carried, Known, Place, Request
+from .special import Bucket, KeyGrant, by_acl, by_key_grant, limits
 
 FREE = {"sts:getcalleridentity", "sts:getsessiontoken"}  # AWS asks no policy about these
 MOST_PICKS = 256
@@ -48,9 +49,8 @@ class Policies:
     rcps: tuple[Level, ...] | Unread | None = None  # of the owner's account
     endpoint: Policy | Unread | None = None  # of the VPC endpoint, only used if the call goes through one
     gateway: bool = False  # the endpoint is a gateway. Only "*" lets somebody in there
-    # What step 12 builds the rules for
-    other_limits: tuple[str, ...] = ()
-    other_ways: tuple[str, ...] = ()
+    grants: tuple[KeyGrant, ...] | Unread = ()  # only for a key
+    bucket: Bucket | None = None  # only for a bucket and its files
 
 
 def decide(request: Request, policies: Policies) -> Answer:
@@ -71,8 +71,7 @@ def decide(request: Request, policies: Policies) -> Answer:
 
 def _decide(q: Request, p: Policies) -> Answer:
     source = _source(q, p)
-    later = [unknown(name, "it isn't judged yet") for name in p.other_limits]
-    whole = ALL(_no_deny(q, p), _organization(q, p), _endpoint(q, p), source, *later)
+    whole = ALL(_no_deny(q, p), _organization(q, p), _endpoint(q, p), limits(q, p.bucket, p.resource), source)
     return _blind_if(only_gaps(source), whole)
 
 
@@ -97,9 +96,9 @@ def _organization(q: Request, p: Policies) -> Answer:
         answers.append(_account_wide(guarded(_levels, p.scps, q)))
     if p.rcps is not None and not who.service_linked and q.service not in NO_RCP:
         # Their Allow is always the one of AWS that allows everything, so only a Deny matters
-        limits = _account_wide(NOT(guarded(_forbidden, p.rcps, q)))
-        known = q.service in RCP_SERVICES or limits.value is not Value.DENIED
-        answers.append(limits if known else unknown("organization limits", f"do they cover {q.service}?"))
+        bound = _account_wide(NOT(guarded(_forbidden, p.rcps, q)))
+        known = q.service in RCP_SERVICES or bound.value is not Value.DENIED
+        answers.append(bound if known else unknown("organization limits", f"do they cover {q.service}?"))
     return ALL(*answers)
 
 
@@ -134,12 +133,11 @@ def _endpoint(q: Request, p: Policies) -> Answer:
 
 
 def _source(q: Request, p: Policies) -> Answer:
-    if p.other_ways:
-        return ANY(*(unknown(name, "it isn't judged yet") for name in p.other_ways))
     who = q.caller
     ways = {how: _look(p.resource, "Allow", q, frozenset({how})) for how in Grant}
+    by_acl_too = guarded(by_acl, q, p.bucket) if p.bucket and who.account != q.owner else no()
     if who.kind == "anonymous":
-        return _or_say(ways[Grant.DIRECT], q, "resource-based policy")
+        return _or_say(ANY(ways[Grant.DIRECT], by_acl_too), q, "resource-based policy")
     # Somebody else's account: they give themselves whatever they need
     identity = yes() if who.kind == "outsider" else _look(p.identity, "Allow", q)
     boundary, session = yes(), yes()
@@ -148,9 +146,13 @@ def _source(q: Request, p: Policies) -> Answer:
     if type(p.session) is Unread or p.session != ():
         session = _or_say(_look(p.session, "Allow", q, blind=False), q, "session policy")
     own = ALL(_or_say(identity, q, "identity-based policy"), boundary, session)
-    by_thing = ANY(*ways.values())
+    grant = no()
+    if q.service == "kms":
+        given = guarded(by_key_grant, q, p.grants, identity, boundary)
+        grant = _blind_if(type(p.grants) is Unread, given)
     if who.account != q.owner:
-        return ALL(own, _or_say(by_thing, q, "resource-based policy"))
+        by_thing = ANY(*ways.values(), by_acl_too)
+        return ANY(ALL(own, _or_say(by_thing, q, "resource-based policy")), grant)
     direct = ways[Grant.DIRECT]
     if _assumes_role(q) and who.kind == "user" and boundary.value is not Value.ALLOWED:
         # One AWS page says that the trust policy is enough here, another one that the boundary counts
@@ -159,7 +161,7 @@ def _source(q: Request, p: Policies) -> Answer:
         )
     if _guards_itself(q):  # a key or a role only listens to the account if its own policy says so
         own = ALL(own, _or_say(ways[Grant.ACCOUNT], q, "resource-based policy"))
-    return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own)
+    return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own, grant)
 
 
 def _assumes_role(q: Request) -> bool:

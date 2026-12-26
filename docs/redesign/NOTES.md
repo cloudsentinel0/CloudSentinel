@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10, 11, and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** 12. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 12, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 13. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
 - **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
   and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
@@ -169,6 +169,9 @@ The plan is right in all of these.
 - **Step 11:** a stranger can name a role in their own account whatever they like, so `aws:PrincipalArn` like `*:role/admin` stops nobody. The
   model had no strangers with their own account at all.
 - **Step 11:** Hypothesis checks what the cases can't: whatever an unread policy says, a sure answer was right without it.
+- **Step 12:** the model said a sure "no" for files in a bucket with old-style permissions (ACLs). A single file can be open by itself, and we don't
+  read that. It is a blind unknown now.
+- **Step 12:** `Principal: *` on a key doesn't mean the internet. Keys, secrets and role changes only answer callers with some AWS account.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -225,3 +228,5 @@ The plan is right in all of these.
 - **2026-12-25** **Step 11 done: permissions, part 2.** Whom a policy names, boundaries, session policies, organization limits, endpoint policies,
   other accounts, and a "no" in AWS's own words. 114 of 139 cases right (planned: 106), 0 wrong. Seven rules that hold for all policies are checked with
   random ones. All broken rules are noticed.
+- **2026-12-25** **Step 12 done: permissions, part 3.** Keys and their grants, buckets, queues, calls that need several checks, AWS's meaning of
+  "public". **139 of 139 cases right, 0 wrong.** 131 rules broken on purpose (planned: 56), all noticed. The question "may X do A on R?" is complete.

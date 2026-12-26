@@ -5,10 +5,17 @@ import sys
 from breaking import Break, run
 
 D, M, R, C, J = (f"iam/{name}.py" for name in ("document", "match", "request", "conditions", "decide"))
-P = "iam/principals.py"
+P, X, U, K = "iam/principals.py", "iam/special.py", "iam/public.py", "iam/calls.py"
 NEAR = {
     **{D: "tests/iam/test_odd_input.py", M: "tests/iam/test_values.py", R: "tests/iam/test_values.py"},
-    **{C: "tests/iam/test_values.py", J: "tests/iam/test_limits.py", P: "tests/iam/test_limits.py"},
+    **{
+        C: "tests/iam/test_values.py",
+        J: "tests/iam/test_limits.py",
+        P: "tests/iam/test_limits.py",
+        X: "tests/iam/test_services.py",
+        U: "tests/iam/test_services.py",
+        K: "tests/iam/test_services.py",
+    },
 }
 
 BREAKS = [
@@ -334,8 +341,8 @@ BREAKS = [
     Break(
         "a boundary gives access",
         J,
-        "return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own)",
-        "return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own, boundary if p.boundary else no())",
+        "return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own, grant)",
+        "return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own, grant, boundary if p.boundary else no())",
     ),
     Break(
         "one level of the organization is enough",
@@ -355,8 +362,8 @@ BREAKS = [
     Break(
         "limits on things cover every service",
         J,
-        "answers.append(limits if known else",
-        "answers.append(limits if True else",
+        "answers.append(bound if known else",
+        "answers.append(bound if True else",
     ),
     Break(
         "unread limits are a gap of one step", J, 'replace(m, scope="account")', 'replace(m, scope="step")'
@@ -384,8 +391,8 @@ BREAKS = [
     Break(
         "another account needs one side only",
         J,
-        "return ALL(own, _or_say(by_thing",
-        "return ANY(own, _or_say(by_thing",
+        "ANY(ALL(own, _or_say(by_thing",
+        "ANY(ANY(own, _or_say(by_thing",
     ),
     Break(
         "the boundary counts for the session too",
@@ -414,6 +421,138 @@ BREAKS = [
         'q, blind=False), q, "permissions boundary")',
         'q), q, "permissions boundary")',
     ),
+    # Single services
+    Break(
+        "a grant counts for every call",
+        X,
+        "if operation not in (o.lower() for o in g.operations):",
+        "if False:",
+    ),
+    Break(
+        "a grant to the account is enough",
+        X,
+        "account = ALL(named_as(g.grantee, q.caller, frozenset({Grant.ACCOUNT})), identity)",
+        "account = named_as(g.grantee, q.caller, frozenset({Grant.ACCOUNT}))",
+    ),
+    Break("a limited grant is a full one", X, "if g.limited:", "if False:"),
+    Break(
+        "a boundary surely doesn't limit a grant", X, "if boundary.value is not Value.ALLOWED:", "if False:"
+    ),
+    Break(
+        "a grant across accounts is surely enough",
+        X,
+        "if q.caller.account != q.owner and identity.value",
+        "if False and identity.value",
+    ),
+    Break("grants are ignored", J, "boundary, session), own, grant)", "boundary, session), own)"),
+    Break(
+        "unread grants aren't blind", J, "grant = _blind_if(type(p.grants) is Unread, given)", "grant = given"
+    ),
+    Break(
+        "every call to a key works from outside", X, 'if outside and q.service == "kms" and', "if False and"
+    ),
+    Break(
+        "every call to a queue works from outside", X, 'if outside and q.service == "sqs" and', "if False and"
+    ),
+    Break(
+        "a role can be handed to another account", X, 'if outside and action == "iam:passrole":', "if False:"
+    ),
+    Break(
+        "keys answer without a sign-in",
+        X,
+        'if q.caller.kind == "anonymous" and q.service in _ONLY_SIGNED:',
+        "if False:",
+    ),
+    Break("the writer of the file doesn't matter", X, "guarded(_file_owner, q, bucket)", "yes()"),
+    Break("the writer matters for the bucket too", X, 'if "/" not in q.resource or owner', "if owner"),
+    Break(
+        "the public switch stops nobody", X, "_not_shut(q, bucket, resource) if outside else yes()", "yes()"
+    ),
+    Break(
+        "the public switch stops our own roles",
+        X,
+        "_not_shut(q, bucket, resource) if outside else yes()",
+        "_not_shut(q, bucket, resource)",
+    ),
+    Break(
+        "an unread switch is off",
+        X,
+        "guarded(_is_on, bucket.restrict_public)",
+        "yes() if type(bucket.restrict_public) is not Unread and bucket.restrict_public else no()",
+    ),
+    Break(
+        "old permissions count even when off",
+        X,
+        "or not bucket.acls or bucket.ignore_acls",
+        "or bucket.ignore_acls",
+    ),
+    Break(
+        "old permissions count even when ignored",
+        X,
+        "or not bucket.acls or bucket.ignore_acls",
+        "or not bucket.acls",
+    ),
+    Break("files surely have none of their own", X, 'if action.startswith("s3:getobject"):', "if False:"),
+    Break(
+        "signed in means everybody",
+        X,
+        'groups = ("everyone",) if q.caller.kind == "anonymous" else ("everyone", "signed in")',
+        'groups = ("everyone", "signed in")',
+    ),
+    # AWS's meaning of public
+    Break(
+        "a tie with a star still ties",
+        U,
+        'return not set(value) & {"*", "?"} and "${" not in value',
+        "return True",
+    ),
+    Break("a variable is a fixed value", U, ' and "${" not in value', ""),
+    Break(
+        "half the internet isn't public",
+        U,
+        "return net.prefixlen >= (_BROAD_V4 if net.version == 4 else _BROAD_V6)",
+        "return True",
+    ),
+    Break(
+        "one fixed value is enough",
+        U,
+        "if all(_fixed(c, value) for value in c.values):",
+        "if any(_fixed(c, value) for value in c.values):",
+    ),
+    Break("any condition makes it private", U, "if c.key.lower() not in _TIES:", "if False:"),
+    Break("IfExists ties too", U, "and not c.of_set and not c.if_exists", "and not c.of_set"),
+    Break(
+        "everybody but one isn't public",
+        U,
+        "if not everyone and statement.not_principals is None:",
+        "if not everyone:",
+    ),
+    Break("a Deny for everybody is public", U, 'if statement.effect != "Allow":', "if False:"),
+    # One call, several checks
+    Break("only the first check counts", K, "for q in questions))", "for q in questions[:1]))"),
+    Break("the key is asked the caller's way", K, "place=Place.THROUGH_AWS,", "place=q.place,"),
+    Break("the key isn't told the service", K, 'extra={"kms:ViaService": via},', ""),
+    Break(
+        "a batch needs no single permission",
+        K,
+        'if action == "secretsmanager:batchgetsecretvalue":',
+        "if False:",
+    ),
+    Break(
+        "a function's address needs one permission",
+        K,
+        'if action == "lambda:invokefunctionurl":',
+        "if False:",
+    ),
+    Break("a command needs no document", K, 'if action == "ssm:sendcommand" and', "if False and"),
+    Break(
+        "a server's type counts for the image too",
+        K,
+        "others = dict.fromkeys(of_server, ABSENT)",
+        "others = of_server",
+    ),
+    Break("handing over the role isn't asked", K, "    if role:\n", "    if False:\n"),
+    Break("a parameter is judged by its name only", K, "for path in above", "for path in ()"),
 ]
 
 if __name__ == "__main__":

@@ -91,8 +91,12 @@ class Policies:                              # every field can be Unread
 def decide(request: Request, policies: Policies) -> Answer
 
 # iam/calls.py (step 12)
-def checks(action: str, thing: Thing) -> tuple[Check, ...]     # everything AWS checks for one call
-# iam/special.py (step 12)    KMS, S3, STS, Lambda, SQS, PassRole
+def checks(q: Request, *, key=None, secrets=()) -> tuple[Request, ...]     # everything AWS checks for one call
+def start_server(q, *, subnet, group, role) -> tuple[Request, ...]         # ec2:RunInstances
+def ways_to_read_parameter(q) -> tuple[Request, ...]                       # here one yes is enough
+def may(questions, policies: Callable[[Request], Policies]) -> Answer      # all checks of one call
+# iam/special.py (step 12)    KMS, S3, SQS, PassRole. STS is in decide.py, Lambda in calls.py
+class KeyGrant; class AclGrant; class Bucket     # facts of keys and buckets that aren't policies
 # iam/public.py  (step 12)
 def is_public(statement: Statement) -> Answer                  # AWS's own meaning of "public"
 ```
@@ -125,6 +129,8 @@ The full version with sources is in 02-iam-decisions.md, section 1.2.
 |---|---|
 | Key (KMS) | Also a grant can let someone in. A key shared through RAM has a second policy, `AWS_RAM`. Only some actions work across accounts |
 | Bucket | The public-access switch exists for the bucket, the account and the organization. The strictest counts. It never stops roles of the same account. A file that another account owns can't be opened by the bucket policy |
+| Bucket, old-style permissions (ACL) | They count unless the owner rule is `BucketOwnerEnforced` or `IgnorePublicAcls` is on. `READ` on the bucket lets others list it. Single files have their own, which we don't read: a blind unknown |
+| No sign-in | Keys, secrets and role changes never answer unsigned calls, also with `Principal: *` |
 | Role (STS) | The trust policy must say yes. A role doesn't trust itself |
 | Function | Since August 2026 a function's policy can also allow changing its code. Versions and aliases have their own policies |
 | Queue | Some actions never work across accounts |
@@ -290,6 +296,8 @@ The trickiest ones, with their case number. All 139 are in the file, each with a
 These give "unknown" until the owner tests them in a real account: a grant on a key together with a boundary, a trust policy that
 names a user whose boundary lacks `sts:AssumeRole` (two AWS pages disagree), an SCP Allow with a specific resource,
 `aws:SourceOwner` on topics, and a plain `Bool` MFA condition for roles.
+
+Added while building: whether the other account must agree to a grant on a key, and `NotPrincipal` that names only half (section 11).
 
 ## 13. Tests
 

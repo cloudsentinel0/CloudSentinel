@@ -51,10 +51,10 @@ def _among(named: Principals, caller: Caller, how: frozenset[Grant]) -> Answer:
     if caller.kind == "anonymous":
         return no()
     canonical = [unknown("a policy", "it names an account by its canonical ID")] if named.canonical else []
-    return ANY(*(_one(name, caller, how) for name in named.aws), *canonical)
+    return ANY(*(named_as(name, caller, how) for name in named.aws), *canonical)
 
 
-def _one(name: str, caller: Caller, how: frozenset[Grant]) -> Answer:
+def named_as(name: str, caller: Caller, how: frozenset[Grant]) -> Answer:
     if name.startswith(("AROA", "AIDA")):
         # What is left in a policy when a role or user was deleted. A new one with the same name isn't meant
         way = Grant.ROLE if name.startswith("AROA") else Grant.DIRECT
