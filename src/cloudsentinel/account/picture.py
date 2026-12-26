@@ -72,6 +72,10 @@ class Picture[K: Known]:
         _, known = self._look(service, operation, params)
         return known is not None and known.reply.status in COMPLETE and known.refused_at is None
 
+    def ask(self, service: str, operation: str, /, **params: str | list[str]) -> Ask:
+        """How the call is named in a proof. It doesn't count as looked at."""
+        return call(service, operation).ask(self._region, **params)
+
     def _look(self, service: str, operation: str, params: Mapping[str, Any]) -> tuple[Ask, K | None]:
         ask = call(service, operation).ask(self._region, **params)
         self._traces[-1].add(ask)

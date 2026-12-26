@@ -164,7 +164,7 @@ iam, network                 -> answers, ids               nothing else. No AWS,
 engine                       -> answers                    nothing else
 fixes                        -> answers, ids, iam, network.addresses, account, engine.result, collect.asks
                                                            never store or analyse: the analysis is handed in as a function
-account                      -> answers, ids, collect.asks, collect.catalogue, collect.refusals
+account                      -> answers, ids, iam, network, collect.asks, collect.catalogue, collect.refusals
 knowledge                    -> answers, account, iam, network, engine.rules
 analyse                      -> account, knowledge, engine, fixes
 collect                      -> answers, ids, aws, store   never engine or knowledge

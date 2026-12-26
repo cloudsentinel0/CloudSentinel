@@ -1,11 +1,10 @@
 """What we know, what was looked at, and what is missing."""
 
-from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 import pytest
+from pictures import HERE, Known, picture
 from saved import load
 from scans import BUCKETS, IAM, SERVERS, changed, policy, refused
 
@@ -14,24 +13,8 @@ from cloudsentinel.account.picture import Picture
 from cloudsentinel.answers import NotRead
 from cloudsentinel.collect.asks import Ask, Reply, Status
 
-HERE = "us-east-1"
 LOGS = "acme-edge-logs-prod-111122223333-us-east-1"  # has no policy
 BACKUPS = "acme-payments-backups-prod-111122223333-us-east-1"
-
-
-@dataclass(frozen=True)
-class Known:
-    reply: Reply
-    refused_at: datetime | None = None
-
-
-def picture(
-    *replies: Reply,
-    is_fresh: Callable[[Known], bool] = lambda _: True,
-    refused_since: frozenset[Ask] = frozenset(),
-) -> Picture[Known]:
-    known = {r.ask: Known(r, r.read_at if r.ask in refused_since else None) for r in replies}
-    return Picture(known, region=HERE, is_fresh=is_fresh)
 
 
 def lab() -> Picture[Known]:

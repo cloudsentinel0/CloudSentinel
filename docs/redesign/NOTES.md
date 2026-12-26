@@ -14,8 +14,8 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 12, and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** 13. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 13, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 14. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
 - **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
   and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
@@ -172,6 +172,10 @@ The plan is right in all of these.
 - **Step 12:** the model said a sure "no" for files in a bucket with old-style permissions (ACLs). A single file can be open by itself, and we don't
   read that. It is a blind unknown now.
 - **Step 12:** `Principal: *` on a key doesn't mean the internet. Keys, secrets and role changes only answer callers with some AWS account.
+- **Step 13:** a missing security group doesn't make a server's whole answer unknown. Groups add up, so what the others open stays open.
+- **Step 13:** AWS gives a stopped server a new public address only if it has a single network card. The model said "maybe" for all.
+- **Step 13:** for a subnet that another account shares with us, the best answer is "unknown" for now. We can't see whether an appliance
+  stands in front of it.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -230,3 +234,6 @@ The plan is right in all of these.
   random ones. All broken rules are noticed.
 - **2026-12-25** **Step 12 done: permissions, part 3.** Keys and their grants, buckets, queues, calls that need several checks, AWS's meaning of
   "public". **139 of 139 cases right, 0 wrong.** 131 rules broken on purpose (planned: 56), all noticed. The question "may X do A on R?" is complete.
+- **2026-12-25** **Step 13 done: doors from the internet.** Ten gates, each with its proof, for every public address of a server. All 64
+  network cases of this step right, the other 60 "unknown" or right, 0 wrong. For every case each list was made unreadable, and each record
+  was put on a missing page: never an opposite answer. 70 rules broken on purpose (planned: 27), all noticed.

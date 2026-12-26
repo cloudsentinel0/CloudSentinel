@@ -34,7 +34,8 @@ class Net:                             # the network of one account in one regio
     load_balancers: list[dict]; target_groups: Table     # from step 14
     databases: Table                                     # from step 25
     accelerators: list[dict]; vpc_origins: list[dict]; classic: list[dict]; connect_endpoints: Table    # from step 26
-    places: Mapping[str, tuple[str, str]]                # ID -> (ask, pointer): where the record came from
+    cut: Mapping[str, str]                               # lists of which only some pages came. Nothing may be "not there"
+    places: Mapping[str, tuple[str, str]]                # ID or list -> (ask, pointer): where the record came from
     def proof(self, text: str, thing: str, below: str = "") -> Proof     # "/RouteTables/3" + "/Routes/1"
 
 class Piece:                           # a stretch of ports with one answer
@@ -49,7 +50,7 @@ class Door:
     answer: Answer                     # ALL of the gates
     latent: bool = False               # the server is stopped. This is how it will be when it runs
     via: str = ""; outside: tuple[int, int] | None = None     # the balancer, and its port on the internet side
-    maybe: tuple[Piece, ...] = ()      # more ports, if a list we couldn't read says so
+    maybe: tuple[Piece, ...] = ()      # more ports and sources, if something we couldn't read says so
     @property
     def shut_by(self) -> str | None    # the first gate that says no
 ```
@@ -108,12 +109,14 @@ def gate_igw(net, vpc) -> Answer
 def gate_bpa(net, subnet, vpc) -> Answer
 def gate_igw_firewall(net, subnet, vpc) -> Answer
 def gate_edge_route(net, subnet, vpc, family: int) -> Answer
-def gate_route_back(net, subnet, sources) -> tuple[Answer, Ranges]        # who gets a reply
-def nacl_pass(nacl, egress: bool, proto, first, last, sources) -> Ranges
+def gate_route_back(net, subnet, sources) -> tuple[Answer, Ranges, Ranges]     # who surely gets a reply, and who may
+def nacl_pass(nacl, egress: bool, proto, first, last, sources) -> tuple[Ranges, set[int]]      # and the lines used
 def sg_sources(net, groups, proto, first, last, member_sgs=(), member_ips=EMPTY)
-        -> tuple[Ranges, list[str], list[str]]                            # who gets in, lists not read, groups that fit
-def entry_gates(net, subnet, vpc, group_ids, everyone, sg_required=True)
-        -> tuple[list[Gate], tuple[Piece, ...], tuple[Piece, ...]]        # _entry_gates: gates 2 to 10, ports, maybe
+        -> tuple[Ranges, list[str], list[tuple[str, int]]]                # who gets in, lists not read, rules that fit
+
+# network/entry.py (step 13)
+def entry_gates(net, subnet, vpc, group_ids, everyone, sg_required=True) -> Entry      # gates 2 to 10, ports, maybe
+        # Every port is worked out twice: who surely gets through, and who may because of something unread
 def part(passes: Ranges, possible: Ranges) -> Answer                      # new, section 8
 
 # network/direct.py (step 13)
@@ -144,7 +147,7 @@ def classic_doors(net, server) -> list[Door]                              # new
 def tunnel(net, endpoint, server, port=22) -> Answer                      # new: Instance Connect endpoint
 
 # account/network.py (steps 13, 14, 25, 26)
-def build_net(picture: Picture, region: str) -> Net
+def build_net(picture: Picture, account: str) -> Net      # the picture knows its region
 ```
 
 `network/` imports only `answers` and `ids`. No AWS, no settings, no clock. `entry_gates` remembers its result per subnet, set of
@@ -160,7 +163,7 @@ every IPv6 address and every IPv6 prefix. In the order a packet meets them:
 | 1 | **Address**, `public_addresses` | IPv4: this private address has a public partner (`Association.PublicIp`), or a route table with an own address pool (`PublicIpv4Pool`) sends a range to this card. IPv6: the block isn't marked `private`, and the card's `DenyAllIgwTraffic` isn't true | The server's `PublicIpAddress` shows only one address of one card. And how an address looks says nothing: a network may use public-looking ranges inside |
 | 2 | **Internet gateway**, `gate_igw` | One is attached to the network (`available` or `attached`) | An egress-only gateway doesn't count |
 | 3 | **Region-wide block**, `gate_bpa` | Mode `off`, or the subnet or the network has an exclusion `allow-bidirectional` in state `create-complete` or `update-complete` | `allow-egress` only lets traffic out. Deleted exclusions stay in the list for a while. A state that ends in `-in-progress`: unknown |
-| 4 | **Firewall on the gateway** (preview), `gate_igw_firewall` | The subnet's `NetworkFirewallConnectivityType` is missing, `exclude` or `az-unsupported`, or the network's `FirewallMode` is `monitor` | `outbound-only`: no. `bidirectional`, `flexible`: unknown, its rules decide and we don't read them. Status `pending` or `disabling`: unknown |
+| 4 | **Firewall on the gateway** (preview), `gate_igw_firewall` | The subnet's `NetworkFirewallConnectivityType` is missing, `exclude` or `az-unsupported`, or the network's `FirewallMode` is `monitor` | `outbound-only`: no. `bidirectional`, `flexible`: unknown, its rules decide and we don't read them. `FirewallOnboardingStatus` `pending` or `disabling`: unknown |
 | 5 | **Route table of the gateway**, `gate_edge_route` | No route there sends this subnet's traffic to an appliance | If one does: unknown, the appliance decides. Such a table looks like one without a subnet. Compare with the subnet's IPv4 or IPv6 range, whichever the door uses. An IPv6-only subnet has no `CidrBlock` |
 | 6 | **Subnet filter, in**, `nacl_pass` | The first rule by number that fits says allow | A later rule changes nothing. No fitting rule = no. The subnet's own filter, else the network's default one |
 | 7 | **Security groups, in**, `sg_sources` | Any rule of any group **on this card** lets the source in | The groups listed at the server are those of the first card only. A rule that names another group covers only its members' **private** addresses, so never the internet |
@@ -351,7 +354,7 @@ With "some", `reaches` still says yes, but no text may say "the internet".
 shut.
 
 - `stopping` counts as stopped, `pending` as running. `shutting-down` and `terminated` have no doors.
-- An Elastic IP stays. An automatic public address is given back at the stop, and only the first card can get a new one. So if a
+- An Elastic IP stays. An automatic public address is given back at the stop, and AWS gives a new one only if the server has a single card. So if a
   stopped server has no public address, and gates 2 to 10 of its first card are open: unknown, "it may get a public address at the
   next start" (N100). Not a no.
 
@@ -365,10 +368,11 @@ fix text says: "New connections are shut out. Open ones can stay open."
 | Network cards | Unknown for every server |
 | Groups, route tables, subnet filters, gateways, region-wide block | Unknown, **unless another gate says a sure no** (N91) |
 | An address list named by a group rule | Unknown only for that rule's ports. Ports that other rules open stay open, and the list's ports go into `maybe` (N99) |
-| An address list named by a route | A route to somewhere else: ignored with a note, it only concerns that list's addresses (N95, normal with S3 endpoints). The internet route itself: unknown, not "no route" (N94) |
+| An address list named by a route | A route to a gateway endpoint: ignored, that list only holds S3's or DynamoDB's addresses (N95). A route to anything else: unknown, the list may take any address away. The internet route itself: unknown, not "no route" (N94) |
 | A list in a rule on the way out, or into a database | Unknown, not no (N118) |
-| A group on a card that AWS didn't return | Unknown. It may be shared by another account |
+| A group on a card that AWS didn't return | Its ports are only possible. What the card's other groups open stays open: groups add up |
 | A gateway, table or filter missing for a subnet of **another account** (`OwnerId`) | Unknown. We may not be allowed to see it (N101) |
+| Only some pages of a list came | What is in it counts. Whatever would rest on "not in the list" is unknown (`Net.whole`) |
 | Balancers, listeners, targets | A blind unknown for that balancer only (N92, N117) |
 | Balancers, but no target group holds the server | Sure: no such door (N93) |
 | Servers | Nothing can be judged. One open end: "servers" |
@@ -558,7 +562,7 @@ Turning on the region-wide block cuts off **every** server in that region. Never
 ## 17. Not sure even after reading AWS's pages
 
 These stay "unknown", or carry a note, until the owner has tested them: a gateway firewall in `monitor` mode with an `outbound-only`
-subnet, how the two links of an own address pool look in the API (check with AWS's guide in step 13), whether the region-wide block
+subnet, whether the region-wide block
 stops API Gateway links and Lattice, which card an accelerator uses when a server has several, and balancers that don't send traffic
 across zones (we may say open for a server in another zone). A web firewall (WAF) in front of a balancer isn't read. The door stays
 open, and "What we read" says so.
