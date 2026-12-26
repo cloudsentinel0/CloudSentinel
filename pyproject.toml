@@ -1,0 +1,72 @@
+[project]
+name = "cloudsentinel"
+version = "0.1.0"
+description = "Finds real attack paths in an AWS account, with proof for every step. Read-only."
+requires-python = ">=3.13"
+dependencies = [
+  "boto3==1.45.8",
+  "awscrt==0.38.3",
+  "fastapi==0.168.4",
+  "uvicorn==0.58.0",
+  "pydantic==2.14.4",
+  "pyyaml==6.0.5",
+]
+
+[project.optional-dependencies]
+ai = ["anthropic==2.25.0"]
+
+[project.scripts]
+cloudsentinel = "cloudsentinel.__main__:run"
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-xdist==3.9.0",
+  "hypothesis==6.179.0",
+  "httpx==0.29.0",
+  "ruff==0.17.8",
+  "mypy==2.5.0",
+  "types-pyyaml==6.0.12.20261223",
+  "boto3-stubs-lite[essential]==1.45.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+artifacts = ["src/cloudsentinel/web_dist/**"]     # built pages are not in git, so they must be named here
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloudsentinel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests", "tools"]     # for helpers like play_aws.py, and to test our own tools
+# importlib: two folders may both have a test_errors.py
+addopts = "-q --strict-markers --import-mode=importlib"
+markers = [
+  "slow: takes more than a second",
+  "row(number): covers this row of the edge-case table in docs/redesign/plan/12-tests.md, section 8",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+extend-exclude = ["backend", "frontend", "docs"]     # the old app and the working model keep their own style
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "PTH", "TID"]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120     # code is wrapped at 110 by the formatter. This is for comments
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S311"]     # chance makes up test accounts here, never a secret
+"tools/break_*.py" = ["E501"]     # the text to break stays in one piece
+"tools/*" = ["S603"]     # these start our own checks, never a command from outside
+
+[tool.mypy]
+strict = true
+packages = ["cloudsentinel"]
+plugins = ["pydantic.mypy"]     # or it takes every setting for one without a default

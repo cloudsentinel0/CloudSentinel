@@ -1,0 +1,11 @@
+# A server carries a role. Whoever runs commands on the server can use it.
+- id: EC2-ROLE-CREDENTIALS
+  batch: 1
+  needs: ["runs_code(I)", "server_role(I, R)", "metadata_on(I)"]
+  gives: holds(R)
+  say: "{I} hands out the credentials of {R}"
+  stop: [detach-role]
+  covers: [OUT-1, IN-3]
+  learn_more:
+    - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-v2-how-it-works.html
+    - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html

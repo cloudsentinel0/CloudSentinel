@@ -1,0 +1,6304 @@
+[
+ {
+  "id": "CASE-001",
+  "title": "Nothing matches",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:ListAllMyBuckets",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "No statement covers the action. The starting point is always 'no' (implicit deny).",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-002",
+  "title": "One matching Allow",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "One Allow matches action and resource, and no Deny matches.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-003",
+  "title": "Deny beats Allow",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data/secret/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/secret/k.txt",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "An explicit Deny always wins, wherever the Allow is.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-004",
+  "title": "Action names ignore upper and lower case",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "S3:getobject",
+       "Resource": "arn:aws:s3:::data/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "The service prefix and the action name are both case-insensitive.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-005",
+  "title": "Wildcard in the middle of an action",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "iam:*AccessKey*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:CreateAccessKey",
+   "resource": "arn:aws:iam::111111111111:user/alice",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "* can stand anywhere in the action name, so this also covers creating keys, not only listing them.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-006",
+  "title": "User names in ARNs are case-sensitive",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "iam:CreateAccessKey",
+       "Resource": "arn:aws:iam::111111111111:user/bob"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:CreateAccessKey",
+   "resource": "arn:aws:iam::111111111111:user/Bob",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "In Resource, the IAM user name is case-sensitive: 'bob' does not match the real user 'Bob'.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-007",
+  "title": "Bucket ARN is not object ARN",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "GetObject is checked on the object ARN (bucket/key). The bucket ARN alone does not cover objects.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-008",
+  "title": "* also crosses slashes",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/2026/12/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "* matches any characters, slashes included. IAM has no folder levels.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-009",
+  "title": "Square brackets are plain text",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data/[2026]/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/[2026]/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Only * and ? are wildcards. [ ] has no special meaning in IAM.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html",
+  "basis": "derived",
+  "common_mistake": "Python's fnmatch reads [2026] as 'one of 2, 0, 6' and answers denied. Cleave uses fnmatch (seen in its source, not run): https://github.com/Piyush-4007/Cleave/blob/main/backend/cleave/iam/evaluator.py"
+ },
+ {
+  "id": "CASE-010",
+  "title": "One statement written without a list",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::data/*"
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Statement, Action and Resource may each be one value or a list. A parser that expects lists silently loses this Allow.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_grammar.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-011",
+  "title": "NotAction with Allow means everything else",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "NotAction": "iam:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "lambda:UpdateFunctionCode",
+   "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "NotAction + Allow grants every action except the listed ones, in every service.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-012",
+  "title": "NotAction * matches nothing",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "NotAction": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "'Everything except everything' is empty, so this Allow never matches.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html",
+  "basis": "derived",
+  "common_mistake": "A pathfinding-labs scenario has a boundary like this, but its README describes it differently: https://github.com/DataDog/pathfinding-labs/tree/main/modules/scenarios/aws/tool-testing/test-effective-permissions-evaluation"
+ },
+ {
+  "id": "CASE-013",
+  "title": "NotResource with Allow is very wide",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "NotResource": "arn:aws:s3:::website/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::payroll/2026.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "NotResource + Allow grants the action on every resource except the listed one.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notresource.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-014",
+  "title": "Judge all policies together",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "NotAction": "iam:*",
+       "Resource": "*"
+      }
+     ]
+    },
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "iam:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:CreateUser",
+   "resource": "arn:aws:iam::111111111111:user/new",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Neither policy is admin alone; together they allow everything.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "derived",
+  "common_mistake": "Checks that look at one policy at a time miss split admins. Tested by pathfinding-labs: https://github.com/DataDog/pathfinding-labs/tree/main/modules/scenarios/aws/tool-testing/test-effective-permissions-evaluation"
+ },
+ {
+  "id": "CASE-015",
+  "title": "A user also gets group policies",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:SendMessage",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:user/alice",
+   "action": "sqs:SendMessage",
+   "resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "The only Allow comes from a group. A user's identity policies are their own plus those of every group they are in.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-basics.html",
+  "basis": "documented",
+  "facts": {
+   "identity_policy_source": "group:operators"
+  },
+  "common_mistake": "PMapper once left group memberships out of its check: https://github.com/nccgroup/PMapper/issues/78"
+ },
+ {
+  "id": "CASE-016",
+  "title": "Action without resource-level permissions, Allow",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ec2:DescribeInstances",
+       "Resource": "arn:aws:ec2:*:*:instance/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "ec2:DescribeInstances",
+   "resource": "*",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "DescribeInstances has no resource type, so it only matches Resource \"*\". With an ARN the statement never applies.",
+  "source_url": "https://docs.aws.amazon.com/service-authorization/latest/reference/reference_policies_actions-resources-contextkeys.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-017",
+  "title": "Action without resource-level permissions, Deny",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ec2:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "ec2:DescribeInstances",
+       "Resource": "arn:aws:ec2:*:*:instance/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "ec2:DescribeInstances",
+   "resource": "*",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "The same trap in a Deny: the statement never applies, so the Deny protects nothing.",
+  "source_url": "https://docs.aws.amazon.com/service-authorization/latest/reference/reference_policies_actions-resources-contextkeys.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-018",
+  "title": "Short ARN in an identity policy",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:SendMessage",
+       "Resource": "arn:aws:sqs"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sqs:SendMessage",
+   "resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "In identity policies AWS fills missing ARN fields with *. arn:aws:sqs means every queue. (Session policies reject short ARNs.)",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_grammar.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-019",
+  "title": "No Version, so variables are plain text",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::home/${aws:username}/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:user/alice",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::home/alice/x",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Without Version 2012-10-17, ${aws:username} is ordinary text and never becomes 'alice'.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-020",
+  "title": "Variable without a value matches nothing",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::home/${aws:username}/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::home/app/x",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "aws:username does not exist for role sessions. A Resource with an empty variable matches nothing.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-021",
+  "title": "Variable with a default value",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data/${aws:PrincipalTag/team, 'shared'}/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/shared/x",
+   "context": {
+    "aws:PrincipalTag/team": null
+   }
+  },
+  "expected": "allowed",
+  "reason": "The role has no team tag, so the default text 'shared' is used.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-022",
+  "title": "A call that needs no permission",
+  "level": 1,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Deny",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sts:GetCallerIdentity",
+   "resource": "*",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "GetCallerIdentity works even with an explicit Deny. An attacker can always learn who the stolen credentials belong to.",
+  "source_url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html",
+  "basis": "documented",
+  "common_mistake": "iam-simulate judged the similar call GetSessionToken by policies until October 2026: https://github.com/act-security-labs/iam-simulate/pull/206"
+ },
+ {
+  "id": "CASE-023",
+  "title": "Key value not known",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "secretsmanager:GetSecretValue",
+       "Resource": "arn:aws:secretsmanager:us-east-1:111111111111:secret:db-AbCdEf",
+       "Condition": {
+        "IpAddress": {
+         "aws:SourceIp": "203.0.113.0/24"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:111111111111:secret:db-AbCdEf",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "The only Allow depends on where the caller is, and that was not given.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+  "basis": "derived",
+  "missing": [
+   "aws:SourceIp"
+  ]
+ },
+ {
+  "id": "CASE-024",
+  "title": "Key known to be absent, StringEquals",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:SourceVpce": "vpce-1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": null
+   }
+  },
+  "expected": "denied",
+  "reason": "Absent is not the same as unknown. A positive operator on an absent key is false, so the Allow does not apply.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-025",
+  "title": "Key absent, StringNotEquals in a Deny",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:SourceVpce": "vpce-1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": null
+   }
+  },
+  "expected": "denied",
+  "reason": "A negated operator on an absent key is true, so the Deny applies to every call made outside the endpoint.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-026",
+  "title": "MFA Deny that long-term keys walk past",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "*",
+       "Resource": "*",
+       "Condition": {
+        "Bool": {
+         "aws:MultiFactorAuthPresent": "false"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:user/alice",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:MultiFactorAuthPresent": null
+   }
+  },
+  "expected": "allowed",
+  "reason": "With a user access key the MFA key is absent, so Bool is false and the Deny never applies. AWS calls this check not reliable.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-027",
+  "title": "MFA Allow that is not MFA",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "BoolIfExists": {
+         "aws:MultiFactorAuthPresent": "true"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:user/alice",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:MultiFactorAuthPresent": null
+   }
+  },
+  "expected": "allowed",
+  "reason": "...IfExists is true when the key is absent, so plain access keys pass a rule that looks like 'MFA required'.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-028",
+  "title": "MFA Deny against an instance role",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "*",
+       "Resource": "*",
+       "Condition": {
+        "BoolIfExists": {
+         "aws:MultiFactorAuthPresent": "false"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:MultiFactorAuthPresent": null
+   }
+  },
+  "expected": "denied",
+  "reason": "An instance role never signs in with MFA. Whether the key is absent or false, BoolIfExists false is true and the Deny applies.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent",
+  "basis": "derived",
+  "common_mistake": "PMapper gives misleading MFA results for roles: https://github.com/nccgroup/PMapper/issues/116"
+ },
+ {
+  "id": "CASE-029",
+  "title": "Null asks whether the key is missing",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "secretsmanager:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "secretsmanager:*",
+       "Resource": "*",
+       "Condition": {
+        "Null": {
+         "aws:SourceVpce": "true"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:111111111111:secret:db-AbCdEf",
+   "context": {
+    "aws:SourceVpce": null
+   }
+  },
+  "expected": "denied",
+  "reason": "Null:true means 'the key is not in the request'. The call used no endpoint, so the Deny applies.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html#Conditions_Null",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-030",
+  "title": "ForAllValues is true when there are no values",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:CreateQueue",
+       "Resource": "*",
+       "Condition": {
+        "ForAllValues:StringEquals": {
+         "aws:TagKeys": [
+          "team"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sqs:CreateQueue",
+   "resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+   "context": {
+    "aws:TagKeys": null
+   }
+  },
+  "expected": "allowed",
+  "reason": "No tags were sent. 'All of zero values match' is true, so the Allow applies.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-031",
+  "title": "ForAnyValue is false when there are no values",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:CreateQueue",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "sqs:CreateQueue",
+       "Resource": "*",
+       "Condition": {
+        "ForAnyValue:StringEquals": {
+         "aws:TagKeys": [
+          "prod"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sqs:CreateQueue",
+   "resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+   "context": {
+    "aws:TagKeys": null
+   }
+  },
+  "expected": "allowed",
+  "reason": "No tag was sent, so no value matches and the Deny does not apply.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-032",
+  "title": "Several values under a negated operator",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:SourceVpce": [
+          "vpce-1",
+          "vpce-2"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": "vpce-2"
+   }
+  },
+  "expected": "allowed",
+  "reason": "For negated operators the list means 'none of these'. The value is on the list, so the Deny does not apply.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-logic-multiple-context-keys-or-values.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-033",
+  "title": "StringEquals does not expand wildcards",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:PrincipalArn": "arn:aws:iam::111111111111:role/*"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "With StringEquals the * is a normal character. StringLike or ArnLike would match.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-034",
+  "title": "Tag key ignores case, tag value does not",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "secretsmanager:GetSecretValue",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:ResourceTag/Env": "prod"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:111111111111:secret:db-AbCdEf",
+   "context": {
+    "aws:ResourceTag/env": "Prod"
+   }
+  },
+  "expected": "denied",
+  "reason": "The tag is env=Prod. The key name matches in any case, but 'Prod' is not 'prod'.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-035",
+  "title": "Session ARN in aws:PrincipalArn never matches",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "ArnEquals": {
+         "aws:PrincipalArn": "arn:aws:sts::111111111111:assumed-role/app/i-0123456789abcdef0"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "For role sessions aws:PrincipalArn holds the role ARN, never the session ARN.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalarn",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-036",
+  "title": "aws:userid holds the instance ID",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringLike": {
+         "aws:userid": "*:i-0123456789abcdef0"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "allowed",
+  "reason": "For an EC2 role aws:userid is role-id:instance-id, so the tool can work it out from collected data.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html",
+  "basis": "documented",
+  "facts": {
+   "role_id": "AROAEXAMPLEAPP"
+  }
+ },
+ {
+  "id": "CASE-037",
+  "title": "Decimal numbers in conditions",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:*",
+       "Resource": "*",
+       "Condition": {
+        "NumericLessThan": {
+         "s3:TlsVersion": "1.2"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "s3:TlsVersion": "1.3"
+   }
+  },
+  "expected": "allowed",
+  "reason": "1.3 is not below 1.2, so the Deny does not apply. The caller chooses the TLS version.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html",
+  "basis": "documented",
+  "common_mistake": "IAMSpy once accepted only whole numbers: https://github.com/ReversecLabs/IAMSpy/issues/22"
+ },
+ {
+  "id": "CASE-038",
+  "title": "The caller picks the value",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:PutObject",
+       "Resource": "arn:aws:s3:::data/*",
+       "Condition": {
+        "StringEquals": {
+         "s3:x-amz-server-side-encryption": "AES256"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:PutObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "s3:x-amz-server-side-encryption": "AES256"
+   }
+  },
+  "expected": "allowed",
+  "reason": "This key is a request header the attacker sends. Choose the value that works and record it as a requirement of the step.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html",
+  "basis": "derived",
+  "facts": {
+   "caller_chosen": [
+    "s3:x-amz-server-side-encryption"
+   ]
+  }
+ },
+ {
+  "id": "CASE-039",
+  "title": "IAM calls count as us-east-1",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:RequestedRegion": "eu-west-1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:CreateAccessKey",
+   "resource": "arn:aws:iam::111111111111:user/alice",
+   "context": {
+    "aws:RequestedRegion": "us-east-1"
+   }
+  },
+  "expected": "denied",
+  "reason": "IAM is a global service whose calls carry aws:RequestedRegion = us-east-1, whatever Region the attacker works in.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-requestedregion",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-040",
+  "title": "False beats unknown inside one Condition",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:PrincipalTag/team": "red",
+         "aws:SourceVpce": "vpce-1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:PrincipalTag/team": "blue"
+   }
+  },
+  "expected": "denied",
+  "reason": "All keys must match. The team tag is known to be 'blue', so the unknown endpoint cannot save the statement.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-logic-multiple-context-keys-or-values.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-041",
+  "title": "A sure Allow beats an unknown Allow",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:SourceVpce": "vpce-1"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:Get*",
+       "Resource": "arn:aws:s3:::data/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "One of two Allows is certain, so the unknown one does not matter.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-042",
+  "title": "A possible Deny over a sure Allow",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:SourceVpc": "vpc-1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "The Allow is certain, but the Deny depends on where the caller is.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "derived",
+  "missing": [
+   "aws:SourceVpc"
+  ]
+ },
+ {
+  "id": "CASE-043",
+  "title": "A possible Deny when nothing allows",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:SourceVpc": "vpc-1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "No Allow could ever apply, so the unknown Deny changes nothing.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-044",
+  "title": "A key your table does not know",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:SomeFutureKey": "x"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "AWS keeps adding keys. An unrecognised key must give unknown, never true or false.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+  "basis": "derived",
+  "missing": [
+   "aws:SomeFutureKey"
+  ]
+ },
+ {
+  "id": "CASE-045",
+  "title": "SourceIp rule, call from the instance over the internet",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "IpAddress": {
+         "aws:SourceIp": "198.51.100.10/32"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceIp": "198.51.100.10"
+   },
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "allowed",
+  "reason": "On the instance and without an endpoint, aws:SourceIp is the public address the instance or its NAT gateway uses.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-sourceip",
+  "basis": "documented",
+  "facts": {
+   "position": "on instance, no endpoint"
+  }
+ },
+ {
+  "id": "CASE-046",
+  "title": "SourceIp rule, call from the instance through an S3 endpoint",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "IpAddress": {
+         "aws:SourceIp": "198.51.100.10/32"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceIp": null,
+    "aws:VpcSourceIp": "10.0.1.20",
+    "aws:SourceVpce": "vpce-1",
+    "aws:SourceVpc": "vpc-1"
+   },
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "Through a VPC endpoint aws:SourceIp is absent (aws:VpcSourceIp appears instead), so the same rule now fails.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-sourceip",
+  "basis": "documented",
+  "facts": {
+   "position": "on instance, through endpoint"
+  }
+ },
+ {
+  "id": "CASE-047",
+  "title": "SourceIp rule, credentials copied elsewhere",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "IpAddress": {
+         "aws:SourceIp": "198.51.100.10/32"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceIp": "192.0.2.66"
+   },
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "The attacker's own address is not on the list. This is one of the few rules that stops copied credentials.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-sourceip",
+  "basis": "documented",
+  "facts": {
+   "position": "off instance"
+  }
+ },
+ {
+  "id": "CASE-048",
+  "title": "SourceInstanceArn does not stop copied credentials",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "ArnEquals": {
+         "ec2:SourceInstanceARN": "arn:aws:ec2:us-east-1:111111111111:instance/i-0123456789abcdef0"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "ec2:SourceInstanceARN": "arn:aws:ec2:us-east-1:111111111111:instance/i-0123456789abcdef0",
+    "aws:SourceIp": "192.0.2.66"
+   },
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "allowed",
+  "reason": "The instance ARN is written into the role session when EC2 creates it, so it stays the same wherever the credentials are used.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-ec2-source-instance-arn",
+  "basis": "derived",
+  "facts": {
+   "position": "off instance"
+  }
+ },
+ {
+  "id": "CASE-049",
+  "title": "AWS 'same VPC' Deny, call from the instance through an endpoint",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:SourceVpc": "${aws:Ec2InstanceSourceVpc}"
+        },
+        "Null": {
+         "ec2:SourceInstanceARN": "false"
+        },
+        "BoolIfExists": {
+         "aws:ViaAWSService": "false"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpc": "vpc-1",
+    "aws:SourceVpce": "vpce-1",
+    "aws:Ec2InstanceSourceVpc": "vpc-1",
+    "ec2:SourceInstanceARN": "arn:aws:ec2:us-east-1:111111111111:instance/i-0123456789abcdef0",
+    "aws:ViaAWSService": "false"
+   },
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "allowed",
+  "reason": "aws:SourceVpc equals the VPC written into the credentials, so the Deny does not apply.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-ec2instancesourcevpc",
+  "basis": "documented",
+  "facts": {
+   "position": "on instance, through endpoint"
+  }
+ },
+ {
+  "id": "CASE-050",
+  "title": "AWS 'same VPC' Deny, credentials copied elsewhere",
+  "level": 2,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "*",
+       "Resource": "*",
+       "Condition": {
+        "StringNotEquals": {
+         "aws:SourceVpc": "${aws:Ec2InstanceSourceVpc}"
+        },
+        "Null": {
+         "ec2:SourceInstanceARN": "false"
+        },
+        "BoolIfExists": {
+         "aws:ViaAWSService": "false"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpc": null,
+    "aws:SourceVpce": null,
+    "aws:Ec2InstanceSourceVpc": "vpc-1",
+    "ec2:SourceInstanceARN": "arn:aws:ec2:us-east-1:111111111111:instance/i-0123456789abcdef0",
+    "aws:ViaAWSService": "false"
+   },
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "Outside the VPC aws:SourceVpc is absent, the negated operator is true, and the Deny applies.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-ec2instancesourcevpc",
+  "basis": "documented",
+  "facts": {
+   "position": "off instance"
+  }
+ },
+ {
+  "id": "CASE-051",
+  "title": "A boundary limits an administrator",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "s3:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:CreateUser",
+   "resource": "arn:aws:iam::111111111111:user/new",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Identity policy and boundary must both allow. The boundary does not mention IAM.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+  "basis": "documented",
+  "common_mistake": "PMapper queries ignore boundaries: https://github.com/nccgroup/PMapper/issues/129"
+ },
+ {
+  "id": "CASE-052",
+  "title": "A boundary gives nothing by itself",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A boundary is a limit, not a grant.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-053",
+  "title": "A boundary with only Deny statements",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A boundary must contain an Allow for the action. With only Deny statements it allows nothing at all.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-054",
+  "title": "The boundary document is missing from the data",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "GetAccountAuthorizationDetails gives only the boundary's ARN on the role. If the document was not collected, the limit exists but its content is not known.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/APIReference/API_RoleDetail.html",
+  "basis": "derived",
+  "missing": [
+   "boundary policy document"
+  ],
+  "common_mistake": "PMapper crashes when a policy is used only as a boundary: https://github.com/nccgroup/PMapper/issues/121"
+ },
+ {
+  "id": "CASE-055",
+  "title": "A session policy cuts the role down",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "session": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:ListBucket",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A session's rights are the overlap of the role's policies and the session policy.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html#policies_session",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-056",
+  "title": "A session policy with a Deny",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "session": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A session policy can hold a Deny too, and it wins like any other Deny.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-057",
+  "title": "An SCP Deny stops an administrator",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      },
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Deny",
+         "Action": "iam:Create*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:CreateUser",
+   "resource": "arn:aws:iam::111111111111:user/new",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "SCPs limit every user and role of a member account, administrators and the root user included.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+  "basis": "documented",
+  "common_mistake": "PMapper went on showing such paths for administrators (closed in October 2021): https://github.com/nccgroup/PMapper/issues/94"
+ },
+ {
+  "id": "CASE-058",
+  "title": "One organization level without an Allow",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "ou",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "ec2:*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Every level from the root to the account must allow the action. The OU level allows only EC2.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-059",
+  "title": "An SCP Allow with a condition",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:SendMessage",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*",
+         "Condition": {
+          "StringEquals": {
+           "aws:RequestedRegion": "us-east-1"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sqs:SendMessage",
+   "resource": "arn:aws:sqs:eu-west-1:111111111111:jobs",
+   "context": {
+    "aws:RequestedRegion": "eu-west-1"
+   }
+  },
+  "expected": "denied",
+  "reason": "SCP Allow statements can now carry conditions. The queue is in eu-west-1, so the account level has no matching Allow.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_syntax.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-060",
+  "title": "SCPs do not limit the management account",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      },
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Deny",
+         "Action": "s3:*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "SCPs never apply to users and roles in the management account.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+  "basis": "documented",
+  "facts": {
+   "principal_account_is_management": true
+  }
+ },
+ {
+  "id": "CASE-061",
+  "title": "SCPs do not limit service-linked roles",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ec2:DescribeInstances",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      },
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Deny",
+         "Action": "ec2:*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling",
+   "action": "ec2:DescribeInstances",
+   "resource": "*",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "SCPs never affect service-linked roles, so an SCP does not stop a path that runs through one.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+  "basis": "documented",
+  "common_mistake": "PMapper applied SCPs to them too (closed in January 2022): https://github.com/nccgroup/PMapper/issues/104"
+ },
+ {
+  "id": "CASE-062",
+  "title": "SCPs exist but cannot be read",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": "unreadable",
+   "rcp": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "Everything visible allows it, but the account is in an organization and a member account cannot read the SCPs or RCPs.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/APIReference/API_ListPoliciesForTarget.html",
+  "basis": "derived",
+  "missing": [
+   "SCPs",
+   "RCPs"
+  ]
+ },
+ {
+  "id": "CASE-063",
+  "title": "SCPs settled, RCPs still hidden",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rcp": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "The policy simulator can answer for SCPs but does not support RCPs. S3 is covered by RCPs, so one item stays open.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html",
+  "basis": "derived",
+  "missing": [
+   "RCPs"
+  ]
+ },
+ {
+  "id": "CASE-064",
+  "title": "Unreadable SCPs do not hide a sure no",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "scp": "unreadable",
+   "rcp": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "The explicit Deny is certain. Whatever the SCPs say, the answer stays denied.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-065",
+  "title": "Unreadable SCPs and a boundary that lacks the action",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": "ec2:*",
+      "Resource": "*"
+     }
+    ]
+   },
+   "scp": "unreadable",
+   "rcp": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "The boundary is a required check and is a certain no, so the unknown SCPs do not matter.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-066",
+  "title": "Unreadable SCPs, service that RCPs do not cover",
+  "level": 3,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "lambda:UpdateFunctionCode",
+       "Resource": "arn:aws:lambda:us-east-1:111111111111:function:billing"
+      }
+     ]
+    }
+   ],
+   "scp": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "lambda:UpdateFunctionCode",
+   "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "Lambda is not on the list of services that RCPs support, so only the SCPs are missing here. Name exactly what is missing.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html",
+  "basis": "derived",
+  "missing": [
+   "SCPs"
+  ],
+  "common_mistake": "Cleave treats unreadable SCPs as 'no SCPs' and adds a note to the scan (seen in its source, not run)"
+ },
+ {
+  "id": "CASE-067",
+  "title": "Bucket policy names the role, no identity policy",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "In one account a resource policy that names the caller is enough on its own.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-068",
+  "title": "Same, but the role has a boundary without S3",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "sqs:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A grant to the role ARN is still limited by the role's boundary (and by a session policy).",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html#access_policies_boundaries-eval-logic",
+  "basis": "documented",
+  "common_mistake": "iam-simulate had an open fix for boundary conditions on role grants on 2026-12-23: https://github.com/act-security-labs/iam-simulate/pull/246"
+ },
+ {
+  "id": "CASE-069",
+  "title": "Bucket policy names the role session, boundary without S3",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:sts::111111111111:assumed-role/app/i-0123456789abcdef0"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "sqs:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "allowed",
+  "reason": "A grant to the session ARN goes straight to the session. A missing Allow in boundary or session policy does not limit it. For EC2 the session name is the instance ID.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-070",
+  "title": "Bucket policy names the user, boundary without S3",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:user/alice"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "sqs:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:user/alice",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "A grant to a user ARN is not limited by a missing Allow in the user's boundary.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html#access_policies_boundaries-eval-logic",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-071",
+  "title": "Principal * with aws:PrincipalArn, boundary without S3",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "*"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*",
+        "Condition": {
+         "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::111111111111:role/app"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "sqs:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "This looks the same as naming the role, but boundaries and session policies do not limit it unless they contain a Deny.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-roles",
+  "basis": "documented",
+  "common_mistake": "iam-simulate corrected this in March 2026: https://github.com/act-security-labs/iam-simulate/releases/tag/v0.1.120 . Cleave still applies the boundary (seen in its source, not run)"
+ },
+ {
+  "id": "CASE-072",
+  "title": "Principal * meant for another role",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*",
+        "Condition": {
+         "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::111111111111:role/other"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "It looks public, but the Condition lets in only role/other. For role/app nothing matches.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-roles",
+  "basis": "documented",
+  "common_mistake": "IAMSpy does not enforce this condition (open since 2023): https://github.com/ReversecLabs/IAMSpy/issues/17"
+ },
+ {
+  "id": "CASE-073",
+  "title": "A boundary Deny stops a grant to the session",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:sts::111111111111:assumed-role/app/i-0123456789abcdef0"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+     },
+     {
+      "Effect": "Deny",
+      "Action": "s3:GetObject",
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "A grant to the session goes around a missing Allow in the boundary, but never around a Deny in it.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-074",
+  "title": "Bucket policy names only the account",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "111111111111"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Naming the account hands the decision to that account's identity policies. The role has none, so nothing is granted.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-accounts",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-075",
+  "title": "A bucket policy Deny stops an administrator",
+  "level": 4,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Deny",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "s3:*",
+        "Resource": [
+         "arn:aws:s3:::data",
+         "arn:aws:s3:::data/*"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A Deny counts in every policy type, whoever holds AdministratorAccess.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented",
+  "common_mistake": "Tested by pathfinding-labs: https://github.com/DataDog/pathfinding-labs/tree/main/modules/scenarios/aws/tool-testing/test-reverse-blast-radius-bucket-policy"
+ },
+ {
+  "id": "CASE-076",
+  "title": "A grant to the session does not skip SCPs",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:sts::111111111111:assumed-role/app/i-0123456789abcdef0"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "ec2:*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "SCPs are checked before the resource policy. Only the boundary and session steps are skipped.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-077",
+  "title": "Principal * that only a service can use",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:sqs:us-east-1:111111111111:jobs",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "sqs:SendMessage",
+        "Resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+        "Condition": {
+         "ArnEquals": {
+          "aws:SourceArn": "arn:aws:sns:us-east-1:111111111111:events"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sqs:SendMessage",
+   "resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+   "context": {
+    "aws:SourceArn": null
+   }
+  },
+  "expected": "denied",
+  "reason": "aws:SourceArn exists only when an AWS service calls for a resource. In the attacker's own call it is absent, so this queue is not public.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-sourcearn",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-078",
+  "title": "NotPrincipal Deny and a role with a boundary",
+  "level": 4,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+     }
+    ]
+   },
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Deny",
+        "NotPrincipal": {
+         "AWS": [
+          "arn:aws:iam::111111111111:role/app",
+          "arn:aws:iam::111111111111:root"
+         ]
+        },
+        "Action": "s3:*",
+        "Resource": [
+         "arn:aws:s3:::data",
+         "arn:aws:s3:::data/*"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Deny + NotPrincipal always hits a principal that has a boundary, even when the principal is listed as an exception.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+  "basis": "documented",
+  "common_mistake": "Cleave skips NotPrincipal statements, so it loses this Deny (seen in its source, not run)"
+ },
+ {
+  "id": "CASE-079",
+  "title": "Policy still points at a deleted role",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "AROAEXAMPLEDELETED"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "AWS stores the role's unique ID. A new role with the same name has another ID, so the old grant does not reach it.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-roles",
+  "basis": "documented",
+  "facts": {
+   "role_id": "AROAEXAMPLENEWROLE"
+  }
+ },
+ {
+  "id": "CASE-080",
+  "title": "Role with a path, session ARN without it",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:sts::111111111111:assumed-role/app/i-0123456789abcdef0"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/service/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "allowed",
+  "reason": "Session ARNs leave out the role path, so role/service/app appears as assumed-role/app/... Compare account and role name, not the full text.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html",
+  "basis": "derived",
+  "common_mistake": "iam-simulate fixed this in June 2026: https://github.com/act-security-labs/iam-simulate/pull/164"
+ },
+ {
+  "id": "CASE-081",
+  "title": "Identity policy allows AssumeRole, trust policy names someone else",
+  "level": 4,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sts:AssumeRole",
+       "Resource": "arn:aws:iam::111111111111:role/admin"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:iam::111111111111:role/admin",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/deployer"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sts:AssumeRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A role is the exception to 'identity policy is enough in one account'. The trust policy must let the caller in.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "documented",
+  "common_mistake": "The policy simulator said allowed; a real call was denied: https://github.com/ReversecLabs/IAMSpy/issues/25"
+ },
+ {
+  "id": "CASE-082",
+  "title": "Trust policy names the caller's role, no identity policy",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:iam::111111111111:role/admin",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sts:AssumeRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "In one account a trust policy that names the caller directly is enough. No sts:AssumeRole permission is needed.",
+  "source_url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html",
+  "basis": "documented",
+  "tested_by": "https://github.com/ReversecLabs/IAMSpy/issues/25",
+  "common_mistake": "The policy simulator said denied, and pathfinding-labs expects denied for the user version: https://github.com/DataDog/pathfinding-labs/tree/main/modules/scenarios/aws/tool-testing/test-reverse-blast-radius-assume-role-edges"
+ },
+ {
+  "id": "CASE-083",
+  "title": "Trust policy names only the account, no identity policy",
+  "level": 4,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:iam::111111111111:role/admin",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sts:AssumeRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Naming the account means 'whoever this account allows'. The caller still needs its own Allow for sts:AssumeRole.",
+  "source_url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-084",
+  "title": "A role that tries to assume itself",
+  "level": 4,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sts:AssumeRole",
+       "Resource": "arn:aws:iam::111111111111:role/app"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:iam::111111111111:role/app",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "Service": "ec2.amazonaws.com"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sts:AssumeRole",
+   "resource": "arn:aws:iam::111111111111:role/app",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "A role does not trust itself automatically. Its trust policy must name the role or the account.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_update-role-trust-policy.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-085",
+  "title": "External ID in a trust policy",
+  "level": 4,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sts:AssumeRole",
+       "Resource": "arn:aws:iam::111111111111:role/admin"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:iam::111111111111:role/admin",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "sts:AssumeRole",
+        "Condition": {
+         "StringEquals": {
+          "sts:ExternalId": "x-42"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sts:AssumeRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {
+    "sts:ExternalId": "x-42"
+   }
+  },
+  "expected": "allowed",
+  "reason": "The caller sends the external ID, and its value is readable in the trust policy. Record it as a requirement, not as a blocker.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html",
+  "basis": "derived",
+  "facts": {
+   "caller_chosen": [
+    "sts:ExternalId"
+   ]
+  }
+ },
+ {
+  "id": "CASE-086",
+  "title": "Encrypted object, no kms:Decrypt",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com"
+     }
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "Reading an object encrypted with a customer managed key needs s3:GetObject and kms:Decrypt. The second is missing.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "object_encryption": "SSE-KMS with the customer managed key arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   }
+  }
+ },
+ {
+  "id": "CASE-087",
+  "title": "Unknown S3 check, certain KMS no",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:SourceVpce": "vpce-1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com"
+     }
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "The S3 check is unknown (endpoint not given) but the KMS check is a certain no. Both are required, so the call can never work. Do not stop at the first unknown.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html",
+  "basis": "derived",
+  "facts": {
+   "bucket": {
+    "object_encryption": "SSE-KMS with the customer managed key arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   }
+  },
+  "common_mistake": "Returning 'unknown' as soon as the S3 condition cannot be decided hides the missing KMS permission"
+ },
+ {
+  "id": "CASE-088",
+  "title": "Certain S3 yes, unknown KMS check",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+       "Condition": {
+        "IpAddress": {
+         "aws:SourceIp": "203.0.113.0/24"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com"
+     }
+    }
+   ]
+  },
+  "expected": "unknown",
+  "reason": "Nothing is a certain no, and one required check is open. The answer names the open key.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html",
+  "basis": "derived",
+  "facts": {
+   "bucket": {
+    "object_encryption": "SSE-KMS with the customer managed key arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   }
+  },
+  "missing": [
+   "aws:SourceIp"
+  ]
+ },
+ {
+  "id": "CASE-089",
+  "title": "Object encrypted with the AWS managed key",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/aws-managed-s3",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "*"
+        },
+        "Action": [
+         "kms:Decrypt",
+         "kms:GenerateDataKey*"
+        ],
+        "Resource": "*",
+        "Condition": {
+         "StringEquals": {
+          "kms:CallerAccount": "111111111111",
+          "kms:ViaService": "s3.us-east-1.amazonaws.com"
+         }
+        }
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:111111111111:key/aws-managed-s3",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com",
+      "kms:CallerAccount": "111111111111"
+     }
+    }
+   ]
+  },
+  "expected": "allowed",
+  "reason": "The policy of aws/s3 already lets every principal of the account decrypt through S3, so no kms permission is needed.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "object_encryption": "SSE-KMS with aws/s3"
+   }
+  }
+ },
+ {
+  "id": "CASE-090",
+  "title": "Key policy without the account statement",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/key-admin"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "For a KMS key an identity Allow counts only if the key policy hands the decision to the account. This one does not.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-091",
+  "title": "Key policy names the role",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/key-admin"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       },
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "kms:Decrypt",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "A key policy that names the role directly is enough in the same account.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-092",
+  "title": "Identity Deny against a key policy grant",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Deny",
+       "Action": "kms:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "kms:Decrypt",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Without the account statement identity Allows are useless, but identity Denies still work.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
+  "basis": "documented",
+  "common_mistake": "Cleave returns allowed for a direct key policy grant before it looks at identity Denies, boundary or SCPs (seen in its source, not run)"
+ },
+ {
+  "id": "CASE-093",
+  "title": "Access through a KMS grant only",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/key-admin"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ],
+   "grants": [
+    {
+     "key": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "grantee": "arn:aws:iam::111111111111:role/app",
+     "operations": [
+      "Decrypt"
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Neither the key policy nor an identity policy allows this; a grant does. Grants are visible only with kms:ListGrants.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/grants.html",
+  "basis": "documented",
+  "common_mistake": "Tools that skip ListGrants miss this path. Cleave's source says a read-only scan cannot see grants, but SecurityAudit allows kms:List*"
+ },
+ {
+  "id": "CASE-094",
+  "title": "A Deny beats a KMS grant",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Deny",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/key-admin"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ],
+   "grants": [
+    {
+     "key": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "grantee": "arn:aws:iam::111111111111:role/app",
+     "operations": [
+      "Decrypt"
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Grants only add permission. AWS: access needs an Allow in a key policy, IAM policy or grant, and no Deny in any of them.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-095",
+  "title": "The volume grant is not the instance role's",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/key-admin"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ],
+   "grants": [
+    {
+     "key": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "grantee": "arn:aws:sts::111111111111:assumed-role/aws:ec2-infrastructure/i-0123456789abcdef0",
+     "operations": [
+      "Decrypt"
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {},
+   "session_name": "i-0123456789abcdef0"
+  },
+  "expected": "denied",
+  "reason": "For encrypted volumes EC2 receives a grant under aws:ec2-infrastructure. That is a different principal from the instance role.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/determining-access-grants.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-096",
+  "title": "Grants were not collected",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/key-admin"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ],
+   "grants": "unreadable"
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "The key policy gives nothing, but a grant could. Without ListGrants the tool cannot say no.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/determining-access-grants.html",
+  "basis": "derived",
+  "missing": [
+   "kms:ListGrants result for the key"
+  ]
+ },
+ {
+  "id": "CASE-097",
+  "title": "Alias ARN as the resource",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:111111111111:alias/app"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Key operations are checked on the key ARN. An alias ARN in Resource never matches them.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/cmks-in-iam-policies.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-098",
+  "title": "kms:ViaService, attacker calls KMS directly",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+       "Condition": {
+        "StringEquals": {
+         "kms:ViaService": "s3.us-east-1.amazonaws.com"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {
+    "kms:ViaService": null
+   }
+  },
+  "expected": "denied",
+  "reason": "kms:ViaService exists only when a service calls KMS for you. In a direct call it is absent.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html#conditions-kms-via-service",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-099",
+  "title": "kms:ViaService, attacker reads through S3",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      },
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+       "Condition": {
+        "StringEquals": {
+         "kms:ViaService": "s3.us-east-1.amazonaws.com"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com"
+     }
+    }
+   ]
+  },
+  "expected": "allowed",
+  "reason": "The same policy works when S3 makes the KMS call, so the data is still readable. Check the call the attacker would really make.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html#conditions-kms-via-service",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "object_encryption": "SSE-KMS with the customer managed key arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   }
+  }
+ },
+ {
+  "id": "CASE-100",
+  "title": "Endpoint condition on the key policy",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "kms:Decrypt",
+        "Resource": "*",
+        "Condition": {
+         "StringEquals": {
+          "aws:SourceVpce": "vpce-1"
+         }
+        }
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": "vpce-1"
+   },
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com",
+      "aws:SourceVpce": null,
+      "aws:ViaAWSService": "true"
+     }
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "The object is read through vpce-1, but S3's own call to KMS does not carry aws:SourceVpce. The key policy never matches.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_forward_access_sessions.html",
+  "basis": "derived",
+  "facts": {
+   "bucket": {
+    "object_encryption": "SSE-KMS with the customer managed key arn:aws:kms:us-east-1:111111111111:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   }
+  }
+ },
+ {
+  "id": "CASE-101",
+  "title": "Old object versions need another action",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObjectVersion",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Reading with a versionId is checked as s3:GetObjectVersion, which s3:GetObject does not include.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-102",
+  "title": "PassRole limited to another service",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "iam:PassRole",
+       "Resource": "arn:aws:iam::111111111111:role/admin",
+       "Condition": {
+        "StringEquals": {
+         "iam:PassedToService": "lambda.amazonaws.com"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:PassRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {
+    "iam:PassedToService": "ec2.amazonaws.com"
+   }
+  },
+  "expected": "denied",
+  "reason": "The path launches an EC2 instance, so the value is ec2.amazonaws.com. The path decides this value, so it is known in advance.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-103",
+  "title": "PassRole limited by role tags",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "iam:PassRole",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "iam:ResourceTag/tier": "app"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "iam:PassRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {
+    "iam:ResourceTag/tier": "app",
+    "iam:PassedToService": "ec2.amazonaws.com"
+   }
+  },
+  "expected": "unknown",
+  "reason": "AWS says ResourceTag conditions with iam:PassRole do not give reliable results, so do not answer yes or no.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html",
+  "basis": "documented",
+  "missing": [
+   "AWS gives no reliable rule for ResourceTag with iam:PassRole"
+  ]
+ },
+ {
+  "id": "CASE-104",
+  "title": "RunInstances allowed only on instances",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ec2:RunInstances",
+       "Resource": "arn:aws:ec2:*:*:instance/*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "ec2:RunInstances",
+   "resource": "arn:aws:ec2:us-east-1:111111111111:instance/*",
+   "context": {
+    "ec2:InstanceType": "t3.micro"
+   },
+   "also_requires": [
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1::image/ami-1",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:subnet/subnet-1",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:security-group/sg-1",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:network-interface/*",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:volume/*",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "One RunInstances call is checked on the image, subnet, security group, network interface and volume too. All must be allowed.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html#Conditions_IfExists",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-105",
+  "title": "Instance type rule without IfExists",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ec2:RunInstances",
+       "Resource": "*",
+       "Condition": {
+        "StringLike": {
+         "ec2:InstanceType": "t3.*"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "ec2:RunInstances",
+   "resource": "arn:aws:ec2:us-east-1:111111111111:instance/*",
+   "context": {
+    "ec2:InstanceType": "t3.micro"
+   },
+   "also_requires": [
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1::image/ami-1",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:subnet/subnet-1",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:security-group/sg-1",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:network-interface/*",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    },
+    {
+     "action": "ec2:RunInstances",
+     "resource": "arn:aws:ec2:us-east-1:111111111111:volume/*",
+     "context": {
+      "ec2:InstanceType": null
+     }
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "The key exists only for the instance. For the image and the other resources it is absent, so StringLike is false and no launch works.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html#Conditions_IfExists",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-106",
+  "title": "Block Public Access does not stop the account's own roles",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "All four settings are on, but they only act against public and cross-account access.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "block_public_access": {
+     "BlockPublicAcls": true,
+     "IgnorePublicAcls": true,
+     "BlockPublicPolicy": true,
+     "RestrictPublicBuckets": true
+    }
+   }
+  }
+ },
+ {
+  "id": "CASE-107",
+  "title": "Object written by another account",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "With Object Ownership 'ObjectWriter' the writer owns the object. The bucket policy cannot grant it; only the object's ACL can, and it does not.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/how-s3-evaluates-access-control.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "object_ownership": "ObjectWriter",
+    "object_owner": "222222222222"
+   }
+  },
+  "common_mistake": "Easy to miss: the owner of the bucket is not always the owner of the object"
+ },
+ {
+  "id": "CASE-108",
+  "title": "Object owner not known",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "ACLs are still enabled on this bucket, so objects may belong to other accounts. The policies alone cannot settle it.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html",
+  "basis": "derived",
+  "facts": {
+   "bucket": {
+    "object_ownership": "ObjectWriter",
+    "object_owner": "not collected"
+   }
+  },
+  "missing": [
+   "object owner"
+  ]
+ },
+ {
+  "id": "CASE-109",
+  "title": "Lambda policy that allows changing the code",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "lambda:UpdateFunctionCode",
+        "Resource": "arn:aws:lambda:us-east-1:111111111111:function:billing"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "lambda:UpdateFunctionCode",
+   "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Since August 2026 a function's policy can allow control actions such as UpdateFunctionCode. In one account no identity policy is needed.",
+  "source_url": "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html",
+  "basis": "derived",
+  "common_mistake": "Code written before that date may look only for invoke permissions in Lambda policies"
+ },
+ {
+  "id": "CASE-110",
+  "title": "Deny in a Lambda policy",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Deny",
+        "Principal": "*",
+        "Action": "lambda:InvokeFunction",
+        "Resource": "arn:aws:lambda:us-east-1:111111111111:function:billing"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "lambda:InvokeFunction",
+   "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Function policies can now contain Deny. Code written before August 2026 may look only for Allow.",
+  "source_url": "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-111",
+  "title": "Policy on a Lambda alias",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:lambda:us-east-1:111111111111:function:billing:prod",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "lambda:InvokeFunction",
+        "Resource": "arn:aws:lambda:us-east-1:111111111111:function:billing:prod"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "lambda:InvokeFunction",
+   "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "The policy belongs to the alias prod. A call to the function without a qualifier is another resource.",
+  "source_url": "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html",
+  "basis": "derived"
+ },
+ {
+  "id": "CASE-112",
+  "title": "Topic open to * with aws:SourceOwner",
+  "level": 5,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:sns:us-east-1:111111111111:alerts",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "sns:Publish",
+        "Resource": "arn:aws:sns:us-east-1:111111111111:alerts",
+        "Condition": {
+         "StringEquals": {
+          "aws:SourceOwner": "111111111111"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "sns:Publish",
+   "resource": "arn:aws:sns:us-east-1:111111111111:alerts",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "AWS says some services set this key when they publish. It does not say whether a direct call carries it. If it does, every role in the account may publish without an identity policy.",
+  "source_url": "https://docs.aws.amazon.com/sns/latest/dg/sns-access-policy-use-cases.html#source-account-versus-source-owner",
+  "basis": "derived",
+  "missing": [
+   "aws:SourceOwner"
+  ]
+ },
+ {
+  "id": "CASE-113",
+  "title": "Batch call that needs the single action too",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "secretsmanager:BatchGetSecretValue",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "secretsmanager:BatchGetSecretValue",
+   "resource": "*",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "secretsmanager:GetSecretValue",
+     "resource": "arn:aws:secretsmanager:us-east-1:111111111111:secret:db-AbCdEf"
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "BatchGetSecretValue also needs GetSecretValue for each secret.",
+  "source_url": "https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_BatchGetSecretValue.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-114",
+  "title": "Path call that ignores a Deny on one parameter",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ssm:GetParametersByPath",
+       "Resource": "arn:aws:ssm:us-east-1:111111111111:parameter/app*"
+      },
+      {
+       "Effect": "Deny",
+       "Action": "ssm:*",
+       "Resource": "arn:aws:ssm:us-east-1:111111111111:parameter/app/secret"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "ssm:GetParametersByPath",
+   "resource": "arn:aws:ssm:us-east-1:111111111111:parameter/app",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "The call is checked only for the path /app. With Recursive it returns every parameter below, also /app/secret, although a policy denies that one. The mirror image of the batch case: here the single item is never checked.",
+  "source_url": "https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_GetParametersByPath.html",
+  "basis": "documented",
+  "facts": {
+   "parameters": {
+    "recursive": "yes",
+    "returned": "arn:aws:ssm:us-east-1:111111111111:parameter/app/secret"
+   }
+  },
+  "common_mistake": "Asking only GetParameter on /app/secret and answering no. iam-simulate has an open fix for this: https://github.com/act-security-labs/iam-simulate/pull/243"
+ },
+ {
+  "id": "CASE-115",
+  "title": "Path call allowed only on one parameter",
+  "level": 5,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "ssm:GetParametersByPath",
+       "Resource": "arn:aws:ssm:us-east-1:111111111111:parameter/app/secret"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "ssm:GetParametersByPath",
+   "resource": "arn:aws:ssm:us-east-1:111111111111:parameter/app",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "The Allow names the parameter, but the call is checked for the path /app. No path call returns this parameter.",
+  "source_url": "https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_GetParametersByPath.html",
+  "basis": "derived",
+  "facts": {
+   "parameters": {
+    "recursive": "yes",
+    "wanted": "arn:aws:ssm:us-east-1:111111111111:parameter/app/secret"
+   }
+  }
+ },
+ {
+  "id": "CASE-116",
+  "title": "Other account, only the bucket policy allows",
+  "level": 6,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:role/partner"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Across accounts both sides must allow. The partner role has no identity policy for it.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+  "basis": "documented",
+  "tested_by": "https://github.com/ReversecLabs/IAMSpy/issues/27",
+  "common_mistake": "IAMSpy accepted one side until February 2026: https://github.com/ReversecLabs/IAMSpy/pull/28"
+ },
+ {
+  "id": "CASE-117",
+  "title": "Other account, only the identity policy allows",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "An administrator in another account has no access until the bucket policy lets that account in.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+  "basis": "documented",
+  "tested_by": "https://github.com/ReversecLabs/IAMSpy/issues/27",
+  "common_mistake": "PMapper reported access when no resource policy was passed in: https://github.com/nccgroup/PMapper/issues/102"
+ },
+ {
+  "id": "CASE-118",
+  "title": "Other account, both sides allow",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "arn:aws:s3:::data/*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:root"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Both accounts allow it.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-119",
+  "title": "Other account, caller's boundary blocks",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "sqs:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   },
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:role/partner"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Across accounts the caller's own side is always checked in full, boundary included.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-120",
+  "title": "SCP of the bucket's account and an outside caller",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:root"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "scp": [
+    {
+     "account": "111111111111",
+     "level": "account",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      },
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Deny",
+         "Action": "s3:*",
+         "Resource": "*"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "SCPs limit the principals of their own account. The caller lives in another account.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-121",
+  "title": "RCP and an outside caller",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:root"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ],
+   "rcp": [
+    {
+     "account": "111111111111",
+     "level": "root",
+     "documents": [
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*",
+         "Principal": "*"
+        }
+       ]
+      },
+      {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Deny",
+         "Principal": "*",
+         "Action": "s3:*",
+         "Resource": "*",
+         "Condition": {
+          "StringNotEqualsIfExists": {
+           "aws:PrincipalOrgID": "o-1"
+          },
+          "BoolIfExists": {
+           "aws:PrincipalIsAWSService": "false"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:PrincipalOrgID": "o-2",
+    "aws:PrincipalIsAWSService": "false"
+   }
+  },
+  "expected": "denied",
+  "reason": "RCPs protect resources of the account from every caller, including outsiders. This is the usual organization fence.",
+  "source_url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-122",
+  "title": "Principal * limited to the organization",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*",
+        "Condition": {
+         "StringEquals": {
+          "aws:PrincipalOrgID": "o-1"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:PrincipalOrgID": "o-1"
+   }
+  },
+  "expected": "allowed",
+  "reason": "The caller's account is in o-1 and its identity policy allows the action, so every such role in the organization can read.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalorgid",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-123",
+  "title": "KMS key shared through RAM",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    },
+    {
+     "attached_to": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": [
+         "kms:Encrypt",
+         "kms:Decrypt",
+         "kms:DescribeKey"
+        ],
+        "Resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+       }
+      ]
+     },
+     "name": "AWS_RAM"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "Since November 2026 a key can have a second policy named AWS_RAM. Either policy can allow. Reading only 'default' gives the wrong answer.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-sharing-ram.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-124",
+  "title": "Default key policy denies what RAM allows",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "kms:Decrypt",
+       "Resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       },
+       {
+        "Effect": "Deny",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:Decrypt",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    },
+    {
+     "attached_to": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": [
+         "kms:Encrypt",
+         "kms:Decrypt",
+         "kms:DescribeKey"
+        ],
+        "Resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+       }
+      ]
+     },
+     "name": "AWS_RAM"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:Decrypt",
+   "resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Both key policies are evaluated together, so a Deny in 'default' beats the Allow in AWS_RAM.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/policy-evaluation.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-125",
+  "title": "KMS action that never works across accounts",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "kms:*",
+       "Resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:root"
+        },
+        "Action": "kms:*",
+        "Resource": "*"
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "kms:ScheduleKeyDeletion",
+   "resource": "arn:aws:kms:us-east-1:222222222222:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Across accounts only a short list of KMS actions works. Deleting a key is not on it, whatever the policies say.",
+  "source_url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-126",
+  "title": "Other account's object encrypted with aws/s3",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": [
+        "s3:GetObject",
+        "kms:Decrypt"
+       ],
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::partner-data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:role/app"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::partner-data/*"
+       }
+      ]
+     }
+    },
+    {
+     "attached_to": "arn:aws:kms:us-east-1:222222222222:key/aws-managed-s3",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "*"
+        },
+        "Action": "kms:Decrypt",
+        "Resource": "*",
+        "Condition": {
+         "StringEquals": {
+          "kms:CallerAccount": "222222222222",
+          "kms:ViaService": "s3.us-east-1.amazonaws.com"
+         }
+        }
+       }
+      ]
+     },
+     "name": "default"
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::partner-data/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "kms:Decrypt",
+     "resource": "arn:aws:kms:us-east-1:222222222222:key/aws-managed-s3",
+     "via_service": true,
+     "context": {
+      "kms:ViaService": "s3.us-east-1.amazonaws.com",
+      "kms:CallerAccount": "111111111111"
+     }
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "The AWS managed key accepts only callers of its own account, and its policy cannot be changed.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "account": "222222222222",
+    "object_encryption": "SSE-KMS with aws/s3"
+   }
+  }
+ },
+ {
+  "id": "CASE-127",
+  "title": "SQS action that never works across accounts",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "sqs:*",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:sqs:us-east-1:111111111111:jobs",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:role/partner"
+        },
+        "Action": "sqs:*",
+        "Resource": "arn:aws:sqs:us-east-1:111111111111:jobs"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "sqs:SetQueueAttributes",
+   "resource": "arn:aws:sqs:us-east-1:111111111111:jobs",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "AWS lists SQS actions for which cross-account permission has no effect. SetQueueAttributes is one of them.",
+  "source_url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-limitations-of-custom-policies.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-128",
+  "title": "Public policy, RestrictPublicBuckets on",
+  "level": 6,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "anonymous",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "The policy is public, and RestrictPublicBuckets shuts out everyone except AWS services and the owner's account.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "block_public_access": {
+     "BlockPublicAcls": false,
+     "IgnorePublicAcls": false,
+     "BlockPublicPolicy": false,
+     "RestrictPublicBuckets": true
+    }
+   }
+  }
+ },
+ {
+  "id": "CASE-129",
+  "title": "One public statement closes the partner's door too",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/public/*"
+       },
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:role/partner"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/shared/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/shared/x",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "One public statement makes the whole policy public. RestrictPublicBuckets then blocks all other accounts, also the partner named in a non-public statement.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "block_public_access": {
+     "BlockPublicAcls": false,
+     "IgnorePublicAcls": false,
+     "BlockPublicPolicy": false,
+     "RestrictPublicBuckets": true
+    }
+   }
+  }
+ },
+ {
+  "id": "CASE-130",
+  "title": "BlockPublicPolicy switched on later",
+  "level": 6,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::data/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "anonymous",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "allowed",
+  "reason": "BlockPublicPolicy only rejects new public policies. The one that is already there keeps working.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "block_public_access": {
+     "BlockPublicAcls": false,
+     "IgnorePublicAcls": false,
+     "BlockPublicPolicy": true,
+     "RestrictPublicBuckets": false
+    }
+   }
+  }
+ },
+ {
+  "id": "CASE-131",
+  "title": "Public ACL on a bucket with ACLs disabled",
+  "level": 6,
+  "policies": {},
+  "request": {
+   "principal": "anonymous",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "With BucketOwnerEnforced, ACLs no longer grant anything.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html",
+  "basis": "documented",
+  "facts": {
+   "bucket": {
+    "object_ownership": "BucketOwnerEnforced",
+    "acl": "public-read"
+   }
+  }
+ },
+ {
+  "id": "CASE-132",
+  "title": "Access point allows, bucket does not",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:us-east-1:111111111111:accesspoint/partner-ap",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::222222222222:role/partner"
+        },
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:us-east-1:111111111111:accesspoint/partner-ap/object/*"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::222222222222:role/partner",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:us-east-1:111111111111:accesspoint/partner-ap/object/a.csv",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "s3:GetObject",
+     "resource": "arn:aws:s3:::data/a.csv"
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "Access point and bucket must both allow. The bucket policy says nothing about the partner or the access point.",
+  "source_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-133",
+  "title": "Endpoint policy blocks on the instance",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "vpce": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+       "arn:aws:s3:::logs",
+       "arn:aws:s3:::logs/*"
+      ]
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": "vpce-1"
+   }
+  },
+  "expected": "denied",
+  "reason": "The traffic goes through an endpoint whose policy allows only the logs bucket.",
+  "source_url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html",
+  "basis": "documented",
+  "facts": {
+   "position": "on instance, through endpoint"
+  }
+ },
+ {
+  "id": "CASE-134",
+  "title": "The same endpoint policy after the credentials are copied",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "vpce": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+       "arn:aws:s3:::logs",
+       "arn:aws:s3:::logs/*"
+      ]
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": null
+   }
+  },
+  "expected": "allowed",
+  "reason": "Elsewhere the attacker does not use that endpoint, so its policy is never checked. An endpoint policy does not contain stolen credentials.",
+  "source_url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html",
+  "basis": "derived",
+  "facts": {
+   "position": "off instance"
+  }
+ },
+ {
+  "id": "CASE-135",
+  "title": "An endpoint policy with a Deny",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "vpce": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "*",
+      "Resource": "*"
+     },
+     {
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": "*",
+      "Condition": {
+       "StringNotEquals": {
+        "aws:ResourceAccount": "222222222222"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": "vpce-1",
+    "aws:ResourceAccount": "111111111111"
+   }
+  },
+  "expected": "denied",
+  "reason": "An endpoint policy can hold a Deny too. This one blocks every bucket outside account 222222222222.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html",
+  "basis": "documented",
+  "facts": {
+   "position": "on instance, through endpoint"
+  }
+ },
+ {
+  "id": "CASE-136",
+  "title": "Gateway endpoint policy that names the account",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*"
+      }
+     ]
+    }
+   ],
+   "vpce": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Principal": {
+       "AWS": "111111111111"
+      },
+      "Action": "s3:*",
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {
+    "aws:SourceVpce": "vpce-1"
+   }
+  },
+  "expected": "denied",
+  "reason": "In gateway endpoint policies (S3, DynamoDB) an account as Principal means only its root user. Use Principal * with aws:PrincipalArn.",
+  "source_url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html#vpc-endpoint-policies-gateway",
+  "basis": "documented",
+  "facts": {
+   "endpoint_type": "gateway"
+  }
+ },
+ {
+  "id": "CASE-137",
+  "title": "Public function URL with half of the permissions",
+  "level": 6,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "lambda:InvokeFunctionUrl",
+        "Resource": "arn:aws:lambda:us-east-1:111111111111:function:billing"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "anonymous",
+   "action": "lambda:InvokeFunctionUrl",
+   "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing",
+   "context": {},
+   "also_requires": [
+    {
+     "action": "lambda:InvokeFunction",
+     "resource": "arn:aws:lambda:us-east-1:111111111111:function:billing"
+    }
+   ]
+  },
+  "expected": "denied",
+  "reason": "Function URLs created since October 2025 need lambda:InvokeFunctionUrl and lambda:InvokeFunction.",
+  "source_url": "https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html",
+  "basis": "documented"
+ },
+ {
+  "id": "CASE-138",
+  "title": "Trust policy names a user whose boundary lacks sts:AssumeRole",
+  "level": 6,
+  "policies": {
+   "resource": [
+    {
+     "attached_to": "arn:aws:iam::111111111111:role/admin",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::111111111111:user/alice"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    }
+   ],
+   "boundary": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Effect": "Allow",
+      "Action": [
+       "sqs:*",
+       "ec2:*"
+      ],
+      "Resource": "*"
+     }
+    ]
+   }
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:user/alice",
+   "action": "sts:AssumeRole",
+   "resource": "arn:aws:iam::111111111111:role/admin",
+   "context": {}
+  },
+  "expected": "unknown",
+  "reason": "AWS documents both answers. The evaluation rules say a grant to a user ARN skips the boundary; the trust policy page says the boundary must allow sts:AssumeRole.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_update-role-trust-policy.html",
+  "basis": "conflict",
+  "missing": [
+   "a real test: AWS pages disagree"
+  ],
+  "also_see": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "id": "CASE-139",
+  "title": "Two unknowns that cannot both be true",
+  "level": 6,
+  "policies": {
+   "identity": [
+    {
+     "Version": "2012-10-17",
+     "Statement": [
+      {
+       "Effect": "Allow",
+       "Action": "s3:GetObject",
+       "Resource": "*",
+       "Condition": {
+        "StringEquals": {
+         "aws:SourceVpce": "vpce-1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "resource": [
+    {
+     "attached_to": "arn:aws:s3:::data",
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Deny",
+        "Principal": "*",
+        "Action": "s3:*",
+        "Resource": [
+         "arn:aws:s3:::data",
+         "arn:aws:s3:::data/*"
+        ],
+        "Condition": {
+         "StringNotEquals": {
+          "aws:SourceVpce": "vpce-2"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "request": {
+   "principal": "arn:aws:iam::111111111111:role/app",
+   "action": "s3:GetObject",
+   "resource": "arn:aws:s3:::data/a.csv",
+   "context": {}
+  },
+  "expected": "denied",
+  "reason": "Through vpce-1 the Deny applies, and through any other endpoint or none the Allow is missing. No value works. A simple evaluator says unknown, which is safe but less exact.",
+  "source_url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+  "basis": "derived",
+  "acceptable": [
+   "unknown"
+  ]
+ }
+]

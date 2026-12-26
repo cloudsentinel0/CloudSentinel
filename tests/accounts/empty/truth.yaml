@@ -1,0 +1,3 @@
+# Nothing to reach, so no pairs. The network lets the internet in, but nobody is home.
+starts: [internet, anyone]
+pairs: []

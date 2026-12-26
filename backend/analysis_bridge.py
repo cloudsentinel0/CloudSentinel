@@ -13,8 +13,8 @@ BASE_DIR = Path(__file__).resolve().parent          # backend/
 PROJECT_ROOT = BASE_DIR.parent                       # CloudSentinel/
 SKILLS_DIR = BASE_DIR / "skills"
 
-AGENTS_PATH = PROJECT_ROOT / "AGENTS.md"
-CLAUDE_PATH = PROJECT_ROOT / "CLAUDE.md"
+AGENTS_PATH = BASE_DIR / "analyst_prompt.md"
+CLAUDE_PATH = BASE_DIR / "analyst_prompt.md"
 COMMON_PATTERNS_PATH = PROJECT_ROOT / "common_patterns.md"
 SERVICE_SKILL_PATHS = {
     "ec2": SKILLS_DIR / "ec2_skill.md",

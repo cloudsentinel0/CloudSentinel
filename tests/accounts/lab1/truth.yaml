@@ -1,0 +1,10 @@
+# Every start and every target is listed, by hand. A missing pair fails the test.
+# Whoever has an AWS account is on the internet too, so `anyone` gets everything that `internet` gets.
+starts: [internet, anyone]
+pairs:
+  - {from: internet, gets: reads, to: acme-customer-records-prod-111122223333-us-east-1, answer: path}
+  - {from: internet, gets: reads, to: acme-payments-backups-prod-111122223333-us-east-1, answer: path}
+  - {from: internet, gets: reads, to: acme-edge-logs-prod-111122223333-us-east-1, answer: no path, why: "the role's policy doesn't name it, and it has no policy of its own"}
+  - {from: anyone, gets: reads, to: acme-customer-records-prod-111122223333-us-east-1, answer: path}
+  - {from: anyone, gets: reads, to: acme-payments-backups-prod-111122223333-us-east-1, answer: path}
+  - {from: anyone, gets: reads, to: acme-edge-logs-prod-111122223333-us-east-1, answer: no path, why: "it has no policy of its own"}

@@ -1,0 +1,3351 @@
+{
+  "components": {
+    "schemas": {
+      "Accepted": {
+        "description": "The person said yes to it. `holds` is False when its evidence changed since then: it counts again.",
+        "properties": {
+          "holds": {
+            "title": "Holds",
+            "type": "boolean"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "on": {
+            "format": "date-time",
+            "title": "On",
+            "type": "string"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "note",
+          "holds",
+          "say"
+        ],
+        "title": "Accepted",
+        "type": "object"
+      },
+      "AccountLine": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/ScannedRegion"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "regions"
+        ],
+        "title": "AccountLine",
+        "type": "object"
+      },
+      "Behind": {
+        "properties": {
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "important": {
+            "title": "Important",
+            "type": "boolean"
+          },
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          }
+        },
+        "required": [
+          "thing",
+          "how",
+          "important"
+        ],
+        "title": "Behind",
+        "type": "object"
+      },
+      "BucketView": {
+        "properties": {
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "path",
+              "possible",
+              "open",
+              "closed",
+              "quiet"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "who": {
+            "items": {
+              "$ref": "#/components/schemas/Behind"
+            },
+            "title": "Who",
+            "type": "array"
+          }
+        },
+        "required": [
+          "thing",
+          "state",
+          "title",
+          "say",
+          "who",
+          "paths",
+          "findings",
+          "next"
+        ],
+        "title": "BucketView",
+        "type": "object"
+      },
+      "CallLine": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "say",
+          "answered",
+          "missed"
+        ],
+        "title": "CallLine",
+        "type": "object"
+      },
+      "Check": {
+        "properties": {
+          "answer": {
+            "enum": [
+              "allowed",
+              "unknown",
+              "denied"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/Missing"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "proofs": {
+            "items": {
+              "$ref": "#/components/schemas/Proof"
+            },
+            "title": "Proofs",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "say",
+          "answer",
+          "proofs",
+          "missing"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "CheckIn": {
+        "properties": {
+          "profile": {
+            "maxLength": 200,
+            "title": "Profile",
+            "type": "string"
+          },
+          "region": {
+            "maxLength": 30,
+            "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]{1,2}$",
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "region"
+        ],
+        "title": "CheckIn",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "kind": {
+            "enum": [
+              "user",
+              "role",
+              "federated"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_scan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "regions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RegionLine"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regions"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceLine"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "who": {
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "number",
+          "name",
+          "who",
+          "kind",
+          "hint",
+          "region",
+          "regions",
+          "services",
+          "last_scan"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CodeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "CodeIn",
+        "type": "object"
+      },
+      "Comparison": {
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "gone": {
+            "items": {
+              "$ref": "#/components/schemas/GonePath"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "new": {
+            "items": {
+              "type": "string"
+            },
+            "title": "New",
+            "type": "array"
+          },
+          "not_checked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Checked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "before",
+          "new",
+          "gone",
+          "changed",
+          "not_checked"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Coverage": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/CallLine"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "missing_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Permissions",
+            "type": "array"
+          },
+          "not_read": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Not Read",
+            "type": "array"
+          },
+          "regions_not_looked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions Not Looked",
+            "type": "array"
+          },
+          "services_not_covered": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Services Not Covered",
+            "type": "array"
+          }
+        },
+        "required": [
+          "calls",
+          "not_read",
+          "missing_permissions",
+          "regions_not_looked",
+          "services_not_covered"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
+      "Done": {
+        "description": "`analysis` is the result to go to. There is none before step 17.",
+        "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis"
+          },
+          "kind": {
+            "const": "done",
+            "default": "done",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "Done",
+        "type": "object"
+      },
+      "DoorView": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "answer": {
+            "enum": [
+              "allowed",
+              "unknown",
+              "denied"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "maybe": {
+            "items": {
+              "$ref": "#/components/schemas/PortView"
+            },
+            "title": "Maybe",
+            "type": "array"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/PortView"
+            },
+            "title": "Ports",
+            "type": "array"
+          },
+          "shut_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shut By"
+          }
+        },
+        "required": [
+          "kind",
+          "address",
+          "ports",
+          "maybe",
+          "answer",
+          "shut_by",
+          "checks"
+        ],
+        "title": "DoorView",
+        "type": "object"
+      },
+      "Event": {
+        "discriminator": {
+          "mapping": {
+            "done": "#/components/schemas/Done",
+            "failed": "#/components/schemas/Failed",
+            "picture": "#/components/schemas/PictureGrew",
+            "reply": "#/components/schemas/ReplyCame",
+            "round": "#/components/schemas/Round",
+            "settling": "#/components/schemas/Settling",
+            "started": "#/components/schemas/Started",
+            "stopped": "#/components/schemas/StoppedEarly",
+            "waiting": "#/components/schemas/Waiting"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Started"
+          },
+          {
+            "$ref": "#/components/schemas/Round"
+          },
+          {
+            "$ref": "#/components/schemas/ReplyCame"
+          },
+          {
+            "$ref": "#/components/schemas/PictureGrew"
+          },
+          {
+            "$ref": "#/components/schemas/Waiting"
+          },
+          {
+            "$ref": "#/components/schemas/Settling"
+          },
+          {
+            "$ref": "#/components/schemas/Done"
+          },
+          {
+            "$ref": "#/components/schemas/StoppedEarly"
+          },
+          {
+            "$ref": "#/components/schemas/Failed"
+          }
+        ]
+      },
+      "Failed": {
+        "properties": {
+          "kind": {
+            "const": "failed",
+            "default": "failed",
+            "title": "Kind",
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          }
+        },
+        "required": [
+          "problem"
+        ],
+        "title": "Failed",
+        "type": "object"
+      },
+      "Finding": {
+        "properties": {
+          "accepted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Accepted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "enum": [
+              "first",
+              "new",
+              "same",
+              "changed",
+              "came_back",
+              "newly_visible",
+              "rule_change"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "fixes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "thing",
+          "title",
+          "say",
+          "severity",
+          "checks",
+          "fixes",
+          "change",
+          "accepted"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "Gap": {
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "means": {
+            "default": "",
+            "title": "Means",
+            "type": "string"
+          },
+          "permission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "boolean"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "refused",
+          "count",
+          "cause",
+          "permission",
+          "means"
+        ],
+        "title": "Gap",
+        "type": "object"
+      },
+      "GonePath": {
+        "properties": {
+          "path_key": {
+            "title": "Path Key",
+            "type": "string"
+          },
+          "proofs": {
+            "items": {
+              "$ref": "#/components/schemas/Proof"
+            },
+            "title": "Proofs",
+            "type": "array"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "changed",
+              "rule_change"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path_key",
+          "title",
+          "why",
+          "say",
+          "proofs"
+        ],
+        "title": "GonePath",
+        "type": "object"
+      },
+      "GroupLine": {
+        "description": "Paths that are alike and become one row. It opens.",
+        "properties": {
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "paths"
+        ],
+        "title": "GroupLine",
+        "type": "object"
+      },
+      "IdentityView": {
+        "properties": {
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "reaches": {
+            "items": {
+              "$ref": "#/components/schemas/Behind"
+            },
+            "title": "Reaches",
+            "type": "array"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "path",
+              "possible",
+              "open",
+              "closed",
+              "quiet"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "ways_in": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Ways In",
+            "type": "array"
+          }
+        },
+        "required": [
+          "thing",
+          "state",
+          "title",
+          "say",
+          "ways_in",
+          "reaches",
+          "paths",
+          "findings",
+          "next"
+        ],
+        "title": "IdentityView",
+        "type": "object"
+      },
+      "JsonValue": {},
+      "Kind": {
+        "enum": [
+          "internet",
+          "anyone",
+          "outsider",
+          "server",
+          "role",
+          "user",
+          "user_group",
+          "policy",
+          "access_key",
+          "login",
+          "account",
+          "bucket",
+          "secret",
+          "parameter",
+          "database",
+          "table",
+          "disk",
+          "snapshot",
+          "image",
+          "key",
+          "function",
+          "template",
+          "server_group",
+          "stack",
+          "cluster",
+          "service",
+          "security_group",
+          "network",
+          "load_balancer"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "MarkIn": {
+        "description": "What it was said about is worked out here. The page can't say what the evidence was.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "important",
+              "not_important",
+              "accepted",
+              "i_fixed_it",
+              "website",
+              "audit_log"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "kind"
+        ],
+        "title": "MarkIn",
+        "type": "object"
+      },
+      "MarkOut": {
+        "properties": {
+          "result_changed": {
+            "title": "Result Changed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "result_changed"
+        ],
+        "title": "MarkOut",
+        "type": "object"
+      },
+      "MarkView": {
+        "description": "Shown, so that it can be taken back.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "important",
+              "not_important",
+              "accepted",
+              "i_fixed_it",
+              "website",
+              "audit_log"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "kind",
+          "name",
+          "note",
+          "created_at"
+        ],
+        "title": "MarkView",
+        "type": "object"
+      },
+      "Missing": {
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "step",
+              "account"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "settle_by": {
+            "title": "Settle By",
+            "type": "string"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "cause",
+          "scope",
+          "settle_by"
+        ],
+        "title": "Missing",
+        "type": "object"
+      },
+      "Notice": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "settle_by": {
+            "title": "Settle By",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "settle_by"
+        ],
+        "title": "Notice",
+        "type": "object"
+      },
+      "OpenEnd": {
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "permission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission"
+          },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "cause",
+          "permission"
+        ],
+        "title": "OpenEnd",
+        "type": "object"
+      },
+      "Path": {
+        "properties": {
+          "accepted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Accepted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "also": {
+            "items": {
+              "$ref": "#/components/schemas/Thing"
+            },
+            "title": "Also",
+            "type": "array"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "change": {
+            "enum": [
+              "first",
+              "new",
+              "same",
+              "changed",
+              "came_back",
+              "newly_visible",
+              "rule_change"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "fixes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
+          "oldest_fact": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Fact"
+          },
+          "pair_key": {
+            "title": "Pair Key",
+            "type": "string"
+          },
+          "path_key": {
+            "title": "Path Key",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "possible"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "through_server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Through Server"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unknowns": {
+            "items": {
+              "$ref": "#/components/schemas/Missing"
+            },
+            "title": "Unknowns",
+            "type": "array"
+          },
+          "variant_key": {
+            "title": "Variant Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_key",
+          "path_key",
+          "pair_key",
+          "title",
+          "start",
+          "target",
+          "status",
+          "severity",
+          "steps",
+          "assumptions",
+          "unknowns",
+          "also",
+          "through_server",
+          "fixes",
+          "oldest_fact",
+          "change",
+          "accepted"
+        ],
+        "title": "Path",
+        "type": "object"
+      },
+      "PathLine": {
+        "properties": {
+          "accepted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Accepted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assumptions": {
+            "title": "Assumptions",
+            "type": "integer"
+          },
+          "change": {
+            "enum": [
+              "first",
+              "new",
+              "same",
+              "changed",
+              "came_back",
+              "newly_visible",
+              "rule_change"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "path_key": {
+            "title": "Path Key",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "possible"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "through_server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Through Server"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "variant_key": {
+            "title": "Variant Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path_key",
+          "variant_key",
+          "title",
+          "start",
+          "target",
+          "status",
+          "severity",
+          "steps",
+          "assumptions",
+          "through_server",
+          "change",
+          "accepted"
+        ],
+        "title": "PathLine",
+        "type": "object"
+      },
+      "PathPage": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "gone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gone"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PathSeen"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkView"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "path_key": {
+            "title": "Path Key",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/Path"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path_key",
+          "region",
+          "as_of",
+          "paths",
+          "gone",
+          "marks",
+          "history"
+        ],
+        "title": "PathPage",
+        "type": "object"
+      },
+      "PathSeen": {
+        "description": "One scan that saw it.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "scan": {
+            "title": "Scan",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "possible"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan",
+          "region",
+          "as_of",
+          "status",
+          "severity"
+        ],
+        "title": "PathSeen",
+        "type": "object"
+      },
+      "PictureGrew": {
+        "properties": {
+          "kind": {
+            "const": "picture",
+            "default": "picture",
+            "title": "Kind",
+            "type": "string"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/SeenThing"
+            },
+            "title": "Things",
+            "type": "array"
+          }
+        },
+        "required": [
+          "things",
+          "more"
+        ],
+        "title": "PictureGrew",
+        "type": "object"
+      },
+      "PortView": {
+        "properties": {
+          "ports": {
+            "title": "Ports",
+            "type": "string"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ports",
+          "sources"
+        ],
+        "title": "PortView",
+        "type": "object"
+      },
+      "Problem": {
+        "description": "The one shape of every error that leaves the backend: in replies, in live events and saved with a scan.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command"
+          },
+          "do": {
+            "title": "Do",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "scan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "what",
+          "do"
+        ],
+        "title": "Problem",
+        "type": "object"
+      },
+      "ProfileLine": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "login",
+              "sso",
+              "keys",
+              "role",
+              "process",
+              "environment"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "region"
+        ],
+        "title": "ProfileLine",
+        "type": "object"
+      },
+      "Proof": {
+        "properties": {
+          "ask": {
+            "title": "Ask",
+            "type": "string"
+          },
+          "pointer": {
+            "title": "Pointer",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "reply_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "ask",
+          "pointer",
+          "reply_id",
+          "read_at"
+        ],
+        "title": "Proof",
+        "type": "object"
+      },
+      "RegionLine": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "on"
+        ],
+        "title": "RegionLine",
+        "type": "object"
+      },
+      "ReplyCame": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "call": {
+            "title": "Call",
+            "type": "string"
+          },
+          "kind": {
+            "const": "reply",
+            "default": "reply",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ms": {
+            "title": "Ms",
+            "type": "integer"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "call",
+          "about",
+          "status",
+          "rows",
+          "ms"
+        ],
+        "title": "ReplyCame",
+        "type": "object"
+      },
+      "ReplyPiece": {
+        "description": "The place in a saved reply that one proof is about. Logins were taken out before it was saved.",
+        "properties": {
+          "ask": {
+            "title": "Ask",
+            "type": "string"
+          },
+          "found": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "pointer": {
+            "title": "Pointer",
+            "type": "string"
+          },
+          "read_at": {
+            "format": "date-time",
+            "title": "Read At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "too_long": {
+            "title": "Too Long",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "ask",
+          "status",
+          "read_at",
+          "pointer",
+          "found",
+          "too_long"
+        ],
+        "title": "ReplyPiece",
+        "type": "object"
+      },
+      "ResultView": {
+        "description": "`Result` with servers and paths in short, so that it stays small with thousands of them.",
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/BucketView"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupLine"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "identities": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityView"
+            },
+            "title": "Identities",
+            "type": "array"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkView"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "open_ends": {
+            "items": {
+              "$ref": "#/components/schemas/OpenEnd"
+            },
+            "title": "Open Ends",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/PathLine"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerLine"
+            },
+            "title": "Servers",
+            "type": "array"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "region",
+          "service",
+          "scan_id",
+          "as_of",
+          "complete",
+          "notices",
+          "servers",
+          "paths",
+          "groups",
+          "buckets",
+          "identities",
+          "findings",
+          "open_ends",
+          "marks",
+          "comparison"
+        ],
+        "title": "ResultView",
+        "type": "object"
+      },
+      "Round": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "round",
+            "default": "round",
+            "title": "Kind",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "calls",
+          "why"
+        ],
+        "title": "Round",
+        "type": "object"
+      },
+      "ScanIn": {
+        "properties": {
+          "profile": {
+            "maxLength": 200,
+            "title": "Profile",
+            "type": "string"
+          },
+          "region": {
+            "maxLength": 30,
+            "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]{1,2}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "service": {
+            "enum": [
+              "ec2",
+              "s3",
+              "iam"
+            ],
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "region",
+          "service"
+        ],
+        "title": "ScanIn",
+        "type": "object"
+      },
+      "ScanLine": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "calls": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Calls",
+            "type": "object"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "paths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paths"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "done",
+              "partial",
+              "stopped",
+              "failed",
+              "interrupted"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "account",
+          "service",
+          "region",
+          "status",
+          "started_at",
+          "ended_at",
+          "rounds",
+          "calls",
+          "paths",
+          "problem"
+        ],
+        "title": "ScanLine",
+        "type": "object"
+      },
+      "ScannedRegion": {
+        "properties": {
+          "last_scan": {
+            "$ref": "#/components/schemas/ScanLine"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "last_scan"
+        ],
+        "title": "ScannedRegion",
+        "type": "object"
+      },
+      "SeenThing": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "network",
+              "server",
+              "load_balancer",
+              "role",
+              "bucket"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Of"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "of"
+        ],
+        "title": "SeenThing",
+        "type": "object"
+      },
+      "ServerLine": {
+        "properties": {
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "path",
+              "possible",
+              "open",
+              "closed",
+              "quiet"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "thing",
+          "running",
+          "state",
+          "title",
+          "say",
+          "paths",
+          "findings",
+          "next"
+        ],
+        "title": "ServerLine",
+        "type": "object"
+      },
+      "ServerPage": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/Path"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "server": {
+            "$ref": "#/components/schemas/ServerView"
+          }
+        },
+        "required": [
+          "region",
+          "as_of",
+          "server",
+          "paths",
+          "findings"
+        ],
+        "title": "ServerPage",
+        "type": "object"
+      },
+      "ServerView": {
+        "properties": {
+          "behind": {
+            "items": {
+              "$ref": "#/components/schemas/Behind"
+            },
+            "title": "Behind",
+            "type": "array"
+          },
+          "doors": {
+            "items": {
+              "$ref": "#/components/schemas/DoorView"
+            },
+            "title": "Doors",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Thing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "path",
+              "possible",
+              "open",
+              "closed",
+              "quiet"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thing",
+          "state",
+          "title",
+          "say",
+          "running",
+          "doors",
+          "role",
+          "behind",
+          "paths",
+          "findings",
+          "next"
+        ],
+        "title": "ServerView",
+        "type": "object"
+      },
+      "ServiceLine": {
+        "properties": {
+          "id": {
+            "enum": [
+              "ec2",
+              "s3",
+              "iam"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "ready"
+        ],
+        "title": "ServiceLine",
+        "type": "object"
+      },
+      "Settling": {
+        "properties": {
+          "kind": {
+            "const": "settling",
+            "default": "settling",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "Settling",
+        "type": "object"
+      },
+      "Severity": {
+        "properties": {
+          "impact": {
+            "title": "Impact",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "likelihood": {
+            "title": "Likelihood",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "likelihood",
+          "impact",
+          "reasons"
+        ],
+        "title": "Severity",
+        "type": "object"
+      },
+      "Started": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "kind": {
+            "const": "started",
+            "default": "started",
+            "title": "Kind",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "scan": {
+            "title": "Scan",
+            "type": "string"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan",
+          "account",
+          "service",
+          "region"
+        ],
+        "title": "Started",
+        "type": "object"
+      },
+      "Step": {
+        "properties": {
+          "assumes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumes"
+          },
+          "changes": {
+            "title": "Changes",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "destructive": {
+            "title": "Destructive",
+            "type": "boolean"
+          },
+          "gives": {
+            "title": "Gives",
+            "type": "string"
+          },
+          "learn_more": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Learn More",
+            "type": "array"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "things": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Thing"
+            },
+            "title": "Things",
+            "type": "object"
+          }
+        },
+        "required": [
+          "rule",
+          "say",
+          "source",
+          "target",
+          "gives",
+          "things",
+          "checks",
+          "assumes",
+          "changes",
+          "destructive",
+          "learn_more"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
+      "StoppedEarly": {
+        "description": "By the person, or by a sign-in that ended. Then `problem` says how to go on.",
+        "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis"
+          },
+          "kind": {
+            "const": "stopped",
+            "default": "stopped",
+            "title": "Kind",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "StoppedEarly",
+        "type": "object"
+      },
+      "Thing": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "stable_id": {
+            "title": "Stable Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "account",
+          "region",
+          "stable_id"
+        ],
+        "title": "Thing",
+        "type": "object"
+      },
+      "Waiting": {
+        "properties": {
+          "kind": {
+            "const": "waiting",
+            "default": "waiting",
+            "title": "Kind",
+            "type": "string"
+          },
+          "lane": {
+            "title": "Lane",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lane",
+          "seconds"
+        ],
+        "title": "Waiting",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "CloudSentinel",
+    "version": "0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/accounts": {
+      "get": {
+        "description": "Newest scan first, accounts and regions alike.",
+        "operationId": "accounts_api_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountLine"
+                  },
+                  "title": "Response Accounts Api Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Accounts"
+      }
+    },
+    "/api/accounts/{account}/coverage": {
+      "get": {
+        "description": "With what each gap means, once the newest scan has a result.",
+        "operationId": "what_we_read_api_accounts__account__coverage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "title": "Region",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coverage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "What We Read"
+      }
+    },
+    "/api/accounts/{account}/export": {
+      "get": {
+        "operationId": "export_api_accounts__account__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "title": "Region",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "md"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Export"
+      }
+    },
+    "/api/accounts/{account}/marks": {
+      "delete": {
+        "operationId": "remove_one_api_accounts__account__marks_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "title": "Subject",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "important",
+                "not_important",
+                "accepted",
+                "i_fixed_it",
+                "website",
+                "audit_log"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Remove One"
+      },
+      "put": {
+        "description": "Works the last result out again from what is saved. It calls no AWS.",
+        "operationId": "set_one_api_accounts__account__marks_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Set One"
+      }
+    },
+    "/api/accounts/{account}/paths/{path_key}": {
+      "get": {
+        "description": "A path that is gone still answers.",
+        "operationId": "path_api_accounts__account__paths__path_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "path_key",
+            "required": true,
+            "schema": {
+              "title": "Path Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Path"
+      }
+    },
+    "/api/accounts/{account}/result": {
+      "get": {
+        "operationId": "result_api_accounts__account__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "title": "Region",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Result"
+      }
+    },
+    "/api/accounts/{account}/servers/{server}": {
+      "get": {
+        "operationId": "server_api_accounts__account__servers__server__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "title": "Account",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "server",
+            "required": true,
+            "schema": {
+              "title": "Server",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Server"
+      }
+    },
+    "/api/check": {
+      "post": {
+        "description": "Two calls to AWS. Nothing is saved.",
+        "operationId": "check_api_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Check"
+      }
+    },
+    "/api/profiles": {
+      "get": {
+        "operationId": "profiles_api_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileLine"
+                  },
+                  "title": "Response Profiles Api Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Profiles"
+      }
+    },
+    "/api/replies/{reply}": {
+      "get": {
+        "operationId": "piece_api_replies__reply__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reply",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Reply",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pointer",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Pointer",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyPiece"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Piece"
+      }
+    },
+    "/api/scans": {
+      "get": {
+        "operationId": "all_scans_api_scans_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScanLine"
+                  },
+                  "title": "Response All Scans Api Scans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "All Scans"
+      },
+      "post": {
+        "operationId": "start_api_scans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanLine"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Start"
+      }
+    },
+    "/api/scans/{scan}": {
+      "get": {
+        "operationId": "one_api_scans__scan__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan",
+            "required": true,
+            "schema": {
+              "title": "Scan",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanLine"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "One"
+      }
+    },
+    "/api/scans/{scan}/events": {
+      "get": {
+        "operationId": "events_api_scans__scan__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan",
+            "required": true,
+            "schema": {
+              "title": "Scan",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Events"
+      }
+    },
+    "/api/scans/{scan}/stop": {
+      "post": {
+        "operationId": "stop_api_scans__scan__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan",
+            "required": true,
+            "schema": {
+              "title": "Scan",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanLine"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Stop"
+      }
+    },
+    "/api/session": {
+      "post": {
+        "operationId": "session_api_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Session"
+      }
+    }
+  }
+}

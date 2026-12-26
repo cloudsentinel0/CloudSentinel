@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["**", "!src/api/types.ts", "!src/api/openapi.json", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "complexity": { "noImportantStyles": "off" },
+      "a11y": { "noNoninteractiveTabindex": "off" },
+      "security": { "noDangerouslySetInnerHtml": "error" }
+    }
+  }
+}
