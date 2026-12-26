@@ -80,13 +80,14 @@ def holds(conditions, request) -> Answer     # one table of operators, no code p
 
 # iam/principals.py (step 11)
 class Grant(StrEnum): DIRECT; ROLE; ACCOUNT
-def grant(statement: Statement, caller: Caller, owner: str) -> Grant | None
+def names(statement: Statement, caller: Caller, how: frozenset[Grant], *, bounded=False) -> Answer     # three answers: we may not know the session
 
 # iam/decide.py (step 11, finished in step 12)
 class Policies:                              # every field can be Unread
     identity: tuple[Policy, ...]; boundary: Policy | None; session: tuple[Policy, ...]
     scps: tuple[Level, ...] | None; rcps: tuple[Level, ...] | None         # None = no organization limits here
-    resource: Policy | None; endpoint: Policy | None; grants: tuple[KeyGrant, ...]
+    resource: tuple[Policy, ...]             # a key can have two
+    endpoint: Policy | None; gateway: bool; grants: tuple[KeyGrant, ...]
 def decide(request: Request, policies: Policies) -> Answer
 
 # iam/calls.py (step 12)
@@ -280,6 +281,8 @@ The trickiest ones, with their case number. All 139 are in the file, each with a
 | 123, 124 | Key shared through RAM | Second policy. A Deny in the first one wins |
 | 129 | One public line shuts out the partner too, when `RestrictPublicBuckets` is on | |
 | 133, 134 | An endpoint policy blocks on the server, but not once the login is copied | |
+| new | `NotPrincipal` that names only the role, or only the account | Unknown. AWS asks for both, or the Deny may still hit |
+| new | `Principal: *` with a condition on a role name or tag, and a stranger | A stranger picks names and tags in their own account, but not the account number |
 | 139 | Two unknowns that can't both be true | Only "try all values" finds it. The normal version says unknown, which is safe |
 
 ## 12. Not sure even after reading AWS's pages

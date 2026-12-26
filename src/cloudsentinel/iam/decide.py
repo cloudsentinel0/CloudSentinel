@@ -13,16 +13,42 @@ from cloudsentinel.answers import ALL, ANY, NOT, Answer, Proof, Unread, Value, g
 from .conditions import holds
 from .document import Effect, Policy, Statement
 from .match import action_matches, resource_matches
-from .request import ABSENT, CHOSEN, Carried, Known, Request
+from .principals import ANYHOW, DIRECT, Grant, names
+from .request import ABSENT, CHOSEN, Carried, Known, Place, Request
 
 FREE = {"sts:getcalleridentity", "sts:getsessiontoken"}  # AWS asks no policy about these
 MOST_PICKS = 256
 
 
+RCP_SERVICES = {
+    *("s3", "sts", "sqs", "sns", "kms", "secretsmanager", "dynamodb", "ecr", "logs", "ebs"),
+    *("events", "elasticfilesystem", "aoss", "cognito-idp", "cognito-identity"),
+}
+# Services that aren't here and not known to be free of these limits count as "may be limited"
+NO_RCP = {"lambda", "ec2", "iam", "ssm", "states", "glue", "sagemaker", "ecs", "cloudformation", "rds"}
+
+
+@dataclass(frozen=True, slots=True)
+class Level:
+    """The limits at one place of the organization: the root, a unit, or the account."""
+
+    name: str
+    policies: tuple[Policy, ...]
+
+
 @dataclass(frozen=True, slots=True)
 class Policies:
+    """All that has a say. Every field can be Unread. An empty one means: we looked, and there is none."""
+
     identity: tuple[Policy, ...] | Unread = ()  # of the role or user, for a user also those of the groups
-    # Policies that also have a say, but steps 11 and 12 build the rules for them
+    boundary: Policy | Unread | None = None
+    session: tuple[Policy, ...] | Unread = ()
+    resource: tuple[Policy, ...] | Unread = ()  # of the thing. A key can have two
+    scps: tuple[Level, ...] | Unread | None = None  # of the caller's account. None: there are no limits
+    rcps: tuple[Level, ...] | Unread | None = None  # of the owner's account
+    endpoint: Policy | Unread | None = None  # of the VPC endpoint, only used if the call goes through one
+    gateway: bool = False  # the endpoint is a gateway. Only "*" lets somebody in there
+    # What step 12 builds the rules for
     other_limits: tuple[str, ...] = ()
     other_ways: tuple[str, ...] = ()
 
@@ -43,18 +69,129 @@ def decide(request: Request, policies: Policies) -> Answer:
     return ANY(*answers)
 
 
-def _decide(request: Request, policies: Policies) -> Answer:
-    deny = NOT(_look(policies.identity, "Deny", request))
-    allow = _look(policies.identity, "Allow", request)
-    limits = [unknown(name, "it isn't judged yet") for name in policies.other_limits]
-    ways = [unknown(name, "it isn't judged yet") for name in policies.other_ways]
-    return _blind_if(only_gaps(allow), ALL(deny, *limits, *(ways or [allow])))
+def _decide(q: Request, p: Policies) -> Answer:
+    source = _source(q, p)
+    later = [unknown(name, "it isn't judged yet") for name in p.other_limits]
+    whole = ALL(_no_deny(q, p), _organization(q, p), _endpoint(q, p), source, *later)
+    return _blind_if(only_gaps(source), whole)
 
 
-def _look(some: tuple[Policy, ...] | Unread, effect: Effect, request: Request) -> Answer:
+# ---- 1. one Deny that matches ends it
+
+
+def _no_deny(q: Request, p: Policies) -> Answer:
+    bounded = p.boundary is not None
+    own = (p.identity, p.boundary, p.session)
+    return ALL(
+        *(NOT(_look(some, "Deny", q)) for some in own),
+        NOT(_look(p.resource, "Deny", q, ANYHOW, bounded=bounded)),
+    )
+
+
+# ---- 2. limits. They never give access, but each must say yes
+
+
+def _organization(q: Request, p: Policies) -> Answer:
+    who, answers = q.caller, []
+    if p.scps is not None and who.kind in ("role", "user") and not (who.management or who.service_linked):
+        answers.append(_account_wide(guarded(_levels, p.scps, q)))
+    if p.rcps is not None and not who.service_linked and q.service not in NO_RCP:
+        # Their Allow is always the one of AWS that allows everything, so only a Deny matters
+        limits = _account_wide(NOT(guarded(_forbidden, p.rcps, q)))
+        known = q.service in RCP_SERVICES or limits.value is not Value.DENIED
+        answers.append(limits if known else unknown("organization limits", f"do they cover {q.service}?"))
+    return ALL(*answers)
+
+
+def _forbidden(levels: Iterable[Level], q: Request) -> Answer:
+    return ANY(*(scan(level.policies, "Deny", q) for level in levels))
+
+
+def _levels(levels: Iterable[Level], q: Request) -> Answer:
+    """No level may forbid it, and each one must allow it."""
+    all_ = tuple(levels)
+    allowed = (scan(level.policies, "Allow", q, scoped=False) for level in all_)
+    return ALL(NOT(_forbidden(all_, q)), *(_or_say(a, q, "service control policy") for a in allowed))
+
+
+def _account_wide(answer: Answer) -> Answer:
+    """What we can't read about the organization is one gap for the whole account, not one for each question."""
+    return replace(answer, missing=tuple(replace(m, scope="account") for m in answer.missing))
+
+
+def _endpoint(q: Request, p: Policies) -> Answer:
+    if p.endpoint is None or q.place not in (Place.ENDPOINT, None):
+        return yes()
+    ways = DIRECT if p.gateway else ANYHOW
+    allow = _or_say(_look(p.endpoint, "Allow", q, ways), q, "VPC endpoint policy")
+    through = ALL(NOT(_look(p.endpoint, "Deny", q, ways)), allow)
+    if q.place is None and through.value is not Value.ALLOWED:
+        return unknown("the way of the call", "we don't know whether it goes through the VPC endpoint")
+    return through
+
+
+# ---- 3. something must say yes
+
+
+def _source(q: Request, p: Policies) -> Answer:
+    if p.other_ways:
+        return ANY(*(unknown(name, "it isn't judged yet") for name in p.other_ways))
+    who = q.caller
+    ways = {how: _look(p.resource, "Allow", q, frozenset({how})) for how in Grant}
+    if who.kind == "anonymous":
+        return _or_say(ways[Grant.DIRECT], q, "resource-based policy")
+    # Somebody else's account: they give themselves whatever they need
+    identity = yes() if who.kind == "outsider" else _look(p.identity, "Allow", q)
+    boundary, session = yes(), yes()
+    if p.boundary is not None:
+        boundary = _or_say(_look(p.boundary, "Allow", q, blind=False), q, "permissions boundary")
+    if type(p.session) is Unread or p.session != ():
+        session = _or_say(_look(p.session, "Allow", q, blind=False), q, "session policy")
+    own = ALL(_or_say(identity, q, "identity-based policy"), boundary, session)
+    by_thing = ANY(*ways.values())
+    if who.account != q.owner:
+        return ALL(own, _or_say(by_thing, q, "resource-based policy"))
+    direct = ways[Grant.DIRECT]
+    if _assumes_role(q) and who.kind == "user" and boundary.value is not Value.ALLOWED:
+        # One AWS page says that the trust policy is enough here, another one that the boundary counts
+        direct = ALL(
+            direct, unknown("the user's boundary", "AWS's own pages disagree whether it counts here")
+        )
+    if _guards_itself(q):  # a key or a role only listens to the account if its own policy says so
+        own = ALL(own, _or_say(ways[Grant.ACCOUNT], q, "resource-based policy"))
+    return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own)
+
+
+def _assumes_role(q: Request) -> bool:
+    return q.action.lower().startswith("sts:assumerole")
+
+
+def _guards_itself(q: Request) -> bool:
+    return _assumes_role(q) or (q.service == "kms" and ":key/" in q.resource)
+
+
+def _look(
+    some: tuple[Policy, ...] | Policy | Unread | None,
+    effect: Effect,
+    q: Request,
+    ways: frozenset[Grant] | None = None,
+    *,
+    bounded: bool = False,
+    blind: bool = True,
+) -> Answer:
     """Like `scan`, also for policies that nobody could read. Those say nothing, so what is left is blind."""
-    answer = guarded(scan, some, effect, request)
-    return _blind_if(type(some) is Unread, answer)  # not isinstance: an Unread may not be looked at
+    if type(some) is Unread:  # not isinstance: an Unread may not be looked at
+        return _blind_if(blind, guarded(scan, some, effect, q))
+    if some is None:
+        return no()
+    return scan((some,) if isinstance(some, Policy) else some, effect, q, ways, bounded=bounded)
+
+
+def _or_say(answer: Answer, q: Request, kind: str) -> Answer:
+    """A no in AWS's own words, so that somebody can compare it with a real error message."""
+    if answer.value is not Value.DENIED or answer.because:
+        return answer
+    return no(Proof(f"no {kind} allows the {q.action} action", "", ""))
 
 
 def only_gaps(ways: Answer) -> bool:
@@ -71,9 +208,34 @@ def _blind_if(blind: bool, answer: Answer) -> Answer:
 # ---- statements
 
 
-def scan(policies: Iterable[Policy], effect: Effect, request: Request) -> Answer:
-    """The best answer among all statements of one effect: is there one that surely, or maybe, matches?"""
-    return ANY(*(_matches(p, s, request) for p in policies for s in p.statements if s.effect == effect))
+def scan(
+    policies: Iterable[Policy],
+    effect: Effect,
+    request: Request,
+    ways: frozenset[Grant] | None = None,
+    *,
+    bounded: bool = False,
+    scoped: bool = True,
+) -> Answer:
+    """The best answer among all statements of one effect: is there one that surely, or maybe, matches?
+
+    `ways`: only those that name the caller like this. None for policies that belong to the caller.
+    `scoped`: whether an Allow for single things is known to work. AWS's page on limits says both.
+    """
+    answers = []
+    for policy in policies:
+        for s in policy.statements:
+            if s.effect != effect:
+                continue
+            answer = _matches(policy, s, request)
+            if ways is not None and answer.value is not Value.DENIED:
+                answer = ALL(names(s, request.caller, ways, bounded=bounded), answer)
+            if not scoped and answer.value is Value.ALLOWED and s.resources != ("*",):
+                answer = unknown(
+                    policy.name, "AWS doesn't say clearly whether a limit may allow single things"
+                )
+            answers.append(answer)
+    return ANY(*answers)
 
 
 def about(statement: Statement, action: str) -> bool:
@@ -109,7 +271,7 @@ def _picks(request: Request, policies: Policies) -> Iterator[dict[str, Carried] 
     """
     statements = [s for p in _every(policies) for s in p.statements if about(s, request.action)]
     keys = sorted({k for s in statements for k in s.keys if request.value(k) is CHOSEN})
-    tried = [_worth_trying(key, statements) for key in keys]
+    tried = [_worth_trying(key, statements, request) for key in keys]
     for i, values in enumerate(itertools.product(*tried)):
         if i == MOST_PICKS:
             yield None
@@ -119,12 +281,14 @@ def _picks(request: Request, policies: Policies) -> Iterator[dict[str, Carried] 
             yield picks
 
 
-def _worth_trying(key: str, statements: list[Statement]) -> list[Carried]:
+def _worth_trying(key: str, statements: list[Statement], request: Request) -> list[Carried]:
     """Every value that a rule names, one that none names, and no value at all."""
     if key == "aws:securetransport":
         return [Known(("true",)), Known(("false",))]  # there is always one of the two
     written = [c for s in statements for c in s.conditions if c.key.lower() == key]
     texts = [v for c in written for v in c.values]
+    if key == "aws:principalarn":
+        return [Known((arn,)) for arn in dict.fromkeys([request.caller.arn, *_own_names(texts, request)])]
     if key == "aws:vpcsourceip":
         return [Known((t.partition("/")[0],)) for t in dict.fromkeys(["172.31.66.66", *texts])]
     near = [str(int(t) + d) for t in texts if t.isdecimal() for d in (-1, 1)]  # for "less than"
@@ -133,6 +297,23 @@ def _worth_trying(key: str, statements: list[Statement]) -> list[Carried]:
     if len(texts) > 1 and any(c.of_set for c in written):
         values.append(Known(tuple(texts)))
     return values
+
+
+def _own_names(patterns: list[str], request: Request) -> Iterator[str]:
+    """An outsider can give a role any name, but only in their own account."""
+    for pattern in patterns:
+        parts = pattern.split(":", 5)
+        if len(parts) == 6:
+            yield ":".join(
+                [
+                    "arn",
+                    "aws",
+                    "iam",
+                    "",
+                    request.caller.account,
+                    parts[5].replace("*", "x").replace("?", "x"),
+                ]
+            )
 
 
 def _fit_together(picks: dict[str, Carried]) -> bool:
@@ -150,6 +331,9 @@ def _said(value: Carried) -> str:
 
 
 def _every(policies: Policies) -> Iterator[Policy]:
-    for some in (policies.identity,):
-        if type(some) is not Unread:
-            yield from some
+    p = policies
+    for some in (p.identity, p.boundary, p.session, p.resource, p.endpoint, p.scps, p.rcps):
+        if type(some) is Unread or some is None:
+            continue
+        for one in (some,) if isinstance(some, Policy) else some:
+            yield from one.policies if isinstance(one, Level) else (one,)

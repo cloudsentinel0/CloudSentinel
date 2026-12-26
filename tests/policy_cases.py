@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from cloudsentinel.answers import Answer
-from cloudsentinel.iam.decide import Policies, decide
+from cloudsentinel.answers import Answer, Unread
+from cloudsentinel.iam.decide import Level, Policies, decide
 from cloudsentinel.iam.document import Policy, parse
 from cloudsentinel.iam.request import ABSENT, ANONYMOUS, CHOSEN, Caller, Request, Unclear
 
 CASES: list[dict[str, Any]] = json.loads((Path(__file__).parent / "iam" / "cases.json").read_text())
+UNREADABLE = "unreadable"
 MINE, THEIRS = "111122223333", "444455556666"
 
 
@@ -45,6 +46,7 @@ def caller(arn: str, session: str | None, facts: dict[str, Any]) -> Caller:
         session_arn=f"arn:aws:sts::{account}:assumed-role/{name}/{session}" if session else None,
         id=facts.get("role_id"),
         org=Unclear("the case doesn't say"),
+        management=facts.get("principal_account_is_management", False),
         service_linked="/aws-service-role/" in arn,
     )
 
@@ -55,18 +57,55 @@ def owner(resource: str, facts: dict[str, Any]) -> str:
 
 
 def policies(case: dict[str, Any]) -> Policies:
-    given = case["policies"]
-    limits = [k for k in ("boundary", "session", "scp", "rcp", "vpce") if given.get(k)]
-    ways = [k for k in ("resource", "grants") if given.get(k)]
-    if case["request"].get("also_requires"):
-        limits.append("the other checks of this call")
-    if "bucket" in case.get("facts", {}):
-        limits.append("the rules for buckets")
-    if case["request"]["principal"] == "anonymous" or THEIRS in str(case["request"]):
-        limits.append("other accounts")
-    own = documents(given.get("identity", []), "own policy")
-    return Policies(identity=own, other_limits=tuple(limits), other_ways=tuple(ways))
+    given, asked, facts = case["policies"], case["request"], case.get("facts", {})
+    later = ["vpce"] if given.get("vpce") else []
+    if asked.get("also_requires"):
+        later.append("the other checks of this call")
+    if "bucket" in facts:
+        later.append("the rules for buckets")
+    if asked["action"].startswith(("sqs:", "kms:")) and MINE not in asked["principal"] + asked["resource"]:
+        later.append("other accounts")
+    if asked["action"].startswith(("sqs:", "kms:")) and THEIRS in asked["principal"] + asked["resource"]:
+        later.append("other accounts")
+    return Policies(
+        identity=one_kind(given, "identity", identity=True),
+        boundary=boundary(given.get("boundary")),
+        session=one_kind(given, "session"),
+        resource=of_thing(given.get("resource", []), asked["resource"]),
+        scps=levels(given.get("scp"), asked["principal"].split(":")[4] if ":" in asked["principal"] else ""),
+        rcps=levels(given.get("rcp"), owner(asked["resource"], facts)),
+        other_limits=tuple(later),
+        other_ways=("grants",) if given.get("grants") else (),
+    )
 
 
-def documents(raw: list[dict[str, Any]], name: str, *, identity: bool = True) -> tuple[Policy, ...]:
+def one_kind(given: dict[str, Any], name: str, *, identity: bool = False) -> tuple[Policy, ...] | Unread:
+    found = given.get(name) or []
+    return Unread(name, name) if found == UNREADABLE else documents(found, name, identity=identity)
+
+
+def boundary(given: Any) -> Policy | Unread | None:
+    if given == UNREADABLE:
+        return Unread("boundary", "the boundary")
+    return parse(given, "boundary", "iam", identity=True) if given else None
+
+
+def of_thing(given: Any, thing: str) -> tuple[Policy, ...] | Unread:
+    if given == UNREADABLE:
+        return Unread("policy", "the thing's policy")
+    is_s3 = thing.startswith("arn:aws:s3:")
+    mine = [
+        g for g in given if g["attached_to"] == thing or (is_s3 and thing.startswith(g["attached_to"] + "/"))
+    ]
+    return tuple(parse(g["document"], g.get("name", "policy of the thing"), g["attached_to"]) for g in mine)
+
+
+def levels(given: Any, account: str) -> tuple[Level, ...] | Unread | None:
+    if given == UNREADABLE:
+        return Unread("organizations", "organization limits")
+    mine = [g for g in given or [] if g["account"] == account]
+    return tuple(Level(g["level"], documents(g["documents"], g["level"])) for g in mine) or None
+
+
+def documents(raw: list[dict[str, Any]], name: str, *, identity: bool = False) -> tuple[Policy, ...]:
     return tuple(parse(d, f"{name} {i}", "iam", f"/{i}", identity=identity) for i, d in enumerate(raw, 1))

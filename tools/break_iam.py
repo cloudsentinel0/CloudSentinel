@@ -5,9 +5,10 @@ import sys
 from breaking import Break, run
 
 D, M, R, C, J = (f"iam/{name}.py" for name in ("document", "match", "request", "conditions", "decide"))
+P = "iam/principals.py"
 NEAR = {
     **{D: "tests/iam/test_odd_input.py", M: "tests/iam/test_values.py", R: "tests/iam/test_values.py"},
-    **{C: "tests/iam/test_values.py", J: "tests/iam/test_cases.py"},
+    **{C: "tests/iam/test_values.py", J: "tests/iam/test_limits.py", P: "tests/iam/test_limits.py"},
 }
 
 BREAKS = [
@@ -210,12 +211,6 @@ BREAKS = [
     ),
     # The decision
     Break(
-        "a deny is ignored",
-        J,
-        "return _blind_if(only_gaps(allow), ALL(deny, ",
-        "return _blind_if(only_gaps(allow), ALL(",
-    ),
-    Break(
         "NotAction is read as Action",
         J,
         "return not any(action_matches(a, action) for a in statement.not_actions)",
@@ -238,11 +233,186 @@ BREAKS = [
         "        if i == MOST_PICKS:\n            return\n",
     ),
     Break("tags and tag names needn't agree", J, "if _fit_together(picks):", "if True:"),
+    # Whom a policy names
     Break(
-        "what we couldn't read isn't blind",
+        "a boundary doesn't matter for NotPrincipal",
+        P,
+        "if bounded:",
+        "if False:",
+    ),
+    Break(
+        "NotPrincipal is read as Principal",
+        P,
+        "return NOT(_spared(statement.not_principals, caller))",
+        "return _spared(statement.not_principals, caller)",
+    ),
+    Break(
+        "naming the caller alone spares them",
+        P,
+        "    if itself.value == account.value:\n        return itself\n",
+        "    return itself\n",
+    ),
+    Break(
+        "a policy that names nobody names all",
+        P,
+        "    if statement.principals is None:\n        return no()",
+        "    if statement.principals is None:\n        return yes()",
+    ),
+    Break(
+        "everybody means everybody with a sign-in",
+        P,
+        "    if named.everyone and Grant.DIRECT in how:\n        return yes()\n    if caller",
+        "    if named.everyone and Grant.DIRECT in how and caller.arn:\n        return yes()\n    if caller",
+    ),
+    Break("a canonical ID is skipped", P, "if named.canonical else []", "if False else []"),
+    Break(
+        "a deleted role lives on in its name",
+        P,
+        'return _known(caller.id, name, "the caller\'s unique ID")',
+        "return yes()",
+    ),
+    Break("other accounts count too", P, "if not account or account != caller.account:", "if not account:"),
+    Break(
+        "the partner must have the exact name",
+        P,
+        "return yes() if Grant.DIRECT in how else no()\n    if name.isdecimal()",
+        "return yes() if Grant.DIRECT in how and name == caller.arn else no()\n    if name.isdecimal()",
+    ),
+    Break(
+        "any session of the role",
+        P,
+        'return _known(mine and mine.rpartition("/")[2], session, "the name of the caller\'s session")',
+        "return yes()",
+    ),
+    Break("the session of any role", P, 'or role != caller.arn.rpartition("/")[2]', ""),
+    Break(
+        "a role is named directly",
+        P,
+        'way = Grant.ROLE if caller.kind == "role" else Grant.DIRECT\n    return',
+        "way = Grant.DIRECT\n    return",
+    ),
+    Break(
+        "what we don't know isn't so",
+        P,
+        '    if mine is None:\n        return unknown(what, "we don\'t know it")\n',
+        "",
+    ),
+    Break(
+        "a stranger can't pick names",
+        R,
+        "return CHOSEN  # they name and tag the roles of their own account",
+        "return ABSENT",
+    ),
+    # Limits
+    Break(
+        "a deny in the own policies is ignored",
         J,
-        "return _blind_if(type(some) is Unread, answer)",
-        "return answer",
+        "own = (p.identity, p.boundary, p.session)",
+        "own = (p.boundary, p.session)",
+    ),
+    Break(
+        "what we couldn't read isn't blind", J, "return _blind_if(only_gaps(source), whole)", "return whole"
+    ),
+    Break(
+        "a deny in the boundary is ignored",
+        J,
+        "own = (p.identity, p.boundary, p.session)",
+        "own = (p.identity, p.session)",
+    ),
+    Break(
+        "a deny in the session policy is ignored",
+        J,
+        "own = (p.identity, p.boundary, p.session)",
+        "own = (p.identity, p.boundary)",
+    ),
+    Break(
+        "a deny on the thing is ignored",
+        J,
+        'NOT(_look(p.resource, "Deny", q, ANYHOW, bounded=bounded))',
+        "yes()",
+    ),
+    Break(
+        "a boundary gives access",
+        J,
+        "return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own)",
+        "return ANY(direct, ALL(ways[Grant.ROLE], boundary, session), own, boundary if p.boundary else no())",
+    ),
+    Break(
+        "one level of the organization is enough",
+        J,
+        "return ALL(NOT(_forbidden(all_, q)), *(",
+        "return ALL(NOT(_forbidden(all_, q)), ANY(*(",
+    ),
+    Break(
+        "limits bind the first account too",
+        J,
+        'if p.scps is not None and who.kind in ("role", "user") and not (who.management or who.service_linked):',
+        'if p.scps is not None and who.kind in ("role", "user") and not who.service_linked:',
+    ),
+    Break("limits bind the roles of services", J, "(who.management or who.service_linked)", "who.management"),
+    Break("our limits bind outsiders", J, 'who.kind in ("role", "user") and not', "not"),
+    Break("limits on things are ignored", J, "if p.rcps is not None and", "if False and"),
+    Break(
+        "limits on things cover every service",
+        J,
+        "answers.append(limits if known else",
+        "answers.append(limits if True else",
+    ),
+    Break(
+        "unread limits are a gap of one step", J, 'replace(m, scope="account")', 'replace(m, scope="step")'
+    ),
+    Break(
+        "a limit may surely allow single things",
+        J,
+        'scan(level.policies, "Allow", q, scoped=False)',
+        'scan(level.policies, "Allow", q)',
+    ),
+    Break(
+        "the endpoint counts everywhere",
+        J,
+        "if p.endpoint is None or q.place not in (Place.ENDPOINT, None):",
+        "if p.endpoint is None:",
+    ),
+    Break("a gateway lets the account in", J, "ways = DIRECT if p.gateway else ANYHOW", "ways = ANYHOW"),
+    Break(
+        "a deny of the endpoint is ignored",
+        J,
+        'through = ALL(NOT(_look(p.endpoint, "Deny", q, ways)), allow)',
+        "through = allow",
+    ),
+    # What says yes
+    Break(
+        "another account needs one side only",
+        J,
+        "return ALL(own, _or_say(by_thing",
+        "return ANY(own, _or_say(by_thing",
+    ),
+    Break(
+        "the boundary counts for the session too",
+        J,
+        "return ANY(direct, ALL(ways",
+        "return ANY(ALL(direct, boundary), ALL(ways",
+    ),
+    Break(
+        "the boundary doesn't count for the role",
+        J,
+        "ALL(ways[Grant.ROLE], boundary, session)",
+        "ways[Grant.ROLE]",
+    ),
+    Break(
+        "naming the account is enough",
+        J,
+        "return ANY(direct, ALL(ways",
+        "return ANY(direct, ways[Grant.ACCOUNT], ALL(ways",
+    ),
+    Break("a key needn't name the account", J, "if _guards_itself(q):", "if _assumes_role(q):"),
+    Break("a role needn't name the account", J, "return _assumes_role(q) or (q.service", "return (q.service"),
+    Break("AWS's pages agree", J, 'if _assumes_role(q) and who.kind == "user" and', "if False and"),
+    Break(
+        "an unread boundary counts as blind",
+        J,
+        'q, blind=False), q, "permissions boundary")',
+        'q), q, "permissions boundary")',
     ),
 ]
 

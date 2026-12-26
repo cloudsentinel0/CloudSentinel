@@ -108,3 +108,9 @@ def test_a_short_arn_is_only_filled_up_where_aws_does_it() -> None:
         "arn:aws:s3:::x",
     )
     assert parse(raw, "p", "s3").statements[0].resources == ("arn:aws:s3", "arn:aws:s3:::x")
+
+
+@pytest.mark.row(96)
+def test_the_owner_must_be_named() -> None:
+    with pytest.raises(TypeError, match="owner"):
+        Request(ROLE, "s3:GetObject", "*")  # type: ignore[call-arg]

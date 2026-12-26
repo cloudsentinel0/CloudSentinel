@@ -33,7 +33,8 @@ class Principals:
     everyone: bool  # "*" or {"AWS": "*"}
     aws: tuple[str, ...]  # accounts, roles, users, sessions, IDs of deleted roles
     services: tuple[str, ...]
-    others: tuple[str, ...]  # identity providers, canonical user IDs
+    federated: tuple[str, ...]  # identity providers
+    canonical: tuple[str, ...]  # an old kind of account ID, only in bucket policies
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +124,7 @@ def _no_twins(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _anything(pointer: str, number: int, odd: str) -> tuple[Statement, ...]:
     """Stands for a statement we can't read: it may allow or deny anything."""
-    everyone = Principals(True, (), (), ())
+    everyone = Principals(True, (), (), (), ())
     return tuple(
         Statement(effect, None, ("*",), (), ("*",), (), everyone, None, (), pointer, number, odd)
         for effect in ("Allow", "Deny")
@@ -180,14 +181,19 @@ def _principals(raw: object) -> Principals | None:
     if raw is None:
         return None
     if raw == "*":
-        return Principals(True, (), (), ())
+        return Principals(True, (), (), (), ())
     if not isinstance(raw, Mapping):
         raise _Odd("we don't understand whom it names")
     if set(raw) - {"AWS", "Service", "Federated", "CanonicalUser"}:
         raise _Odd("it names a kind of caller that we don't know")
     aws = _texts(raw.get("AWS"))
-    others = _texts(raw.get("Federated")) + _texts(raw.get("CanonicalUser"))
-    return Principals("*" in aws, tuple(a for a in aws if a != "*"), _texts(raw.get("Service")), others)
+    return Principals(
+        everyone="*" in aws,
+        aws=tuple(a for a in aws if a != "*"),
+        services=_texts(raw.get("Service")),
+        federated=_texts(raw.get("Federated")),
+        canonical=_texts(raw.get("CanonicalUser")),
+    )
 
 
 def _conditions(raw: object) -> tuple[tuple[Condition, ...], str | None]:

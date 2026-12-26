@@ -152,9 +152,7 @@ def test_the_proof_says_what_was_picked() -> None:
         "Condition": {"StringLike": {"sts:ExternalId": "a-*"}},
     }
     own = parse({"Statement": raw}, "p", "iam", identity=True)
-    got = decide(
-        Request(ROLE, "sts:AssumeRole", "arn:aws:iam::111122223333:role/x", MINE), Policies(identity=(own,))
-    )
+    got = decide(Request(ROLE, "s3:GetObject", FILE, MINE), Policies(identity=(own,)))
     assert got.because[-1].text == "the caller sends sts:externalid = a-x"
 
 

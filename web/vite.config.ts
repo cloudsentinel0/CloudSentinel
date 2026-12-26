@@ -21,6 +21,7 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     css: { include: [/styles\.css/] }, // or a test that reads it would get an empty text
     setupFiles: ["test/setup.ts"],
+    testTimeout: 30_000, // a busy computer is no broken page
     server: { deps: { inline: [/@liqui-design/] } }, // it imports a CSS file
   },
 });

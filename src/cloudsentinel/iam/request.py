@@ -57,10 +57,20 @@ class Caller:
     id: str | None = None  # "AROA…", "AIDA…"
     tags: Mapping[str, str] | None = None  # None: not known. An empty one: we know there are none
     org: Value = Unclear("we don't know whether the account belongs to an organization")
-    service_linked: bool = False
+    service_linked: bool = False  # a role that belongs to an AWS service. Organization limits skip it
+    management: bool = False  # of the organization's first account. Its limits don't bind this one
 
 
 ANONYMOUS = Caller(arn="", kind="anonymous", account="", tags={}, org=ABSENT)
+# Somebody with an AWS account of their own, that no policy names
+STRANGER = Caller(
+    arn="arn:aws:iam::000000000000:role/of-the-attacker",
+    kind="outsider",
+    account="000000000000",
+    org=Unclear(
+        "the attacker's account may be in an organization of its own", (ABSENT, Known(("o-attacker",)))
+    ),
+)
 
 # An address that stands for the attacker's own. It is reserved for examples, so nobody allows it by name.
 STRANGERS_ADDRESS = "192.0.2.66"
@@ -149,6 +159,8 @@ class Request:
         if who.kind == "anonymous":
             if name.startswith(("aws:principal", "aws:multifactorauth", "aws:userid", "aws:username")):
                 return ABSENT
+        elif who.kind == "outsider" and (name == "aws:principalarn" or name.startswith("aws:principaltag/")):
+            return CHOSEN  # they name and tag the roles of their own account
         elif name.startswith("aws:principaltag/"):
             return _tag(who.tags, name.partition("/")[2], "we don't know the caller's tags")
         match name:
