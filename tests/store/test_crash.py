@@ -17,7 +17,7 @@ from play_aws import BUCKETS, SERVERS
 
 from cloudsentinel.collect.asks import Ask
 from cloudsentinel.errors import UserProblem
-from cloudsentinel.store import replies
+from cloudsentinel.store import files
 from cloudsentinel.store.db import DATABASE, Store, open_store
 from cloudsentinel.store.replies import newest
 
@@ -122,7 +122,7 @@ def test_no_space_for_a_file(
         raise OSError(errno.ENOSPC, "No space left on device")
 
     with monkeypatch.context() as m:
-        m.setattr(replies.os, "fsync", full)
+        m.setattr(files.os, "fsync", full)
         with pytest.raises(UserProblem, match="disk is full"):
             scan(now, {BUCKETS: {"b": 1}})
     assert set(newest(store, A, "us-east-1")) == {SERVERS}
@@ -134,6 +134,6 @@ def test_another_file_problem_is_not_called_a_full_disk(
     def broken(_: int) -> None:
         raise OSError(errno.EIO, "Input/output error")
 
-    monkeypatch.setattr(replies.os, "fsync", broken)
+    monkeypatch.setattr(files.os, "fsync", broken)
     with pytest.raises(OSError, match="Input/output"):
         scan(now, {SERVERS: {"a": 1}})

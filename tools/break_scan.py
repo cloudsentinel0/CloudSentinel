@@ -4,12 +4,13 @@ import sys
 
 from breaking import Break, run
 
-S, F, P = "scan.py", "collect/follow.py", "account/picture.py"
+S, F, P, E = "scan.py", "collect/follow.py", "account/picture.py", "outcome.py"
 L, Y, G = "account/first_look.py", "collect/replay.py", "collect/progress.py"
 
 NEAR = {
     **{
         S: "tests/collect/test_follow.py",
+        E: "tests/collect/test_rounds.py",
         F: "tests/collect/test_follow.py",
         Y: "tests/collect/test_follow.py",
     },
@@ -56,24 +57,24 @@ BREAKS = [
     # The scan
     Break("the wrong account is scanned", S, 'if came[0].content["Account"] != split_account_id(self._account)[1]:', "if False:"),
     Break("saved under the wrong account", S, "done=came.append)", "done=lambda r: (came.append(r), self._save(r)))"),
-    Break("never goes on from a scan that was cut off", S, "since=goes_on_from or started,", "since=started,"),
-    Break("a refused call counts as old", S, "if (known.refused_at or known.reply.read_at) >= self._started:", "if known.reply.read_at >= self._started:"),
-    Break("facts of the chosen service may be old", S, "if known.reply.ask.service not in OWN[self._service]:", "if True:"),
-    Break("facts of other services may never be old", S, "if known.reply.ask.service not in OWN[self._service]:", "if False:"),
-    Break("reads everything again after a cut", S, "if a not in known or not self._is_fresh(known[a])]", "]"),
+    Break("never goes on from a scan that was cut off", E, "goes_on_from or started, timedelta", "started, timedelta"),
+    Break("a refused call counts as old", E, "if (known.refused_at or known.reply.read_at) >= self.started:", "if known.reply.read_at >= self.started:"),
+    Break("facts of the chosen service may be old", E, "if known.reply.ask.service not in OWN[self.service]:", "if True:"),
+    Break("facts of other services may never be old", E, "if known.reply.ask.service not in OWN[self.service]:", "if False:"),
+    Break("reads everything again after a cut", S, "if a not in known or not self._fresh(known[a])]", "]"),
     Break("doesn't wait for AWS", S, "self._stop.wait(LET_IT_SETTLE)", "pass"),
     Break("riddles stay riddles", S, "loose_ends(self._picture(), self._region) | self._doubtful", "self._doubtful"),
     Break("a deleted bucket stays", S, "loose_ends(self._picture(), self._region) | self._doubtful", "loose_ends(self._picture(), self._region)"),
     Break("IAM is read once", S, "if iam not in loose and self._was_read(iam):", "if False:"),
     Break("a refused IAM is read twice", S, "            and known.reply.status in WITH_CONTENT\n", ""),
-    Break("IAM of an earlier scan is read all the same", S, "            and known.reply.read_at >= self._since\n", ""),
-    Break("a change isn't looked at", S, "contents() != before:", "False:"),
-    Break("looks again without a change", S, "contents() != before:", "True:"),
+    Break("IAM of an earlier scan is read all the same", S, "            and known.reply.read_at >= self._fresh.since\n", ""),
+    Break("a change isn't looked at", S, "contents() != before\n", "False\n"),
+    Break("looks again without a change", S, "contents() != before\n", "True\n"),
     Break("old facts behind a path stay", S, "return [a for a in behind if a in known and (known[a].refused_at or known[a].reply.read_at) < limit]", "return []"),
     Break("confirms for ever", S, "MOST_CONFIRMS = 2", "MOST_CONFIRMS = 5"),
-    Break("Stop looks like a normal end", S, 'job.end("stopped" if stopped else "done")', 'job.end("done")'),
-    Break("an ended sign-in looks like a failure", S, "over = problem.code in CANT_GO_ON", "over = True"),
-    Break("a full disk looks like an ended sign-in", S, "over = problem.code in CANT_GO_ON", "over = False"),
+    Break("Stop looks like a normal end", S, '"stopped" if stop.is_set() else "done"', '"done"'),
+    Break("an ended sign-in looks like a failure", S, "if problem.code in CANT_GO_ON:", "if True:"),
+    Break("a full disk looks like an ended sign-in", S, "if problem.code in CANT_GO_ON:", "if False:"),
     Break("the page isn't told about a bug", S, "        progress(Failed(problem=said))\n        raise", "        raise"),
     Break("a bug is hidden", S, "        progress(Failed(problem=said))\n        raise", "        progress(Failed(problem=said))\n        return scan"),
     Break("the text of a bug is saved", S, "Problem.bug(note(error))", "Problem.bug(str(error))"),

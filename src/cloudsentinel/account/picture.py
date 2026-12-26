@@ -117,6 +117,11 @@ class Picture[K: Known]:
         """Somebody looked at it, and it is missing or too old."""
         return frozenset(self._wanted)
 
+    @property
+    def used(self) -> frozenset[Ask]:
+        """Everything that an answer rests on so far."""
+        return frozenset(self._traces[0])
+
     @contextmanager
     def trace(self) -> Iterator[set[Ask]]:
         """Collects every reply that is looked at inside. Whoever traces outside sees them too."""
@@ -141,11 +146,14 @@ class Picture[K: Known]:
 
     def old(self, asks: Iterable[Ask]) -> list["Old"]:
         """Which of them come from an earlier scan, and AWS wouldn't repeat them, or nobody asked again yet."""
-        known = [(ask, self._known[ask]) for ask in sorted(asks, key=str) if ask in self._known]
+        found = [
+            (ask, known)
+            for ask in asks
+            if (known := self._known.get(ask)) and (known.refused_at is not None or not self._is_fresh(known))
+        ]
         return [
             Old(ask, call(ask.service, ask.operation).words(ask), k.reply.read_at, k.refused_at is not None)
-            for ask, k in known
-            if k.refused_at is not None or not self._is_fresh(k)
+            for ask, k in sorted(found, key=lambda one: str(one[0]))
         ]
 
     def once[T](self, key: Hashable, work: Callable[[], T]) -> T:

@@ -26,6 +26,34 @@
  },
  {
   "service": "ec2",
+  "operation": "DescribeRegions",
+  "region": "us-east-1",
+  "params": {},
+  "status": "ok",
+  "read_at": "2026-01-15T12:00:00+00:00",
+  "pages": 1,
+  "content": {
+   "Regions": [
+    {
+     "OptInStatus": "not-opted-in",
+     "RegionName": "me-south-1",
+     "Endpoint": "ec2.me-south-1.amazonaws.com"
+    },
+    {
+     "OptInStatus": "opt-in-not-required",
+     "RegionName": "us-east-1",
+     "Endpoint": "ec2.us-east-1.amazonaws.com"
+    },
+    {
+     "OptInStatus": "opt-in-not-required",
+     "RegionName": "us-west-2",
+     "Endpoint": "ec2.us-west-2.amazonaws.com"
+    }
+   ]
+  }
+ },
+ {
+  "service": "ec2",
   "operation": "DescribeVpcBlockPublicAccessOptions",
   "region": "us-east-1",
   "params": {},

@@ -2,15 +2,14 @@
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from functools import cache
 from typing import Protocol
-
-from pydantic import BaseModel
 
 from cloudsentinel.collect.asks import COMPLETE, Ask, Status
 from cloudsentinel.collect.catalogue import Call, call, load
 from cloudsentinel.collect.refusals import advice, refused_by
+from cloudsentinel.engine.result import CallLine, Coverage, Gap
 
 MOST_NAMED = 8  # kinds of settings in one line
 THINGS = {  # what the first parameter of a call names
@@ -71,34 +70,12 @@ class Answer(Protocol):
     def error_text(self) -> str | None: ...
 
 
-class CallLine(BaseModel):
-    group: str
-    say: str
-    answered: int
-    missed: int
-
-
-class Gap(BaseModel):
-    what: str
-    refused: bool  # False: no answer, or only half of one
-    count: int  # how many settings of this kind
-    cause: str
-    permission: str | None  # what to add, when that helps
-
-
-class Coverage(BaseModel):
-    """What a gap means for the result comes in step 17, together with the regions and services we didn't look at."""
-
-    calls: list[CallLine]
-    not_read: list[Gap]
-    missing_permissions: list[str]
-
-
-def coverage(answers: Iterable[Answer]) -> Coverage:
+def coverage(answers: Iterable[Answer], means: Callable[[str], str] = lambda _: "") -> Coverage:
+    """`means`: what a gap in this call does to the result, once there is one."""
     in_group: dict[str, list[Answer]] = defaultdict(list)
     for answer in sorted(answers, key=lambda a: _place(a.ask)):
         in_group[_call(answer.ask).group].append(answer)
-    gaps = _gaps([a for group in in_group.values() for a in group if a.status not in COMPLETE])
+    gaps = _gaps([a for group in in_group.values() for a in group if a.status not in COMPLETE], means)
     return Coverage(
         calls=[_line(group, inside) for group, inside in in_group.items()],
         not_read=gaps,
@@ -146,16 +123,16 @@ def _many(n: int, thing: str) -> str:
     return f"{n:,} {thing if n == 1 else MANY.get(thing, thing + 's')}"
 
 
-def _gaps(missed: Iterable[Answer]) -> list[Gap]:
+def _gaps(missed: Iterable[Answer], means: Callable[[str], str]) -> list[Gap]:
     """Refused for the same reason is one gap: 300 buckets need one permission, not 300 lines."""
     alike: dict[tuple[str, str], list[Answer]] = defaultdict(list)
     for a in missed:
         why = advice(a.status, a.error_text, _call(a.ask)) or f"AWS answered with an error: {a.error_code}."
         alike[_call(a.ask).name, why].append(a)
-    return [_gap(why, same) for (_, why), same in alike.items()]
+    return [_gap(why, same, means(name)) for (name, why), same in alike.items()]
 
 
-def _gap(why: str, same: Sequence[Answer]) -> Gap:
+def _gap(why: str, same: Sequence[Answer], means: str) -> Gap:
     one = same[0]
     refused = one.status is Status.DENIED
     helps = refused and refused_by(one.error_text) is None
@@ -165,6 +142,7 @@ def _gap(why: str, same: Sequence[Answer]) -> Gap:
         count=len(same),
         cause=why,
         permission=_call(one.ask).permission if helps else None,
+        means=means,
     )
 
 

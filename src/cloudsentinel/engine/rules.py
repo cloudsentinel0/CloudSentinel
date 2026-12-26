@@ -7,6 +7,7 @@ or a question about the account. Words that start with a capital letter are vari
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, NamedTuple, Protocol
 
 from cloudsentinel.answers import Answer, Missing
@@ -44,6 +45,7 @@ class Look(Protocol):
     def ask(self, name: str, args: Args) -> Answer: ...
 
 
+@lru_cache(maxsize=1024)
 def is_variable(word: str) -> bool:
     return re.fullmatch(r"[A-Z][A-Za-z0-9_]*", word) is not None
 

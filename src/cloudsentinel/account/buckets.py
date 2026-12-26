@@ -26,6 +26,10 @@ def bucket_name(arn: str) -> str:
 
 def buckets[K: Known](picture: Picture[K]) -> dict[str, Any] | Unread:
     """Our own, by name."""
+    return picture.once(("buckets",), lambda: _buckets(picture))
+
+
+def _buckets[K: Known](picture: Picture[K]) -> dict[str, Any] | Unread:
     found = picture.rows("s3", "ListBuckets")
     return found if type(found) is Unread else {b["Name"]: b for b in found}
 
@@ -53,6 +57,10 @@ def region_of[K: Known](picture: Picture[K], name: str) -> str:
 
 
 def policy_of[K: Known](picture: Picture[K], name: str) -> tuple[Policy, ...] | Unread:
+    return picture.once(("policy of", name), lambda: _policy_of(picture, name))
+
+
+def _policy_of[K: Known](picture: Picture[K], name: str) -> tuple[Policy, ...] | Unread:
     found = picture.get("s3", "GetBucketPolicy", Bucket=name)
     if type(found) is Unread:
         return Unread(str(picture.ask("s3", "GetBucketPolicy", Bucket=name)), f"policy of bucket {name}")

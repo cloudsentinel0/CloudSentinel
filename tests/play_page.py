@@ -19,6 +19,7 @@ from served import SOON, SavedAws, Served
 
 import cloudsentinel.scan
 from cloudsentinel.aws.session import Profile
+from cloudsentinel.collect.catalogue import call
 from cloudsentinel.errors import UserProblem
 from cloudsentinel.store.db import open_store
 
@@ -67,6 +68,15 @@ class App:
             aws.replies = [
                 refused(r.ask) if f"{r.ask.service}:{r.ask.operation}" in refuse else r for r in aws.replies
             ]
+            if (
+                "iam:GetAccountAuthorizationDetails" in refuse
+            ):  # then the scan asks for the server's role alone
+                one = next(r for r in aws.replies if r.ask.operation == "DescribeInstances").content
+                profile = one["Reservations"][0]["Instances"][0]["IamInstanceProfile"]["Arn"]  # type: ignore[index]
+                name = profile.rpartition("/")[2]
+                aws.replies.append(
+                    refused(call("iam", "GetInstanceProfile").ask("us-east-1", InstanceProfileName=name))
+                )
         if "profiles" in self.different:
             names = self.different["profiles"]
             aws.profiles = lambda: [Profile(name, "sso", None) for name in names]  # type: ignore[method-assign]

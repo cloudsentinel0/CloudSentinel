@@ -2,13 +2,15 @@
 
 from fastapi import APIRouter
 
-from cloudsentinel.account.coverage import Coverage, coverage
+from cloudsentinel.account.coverage import coverage
 from cloudsentinel.api.context import Context
+from cloudsentinel.api.routes.results import nothing_scanned
 from cloudsentinel.api.schemas import AccountLine, ScanLine, ScannedRegion
-from cloudsentinel.errors import UserProblem
+from cloudsentinel.engine.result import Coverage
 from cloudsentinel.ids import split_account_id
 from cloudsentinel.store.replies import last_answers
-from cloudsentinel.store.scans import account_names
+from cloudsentinel.store.results import last_result
+from cloudsentinel.store.scans import account_names, scans
 
 
 def inside(context: Context) -> APIRouter:
@@ -33,9 +35,16 @@ def inside(context: Context) -> APIRouter:
 
     @routes.get("/accounts/{account}/coverage")
     def what_we_read(account: str, region: str) -> Coverage:
+        """With what each gap means, once the newest scan has a result."""
+        found = last_result(context.store, account, region)
+        newest = next(
+            (s for s in scans(context.store, account=account) if s.region == region and s.calls), None
+        )
+        if found and newest and found.scan_id == newest.id:
+            return found.coverage
         answers = last_answers(context.store, account, region)
         if answers is None:
-            raise UserProblem("no_result", "Nothing was scanned here yet.", "Start a scan.")
+            raise nothing_scanned()
         return coverage(answers)
 
     return routes

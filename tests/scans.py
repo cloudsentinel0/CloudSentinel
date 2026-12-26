@@ -19,6 +19,7 @@ from cloudsentinel.collect.catalogue import call
 from cloudsentinel.collect.progress import Event as Told
 from cloudsentinel.collect.reader import AwsReader
 from cloudsentinel.collect.replay import ReplayReader
+from cloudsentinel.report.notices import HowItEnded
 from cloudsentinel.scan import Look, run_scan
 from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store
@@ -112,6 +113,7 @@ class Lab:
                 "stop": self.time.stop,
                 "clock": self.time.now,
                 "think": no_rules,
+                "conclude": no_result,
                 **more,
             },
         )
@@ -157,6 +159,10 @@ def refused(ask: Ask, status: Status = Status.DENIED, code: str = "AccessDenied"
 def no_rules(_: Picture[Known]) -> Look:
     """Nobody asks for more than the first list."""
     return Look()
+
+
+def no_result(scan: str, ended: HowItEnded) -> None:
+    """For tests that are only about reading."""
 
 
 def about_buckets(picture: Picture[Known]) -> Look:

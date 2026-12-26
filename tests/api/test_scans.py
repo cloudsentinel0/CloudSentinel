@@ -19,7 +19,7 @@ def test_from_start_to_end(served: Served, client: TestClient) -> None:
     assert (began["account"], began["service"], began["region"]) == (ACCOUNT, "ec2", "us-east-1")
     served.finish()
     line = client.get(f"/api/scans/{began['id']}").json()
-    assert (line["status"], line["problem"], line["paths"]) == ("done", None, None)
+    assert (line["status"], line["problem"], line["paths"]) == ("done", None, 3)
     assert line["rounds"] >= 1
     assert line["started_at"] < line["ended_at"]
     assert line["calls"]["ok"] > 5

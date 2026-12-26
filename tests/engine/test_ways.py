@@ -2,9 +2,12 @@
 
 import pytest
 from looks import RULES, YES, TableLook, gap, rule, table
+from results import finish
+from variants import CUSTOMERS, SECOND, SERVER, lab, second_server
 
 from cloudsentinel.answers import Answer
 from cloudsentinel.engine.discover import Found, discover
+from cloudsentinel.engine.group import groups
 from cloudsentinel.engine.rank import rank, route
 from cloudsentinel.engine.rules import Fact
 from cloudsentinel.engine.ways import leading_to, others, ways
@@ -97,3 +100,15 @@ def test_other_ways_to_the_same_thing_are_not_the_same_move() -> None:
 def test_a_target_that_is_out_of_reach() -> None:
     got = ways(fan(1), Fact("reads", ("b9",)))
     assert (got.shown, got.more) == ((), False)
+
+
+@pytest.mark.row(102)
+def test_two_servers_share_a_role() -> None:
+    """One path for each server. Both must be closed, so none may hide behind the other. On the screen they fold."""
+    found = finish(lab(second_server()))
+    to_customers = [p for p in found.paths if p.target.id.endswith(CUSTOMERS)]
+    assert [p.through_server for p in to_customers] == [SERVER, SECOND]
+    folded = {g.title: g.paths for g in groups(found.paths)}
+    assert folded["Through 2 servers to customer records"] == tuple(p.variant_key for p in to_customers)
+    assert len(folded) == 2
+    assert groups(finish().paths) == []  # two buckets behind one server stay two rows

@@ -48,6 +48,7 @@ class Result:
     servers: list[ServerView]; paths: list[Path]; findings: list[Finding]; open_ends: list[OpenEnd]
     buckets: list[BucketView] = []; identities: list[IdentityView] = []      # steps 28 and 29. Older results still open
     fixes: list[Fix]; comparison: Comparison | None; coverage: Coverage; versions: Versions      # fixes: step 19, comparison: step 20
+    marks: list[MarkView]                # what the person told us, also about things that are gone
 
 class Path:
     variant_key: str; path_key: str; pair_key: str
@@ -61,7 +62,8 @@ class Path:
     also: list[Thing]                    # what else this gives, for an administrator
     through_server: str | None           # None = "Also found, not through a server"
     fixes: list[str]                     # ids, best first
-    oldest_fact: datetime; change: Change
+    oldest_fact: datetime | None; change: Change
+    accepted: Accepted | None            # the person said yes to it
 
 class Step:
     rule: str; say: str; source: Thing; target: Thing; gives: str
@@ -80,12 +82,14 @@ class PortView: ports: str; sources: str                      # "22", "everyone"
 class Behind: thing: Thing; how: str; important: bool
 class BucketView: thing: Thing; state: ...; title: str; say: str; who: list[Behind]; paths: list[str]; findings: list[str]; next: str
 class IdentityView: thing: Thing; state: ...; title: str; say: str; ways_in: list[Check]; reaches: list[Behind]; paths: list[str]; findings: list[str]; next: str
-class Finding: key: str; kind: str; thing: Thing; title: str; say: str; severity: Severity; checks: list[Check]; fixes: list[str]; change: Change
+class Finding: key: str; kind: str; thing: Thing; title: str; say: str; severity: Severity; checks: list[Check]; fixes: list[str]; change: Change; accepted: Accepted | None
+class Accepted: on: datetime; note: str; holds: bool; say: str      # holds: the evidence is still the same. Else `say` tells what changed
+class MarkView: subject: str; kind: MarkKind; name: str; note: str; created_at: datetime
 class OpenEnd: where: str; cause: str; permission: str | None
 class Notice: kind: str; text: str; settle_by: str
-class Coverage: calls: list[CallLine]; not_read: list[Gap]; missing_permissions: list[str]      # step 17 adds regions_not_looked, services_not_covered: list[str]
+class Coverage: calls: list[CallLine]; not_read: list[Gap]; missing_permissions: list[str]      # since step 17 also regions_not_looked, services_not_covered: list[str]
 class CallLine: group: str; say: str; answered: int; missed: int      # missed: refused, no answer, or only half of one
-class Gap: what: str; refused: bool; count: int; cause: str; permission: str | None      # what, how many of them, why, how to fix it. Step 17 adds `means`: what it does to the result
+class Gap: what: str; refused: bool; count: int; cause: str; permission: str | None      # what, how many of them, why, how to fix it. Since step 17 also `means: str`, what it does to the result
 Change = Literal["first", "new", "same", "changed", "came_back", "newly_visible", "rule_change"]        # gone paths are in Comparison
 class Comparison: before: str | None; new: list[str]; gone: list[GonePath]; changed: list[str]; not_checked: list[str]
 class GonePath: path_key: str; title: str; why: Literal["changed", "rule_change"]; say: str; proofs: list[Proof]

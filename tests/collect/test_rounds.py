@@ -38,7 +38,7 @@ def test_from_who_am_i_to_the_same_three_paths(lab: Lab) -> None:
     assert count(result(lab)) == (3, 0)
     assert result(lab).wanted == frozenset()
     assert (done.row["status"], done.row["hit_limit"]) == ("done", 0)
-    assert rounds(done) == [len(first_list("ec2", HERE)), 16, 1]
+    assert rounds(done) == [len(first_list("ec2", HERE)), 19, 2]
     assert [a for a in done.asked if done.asked.count(a) > 1] == [IAM, IAM]
 
 
@@ -49,6 +49,7 @@ def test_nothing_is_read_that_no_rule_needs(lab: Lab) -> None:
         ("s3", "GetBucketEncryption"),
         ("ssm", "DescribeInstanceInformation"),
         ("rds", "DescribeDBInstances"),
+        ("s3", "GetBucketTagging"),  # of the logs, which nobody gets to
     }
     assert call("s3", "GetPublicAccessBlock").ask(HERE, Bucket=BACKUPS) in done.asked
 

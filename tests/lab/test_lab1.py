@@ -4,6 +4,7 @@ import json
 
 import pytest
 from pictures import picture
+from results import finish
 from saved import load
 from variants import BACKUPS, CUSTOMERS, LOGS, ROLE, SERVER, base, count, key, lab, look
 
@@ -134,3 +135,27 @@ def test_settings(settings: dict[str, object], paths: int) -> None:
 def test_the_same_every_time() -> None:
     once, again = look(lab()), look(lab())
     assert [(key(w), w.status) for w in once.ways] == [(key(w), w.status) for w in again.ways]
+
+
+@pytest.mark.row(110)
+@pytest.mark.parametrize("servers", [True, False])
+def test_a_public_bucket_needs_no_server(servers: bool) -> None:
+    """It is a path of its own, so the screen lists it under "Also found, not through a server"."""
+    account = lab() if servers else lab(lambda a: a.get("ec2", "DescribeInstances").update(Reservations=[]))
+    found = finish(account)
+    (one,) = [p for p in found.paths if p.through_server is None]
+    assert (one.title, one.status) == ("Straight to payments backups", "confirmed")
+    assert one.severity.level == "critical"
+    assert len(found.paths) == (3 if servers else 1)
+
+
+def test_the_finished_result_of_the_lab() -> None:
+    found = finish()
+    assert [(p.title, p.severity.level) for p in found.paths] == [
+        ("Straight to payments backups", "critical"),
+        ("Through the server to customer records", "critical"),
+        ("Through the server to payments backups", "critical"),
+    ]
+    assert (found.complete, found.notices, found.open_ends) == (True, [], [])
+    assert (found.coverage.not_read, found.coverage.regions_not_looked) == ([], ["us-west-2"])
+    assert {p.change for p in found.paths} == {"first"}

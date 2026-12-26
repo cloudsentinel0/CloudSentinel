@@ -247,8 +247,8 @@ BREAKS = [
     Break(
         "half an answer counts as read",
         G,
-        "if a.status not in COMPLETE])",
-        "if a.status in {Status.DENIED}])",
+        "if a.status not in COMPLETE], means)",
+        "if a.status in {Status.DENIED}], means)",
     ),
     Break("missed calls aren't counted", G, "missed=len(inside) - len(came)", "missed=0"),
     Break(
@@ -269,16 +269,16 @@ BREAKS = [
     Break("different reasons in one gap", G, "alike[_call(a.ask).name, why]", 'alike[_call(a.ask).name, ""]'),
     Break("the order changes", G, "sorted(answers, key=lambda a: _place(a.ask))", "answers"),
     Break("a long ARN stays long", G, 're.sub(r"\\barn:', 're.sub(r"\\bnever:'),
-    Break("an older scan is mixed in", P, "rows if went_on else rows[:1]", "rows"),
-    Break("the cut-off scan is forgotten", P, "rows if went_on else rows[:1]", "rows[:1]"),
+    Break("an older scan is mixed in", P, "if went_on else [scan]", "if before else [scan]"),
+    Break("the cut-off scan is forgotten", P, '[before["id"], scan] if went_on else [scan]', "[scan]"),
     Break(
         "a scan that read nothing hides the good one",
         P,
-        " AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id)",
-        "",
+        ' AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id) ORDER BY started_at DESC, rowid DESC LIMIT 1",\n            (account, region),',
+        ' ORDER BY started_at DESC, rowid DESC LIMIT 1",\n            (account, region),',
     ),
-    Break("the first answer wins", P, "for scan in reversed(scans):", "for scan in scans:"),
-    Break("a scan looks at itself for a cut-off one", P, 'started, before=newest_one["id"]', "started"),
+    Break("the first answer wins", P, "last[ask] = Answer(", "last[ask] = last.get(ask) or Answer("),
+    Break("a scan looks at itself for a cut-off one", P, "started, before=scan)", "started)"),
     Break(
         "an older scan stands for a region",
         U,

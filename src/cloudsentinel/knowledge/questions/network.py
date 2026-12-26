@@ -5,8 +5,8 @@ from cloudsentinel.account.servers import server
 from cloudsentinel.answers import Answer, Value, no
 from cloudsentinel.engine.rules import Open, Options
 from cloudsentinel.ids import split_account_id
-from cloudsentinel.network.addresses import cidr, union
-from cloudsentinel.network.net import Net
+from cloudsentinel.network.addresses import Ranges, cidr, union
+from cloudsentinel.network.net import Door, Net
 from cloudsentinel.network.ways import ways_in
 
 from .base import INTERNET, Look, question
@@ -18,7 +18,18 @@ def net_of(look: Look) -> Net:
     return look.picture.once(("net",), lambda: build_net(look.picture, split_account_id(look.account)[1]))
 
 
-@question("reaches", "outsider", "server")
+def own_addresses(look: Look) -> Ranges:
+    return union(*map(cidr, look.settings.own_addresses))
+
+
+def doors_of(look: Look, server_id: str) -> tuple[list[Door], Answer]:
+    """Every way in to one server that we look at, open or not."""
+    return look.picture.once(
+        ("doors", server_id), lambda: ways_in(net_of(look), server_id, own_addresses(look))
+    )
+
+
+@question("reaches", "outsider", "server", say="Traffic from {0} gets to {1}")
 class Reaches:
     """Traffic from E gets to at least one port of server I, through any door."""
 
@@ -34,9 +45,8 @@ class Reaches:
         one = server(look.picture, look.account, arn)
         if one.state in SWITCHED_OFF:
             return no(one.proof(f"{one.id} is {one.state}", "/State"))
-        own = union(*map(cidr, look.settings.own_addresses))
         with look.picture.aside() as used:
-            _, answer = ways_in(net_of(look), one.id, own)
+            _, answer = doors_of(look, one.id)
         if answer.value is Value.ALLOWED:  # rests on the doors that are open, not on the whole network
             proven = {p.ask for p in answer.because}
             used = {ask for ask in used if str(ask) in proven}

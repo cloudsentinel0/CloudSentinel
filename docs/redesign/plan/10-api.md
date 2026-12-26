@@ -193,12 +193,13 @@ occurred. `problem` is saved whole in `scan.error`, so an old scan can still say
 | `GET /api/accounts/{account}/servers/{id}` | `ServerPage`: the `ServerView`, its paths in full, its findings, its fixes | `{id}` is `i-0a1b...`. An ARN has a slash in it and doesn't fit. `?region=` is optional |
 | `GET /api/accounts/{account}/paths/{path_key}` | `PathPage`: the path with all proof, its fixes, its text, its history | A path that is gone still answers, with `gone` filled in. A saved link then says what happened |
 | `GET /api/replies/{id}?pointer=` | The piece of the saved reply behind one proof | `pointer` is a JSON pointer. At most 200 KB, then "too long to show". Logins were taken out before saving (03, section 8) |
-| `PUT /api/accounts/{account}/marks` | `{"result_changed": true}` | `{"subject", "kind", "value", "note"}`. Kinds: important, not_important, accepted, i_fixed_it, website, audit_log |
+| `PUT /api/accounts/{account}/marks` | `{"result_changed": true}` | `{"subject", "kind", "note"}`. Kinds: important, not_important, accepted, i_fixed_it, website, audit_log. What was seen when a path was accepted is worked out here, the page can't say it. Doesn't fit: 400. Unknown: 404 |
 | `DELETE /api/accounts/{account}/marks?subject=&kind=` | the same | |
 | `GET /api/accounts/{account}/export?region=&format=` | A file, section 11 | `json` or `md` |
 
 `ResultView` is `Result` with servers and paths in short, so the overview stays small with thousands of servers. Findings are complete,
-because they have no route of their own. `group` puts equal paths into one row (07, section 10). Things are cut short in the examples: they also have `account`, `region` and `stable_id`.
+because they have no route of their own. `groups` puts paths that are alike into one row: a title and their `variant_key`s (07, section 10). There is one result per scan: a mark works out
+the last one of each region again, for the same moment. Things are cut short in the examples: they also have `account`, `region` and `stable_id`.
 
 ```json
 { "account": "aws:111122223333", "region": "us-east-1", "service": "ec2", "scan_id": "20261224T101500Z-7f3a",
@@ -212,7 +213,8 @@ because they have no route of their own. `group` puts equal paths into one row (
                  "paths": ["5f0c...", "a91e..."], "findings": [] } ],
   "paths": [ { "path_key": "5f0c...", "variant_key": "c41b...", "title": "Through the server to customer records",
                "target": { "kind": "bucket", "name": "acme-payments-customers-prod" }, "status": "confirmed", "severity": "critical",
-               "assumptions": 1, "steps": 3, "through_server": "i-0a1b2c3d4e5f60001", "change": "new", "group": null } ],
+               "assumptions": 1, "steps": 3, "through_server": "i-0a1b2c3d4e5f60001", "change": "new", "accepted": null } ],
+  "groups": [],
   "buckets": [], "identities": [],
   "findings": [], "open_ends": [],
   "comparison": { "before": "20261223T091200Z-11c0", "new": ["5f0c..."], "gone": [], "changed": [], "not_checked": [] } }
@@ -453,7 +455,8 @@ The one-time code, the cookie, AWS keys and tokens, Claude keys, contents of rep
 | `collect/live.py` | 8 | `LiveAws`: from the name of a sign-in to a reader |
 | `store/scans.py` | 8 | `scans(store, account=, scan=)`: which scans were made |
 | `api/routes/scans.py` | 8 | start, list, one, events, stop |
-| `api/routes/accounts.py` | 9, 17, 21 | accounts, coverage, result, servers, paths, marks, forget |
+| `api/routes/accounts.py` | 9, 21 | accounts, coverage, forget |
+| `api/routes/results.py` | 17 | result, servers, paths, marks |
 | `api/routes/replies.py` | 17 | the piece behind a proof |
 | `api/routes/export.py` | 17 | `as_json(result)`, `as_markdown(result)` |
 | `api/routes/fixes.py` | 19 | try |
@@ -515,8 +518,8 @@ All with `ReplayReader`, no AWS.
 - [ ] The owner runs the first real scan from the browser.
 
 **Step 17, results**
-- [ ] The lab gives exactly 3 paths over the API. Every proof opens the right piece of a saved reply.
-- [ ] Marks change the result without an AWS call. Test 10 passes.
+- [x] The lab gives exactly 3 paths over the API. Every proof opens the right piece of a saved reply.
+- [x] Marks change the result without an AWS call. Test 10 passes.
 
 **Step 19, trying fixes**
 - [ ] The trial gives the same answers as `reference/fixes.py` for all combinations of the lab's fixes, and saves nothing.

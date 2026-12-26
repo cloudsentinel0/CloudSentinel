@@ -22,16 +22,30 @@ MAY_USE: dict[str, set[str]] = {
     "engine": {"answers"},
     "aws": BASE,
     "fixes": BASE | {"iam", "network.addresses", "account", "engine.result", "collect.asks"},
-    "account": BASE | {"collect.asks", "collect.catalogue", "collect.refusals", "iam", "network"},
-    "knowledge": BASE | {"account", "iam", "network", "engine.rules", "collect.asks"},
+    "account": BASE
+    | {"collect.asks", "collect.catalogue", "collect.refusals", "engine.result", "iam", "network"},
+    "knowledge": BASE
+    | {"account", "engine.result", "engine.rules", "engine.severity", "iam", "network", "collect.asks"},
     "analyse": BASE | {"account", "knowledge", "engine", "fixes", "collect.asks"},
+    "report": BASE
+    | {"account", "analyse", "engine", "knowledge", "network"}
+    | {"collect.asks", "collect.catalogue", "collect.refusals"},
     "collect": BASE | {"aws", "store"},
-    "scan": BASE | {"account", "analyse", "aws.caller", "collect", "store"},
+    "scan": BASE | {"account", "analyse", "aws.caller", "collect", "outcome", "report.notices", "store"},
+    "outcome": BASE
+    | {"account.picture", "collect.follow", "collect.redact", "engine.result", "report", "store"},
     "store": BASE | {"collect.asks", "collect.catalogue", "engine.result"},
     "explain": BASE | {"engine.result", "engine.rules"},
     "api": BASE
-    | {"scan", "store", "analyse", "explain", "aws"}
-    | {"collect.reader", "collect.progress", "fixes.trial", "engine.result", "account.coverage"},
+    | {"scan", "outcome", "store", "analyse", "explain", "aws"}
+    | {
+        "collect.reader",
+        "collect.progress",
+        "fixes.trial",
+        "engine.group",
+        "engine.result",
+        "account.coverage",
+    },
     "__main__": BASE | {"api", "collect.live", "store"},
 }
 
@@ -58,6 +72,7 @@ PURE_MAY_USE = set(
         "string",
         "types",
         "typing",
+        "pydantic",  # shapes only
     ]
 )
 ONLY_IN = {
@@ -133,8 +148,8 @@ def test_the_arrows_go_one_way() -> None:
         ("engine/rank.py", "from cloudsentinel import ids", "engine may not import ids"),
         (
             "knowledge/loader.py",
-            "from cloudsentinel.engine import result",
-            "knowledge may not import engine.result",
+            "from cloudsentinel.engine.discover import discover",
+            "knowledge may not import engine.discover",
         ),
         ("fixes/trial.py", "import cloudsentinel.store.db", "fixes may not import store.db"),
         ("explain/facts.py", "import cloudsentinel", "explain may not import the whole package"),

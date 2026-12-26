@@ -3,28 +3,25 @@
 They are the only truth. Servers, roles and paths are worked out from them each time and never saved as a second truth.
 """
 
-import gzip
-import hashlib
 import json
-import os
 import secrets
 import sqlite3
-import threading
-import zlib
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from cloudsentinel.collect.asks import COMPLETE, GLOBAL, WITH_CONTENT, Ask, Reply, Status
 from cloudsentinel.collect.catalogue import ListOf, lists
 from cloudsentinel.ids import split_account_id
+from cloudsentinel.store import files
 from cloudsentinel.store.db import Store, from_text, to_text
 
 ScanEnd = Literal["done", "partial", "stopped", "failed", "interrupted"]
 
+RAW = "raw"
 CAN_BE_FINISHED = timedelta(hours=1)
 BEFORE_AWS = "2000-01-01T00:00:00Z"
 
@@ -73,7 +70,11 @@ def start_scan(
 def save_reply(store: Store, scan: str, reply: Reply) -> int:
     """Contents first, then the row. A crash in between leaves at worst a file that nobody uses."""
     with store.alone():
-        content = None if reply.content is None else _put(store.folder, reply.content)
+        content = (
+            None
+            if reply.content is None
+            else files.put(store.folder / RAW, files.as_json(reply.content).encode())
+        )
         with store.write() as db:
             row = db.execute(
                 "INSERT INTO reply (account_id, scan_id, region, service, operation, params, status, error_code,"
@@ -83,7 +84,7 @@ def save_reply(store: Store, scan: str, reply: Reply) -> int:
                     reply.ask.region,
                     reply.ask.service,
                     reply.ask.operation,
-                    _json(dict(reply.ask.params)),
+                    files.as_json(dict(reply.ask.params)),
                     reply.status,
                     reply.error_code,
                     reply.error_text,
@@ -154,27 +155,38 @@ class Answer:
 
 
 def last_answers(store: Store, account: str, region: str) -> list[Answer] | None:
-    """What the newest scan here asked, and the last answer to each question. None: nothing was ever read here.
+    """Of the newest scan here that read something. None: nothing was ever read here.
 
-    A scan that finishes a cut-off one asks only for the rest, so both count. One that read nothing doesn't count:
-    a sign-in that fails must not hide the good scan before it.
+    A sign-in that fails must not hide the good scan before it.
     """
     with store.read() as db:
-        rows = db.execute(
-            "SELECT id, started_at FROM scan WHERE account_id = ? AND region = ?"
-            " AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id) ORDER BY started_at DESC, rowid DESC LIMIT 2",
+        row = db.execute(
+            "SELECT id FROM scan WHERE account_id = ? AND region = ?"
+            " AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id) ORDER BY started_at DESC, rowid DESC LIMIT 1",
             (account, region),
-        ).fetchall()
-    if not rows:
-        return None
-    newest_one, *before = rows
-    started = from_text(newest_one["started_at"])
-    went_on = before and cut_off(store, account, region, started, before=newest_one["id"])
-    scans = [row["id"] for row in (rows if went_on else rows[:1])]
+        ).fetchone()
+    return answers_of(store, row["id"]) if row else None
+
+
+def answers_of(store: Store, scan: str) -> list[Answer]:
+    """What one scan asked, and the last answer to each question.
+
+    A scan that finishes a cut-off one asks only for the rest, so both count.
+    """
+    with store.read() as db:
+        one = db.execute("SELECT * FROM scan WHERE id = ?", (scan,)).fetchone()
+        before = db.execute(
+            "SELECT id FROM scan WHERE account_id = ?1 AND region = ?2"
+            " AND rowid < (SELECT rowid FROM scan WHERE id = ?3)"
+            " AND EXISTS (SELECT 1 FROM reply WHERE scan_id = scan.id) ORDER BY started_at DESC, rowid DESC LIMIT 1",
+            (one["account_id"], one["region"], scan),
+        ).fetchone()
+    started = from_text(one["started_at"])
+    went_on = before and cut_off(store, one["account_id"], one["region"], started, before=scan)
     last: dict[Ask, Answer] = {}
     with store.read() as db:
-        for scan in reversed(scans):
-            for row in db.execute("SELECT * FROM reply WHERE scan_id = ? ORDER BY read_at, id", (scan,)):
+        for of in [before["id"], scan] if went_on else [scan]:
+            for row in db.execute("SELECT * FROM reply WHERE scan_id = ? ORDER BY read_at, id", (of,)):
                 ask = _ask(row)
                 last[ask] = Answer(ask, Status(row["status"]), row["error_code"], row["error_text"])
     return list(last.values())
@@ -275,44 +287,18 @@ def _still_counts(read_at: datetime, born: datetime | None, listed: Reply) -> bo
     return listed.status not in COMPLETE or read_at > listed.read_at
 
 
-# ---- contents
+# ---- one row
 
 
-def load(folder: Path, content_hash: str) -> dict[str, Any] | None:
-    """None if the file is missing or damaged. Then we don't know, which is not the same as "nothing there"."""
-    try:
-        raw = gzip.decompress(_file(folder, content_hash).read_bytes())
-    except (OSError, EOFError, zlib.error):
+def saved_reply(store: Store, reply_id: int) -> Reply | None:
+    """One of them, whatever came after it. None: it isn't there, or its file is damaged."""
+    with store.read() as db:
+        row = db.execute("SELECT * FROM reply WHERE id = ?", (reply_id,)).fetchone()
+    if row is None:
         return None
-    if hashlib.sha256(raw).hexdigest() != content_hash:
-        return None
-    content: dict[str, Any] = json.loads(raw)
-    return content
-
-
-def _put(folder: Path, content: dict[str, Any]) -> str:
-    """Saves contents under their own fingerprint, so the same reply from ten scans is one file."""
-    raw = _json(content).encode()
-    content_hash = hashlib.sha256(raw).hexdigest()
-    if load(folder, content_hash) is None:
-        file = _file(folder, content_hash)
-        file.parent.mkdir(parents=True, exist_ok=True)
-        part = file.with_name(f"{content_hash}.{threading.get_ident()}.part")
-        with part.open("wb") as f:
-            f.write(gzip.compress(raw, mtime=0))
-            f.flush()
-            os.fsync(f.fileno())
-        part.replace(file)
-    return content_hash
-
-
-def _file(folder: Path, content_hash: str) -> Path:
-    return folder / "raw" / content_hash[:2] / f"{content_hash}.json.gz"
-
-
-def _json(value: object) -> str:
-    """One way to write it down, so equal contents have equal fingerprints."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return _reply(
+        store.folder, _Row(row["id"], _ask(row), Status(row["status"]), from_text(row["read_at"]), row)
+    )
 
 
 def _ask(row: sqlite3.Row) -> Ask:
@@ -321,8 +307,11 @@ def _ask(row: sqlite3.Row) -> Ask:
 
 def _reply(folder: Path, row: _Row) -> Reply | None:
     content = None
-    if row.status in WITH_CONTENT and (content := load(folder, row.row["content_hash"])) is None:
-        return None
+    if row.status in WITH_CONTENT:
+        raw = files.load(folder / RAW, row.row["content_hash"])
+        if raw is None:
+            return None
+        content = json.loads(raw)
     r = row.row
     return Reply(
         row.ask,
@@ -399,7 +388,7 @@ def _delete_unused_files(store: Store) -> int:
             r[0] for r in db.execute("SELECT content_hash FROM reply UNION SELECT result_hash FROM analysis")
         }
     gone = 0
-    for kind in ("raw", "results"):
+    for kind in (RAW, "results"):
         for file in (store.folder / kind).rglob("*"):
             if file.is_file() and (file.suffix == ".part" or file.name.split(".")[0] not in used):
                 file.unlink()

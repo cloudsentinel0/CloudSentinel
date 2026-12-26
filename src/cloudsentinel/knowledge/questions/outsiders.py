@@ -7,7 +7,7 @@ from .base import Look, question
 from .permissions import anyone, kind_of
 
 
-@question("anyone_can", "action", "thing")
+@question("anyone_can", "action", "thing", say="Anyone may {0} {1}")
 class AnyoneCan:
     """It works without signing in."""
 

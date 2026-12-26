@@ -268,9 +268,10 @@ name says prod". No points, no decimals.
 - Same `path_key`: one row, "on 3 servers of the group acme-web".
 - Same start and same steps except the last thing: one row, "Through the server to 12 buckets". Open it to see all, important first.
 
-## 11. Findings that are not paths (`engine/findings.py`)
+## 11. Findings that are not paths (`knowledge/findings.py`)
 
-One small function per kind. It gets the `Look` and the finished paths as arguments, so `engine` still imports only `answers`.
+One small function per kind. It gets the `Look` and what the finished paths say already. It isn't in `engine/`, as first planned: it
+has to know what a port and a bucket are, and the engine doesn't.
 If a path already tells the same thing about the same resource, there is no finding.
 
 | Kind | When | Level | From step |
@@ -310,7 +311,7 @@ Two questions make four results. A fifth is for "we aren't sure".
 |---|---|---|
 | `path` | "Two ways to your data". Or "to your whole account", "to a login" | "Open to the internet on three ports. Its role reads customer records and payment backups." |
 | `possible` | "One way, if we're missing something" | "The way in is open. We couldn't read the key policy that protects the secret behind it." |
-| `open` | "Open, nothing behind it" | "Serves a public website on port 443. It has no role and holds no logins." |
+| `open` | "Open, nothing behind it" | "Open to the internet on port 443. It has no role." From step 25 also "and holds no logins": before that nobody looked |
 | `closed` | "Shut, with data behind it", "Shut, with admin rights behind it" | "Its role reads the sales database. Only the missing route to the internet keeps people out." |
 | `quiet` | "Nothing found" | "No way in, and its role reaches one queue." |
 
@@ -325,7 +326,8 @@ Two questions make four results. A fifth is for "we aren't sure".
 
 1. A refused permission that blocks a question about this server: "Allow `kms:GetKeyPolicy` and scan again. It settles the possible
    path."
-2. A service its role names that we can scan and haven't: "Scan S3 to see who else gets to these buckets."
+2. From step 28, when a scan can start there: a service its role names that we can scan and haven't: "Scan S3 to see who else gets to these
+   buckets."
 3. A region that a policy names and we haven't read.
 4. A service we don't cover: "Its role reaches one queue. CloudSentinel doesn't read SQS yet."
 5. "Nothing more to look at from here."
@@ -440,9 +442,11 @@ pages always agree.
 No limit ever turns into "no path". Whether a target is reachable is decided before any limit on what we show.
 
 Facts are found by name through an index. Answers are remembered. Only identities the attacker can hold are asked about. Measured
-with the model: the lab in 0.1 seconds, 2,048 toy accounts in 0.1 to 0.4 seconds. **Not measured:** thousands of servers. Step 17 tries a
-made-up account with 1,000 servers, 1,500 roles and 300 buckets (`many`, see 12). If one look takes over 5 seconds, servers that are equal in everything
-the steps read are handled as one (research, section 5.2).
+with the model: the lab in 0.1 seconds, 2,048 toy accounts in 0.1 to 0.4 seconds. Step 17 tried a
+made-up account with 1,000 servers, 1,500 roles and 300 buckets (`many`, see 12): over two minutes at first, now 3.7 seconds for one look and 4.5
+for the finished result. Nearly every pair of role and bucket is a plain no, so that no has a short way now (`_Asked.nothing_could_allow`).
+It may only be used if the role's own policies were all read and the bucket has no policy. `tests/knowledge/test_shortcut.py` compares both ways.
+Servers that are equal need not be handled as one.
 
 ## 17. Edge cases
 
@@ -478,7 +482,7 @@ the steps read are handled as one (research, section 5.2).
 | `tests/lab/test_variants.py` | The 44 variants with their expected numbers |
 | `tests/lab/test_refused.py` | Each of the 33 calls refused once. Never a certain path that rests on it. Every lost path leaves a possible path or an open end that names the permission |
 | `tests/lab/test_same_bytes.py` | Twice, and in a new process with another hash seed |
-| `tests/engine/test_severity.py`, `test_compare.py`, `test_findings.py` | Every cell, every row, and for each finding one near miss |
+| `tests/engine/test_severity.py`, `test_compare.py`, `tests/knowledge/test_findings.py` | Every cell, every row, and for each finding one near miss |
 | `tests/lab/test_states.py` | One small account per state, exact title and sentences |
 
 Accuracy is counted per pair (start, target): false alarms, silent misses, and how often we said "possible". A silent miss is the
@@ -498,22 +502,22 @@ worst of the three.
 **Step 16, the account picture, questions, batch 1.** `account/*` for servers, identities, buckets and keys, `knowledge/loader.py`,
 `questions/`, four attack steps, `analyse.py` points 1 to 7.
 
-- [ ] The lab gives the three paths of section 1, each proof with its reply
-- [ ] 41 of the 44 variants have their final numbers. The other three wait for later steps: administrator (4 now, 2 from step 22),
+- [x] The lab gives the three paths of section 1, each proof with its reply
+- [x] 41 of the 44 variants have their final numbers. The other three wait for later steps: administrator (4 now, 2 from step 22),
       "may start servers" and "may give itself rights" (3 now, 4 from step 23)
-- [ ] Each of the 33 calls refused once: nothing lost in silence
-- [ ] Starting with nothing but "who am I": done after 3 rounds, same result as with everything read up front
+- [x] Each of the 38 calls refused once: nothing lost in silence
+- [x] Starting with nothing but "who am I": done after 3 rounds, same result as with everything read up front
 - [ ] The owner's own saved scan gives paths the owner agrees with. Only the owner starts scans
 
-**Step 17, results.** `keys.py`, `severity.py`, `group.py`, `findings.py`, `result.py`, `targets.yaml`, `store/results.py`, `marks.py`,
-the API calls marked 17.
+**Step 17, results.** `keys.py`, `severity.py`, `group.py`, `result.py`, `onward.py`, `knowledge/findings.py`, `targets.yaml`, `report/`, `outcome.py`,
+`store/results.py`, `marks.py`, the API calls marked 17.
 
-- [ ] Every cell of the level table. The lab: three times critical
-- [ ] All five states with their exact sentences. No "nothing" while an open end belongs to the server
-- [ ] The six findings of step 17, each with a near miss
-- [ ] Marks: important, not important, website, accepted, and accepted with changed evidence
-- [ ] Same bytes twice, and after a restart. Saved and loaded gives the same
-- [ ] The time for 1,000 made-up servers is written down in `../NOTES.md`
+- [x] Every cell of the level table. The lab: three times critical
+- [x] All five states with their exact sentences. No "nothing" while an open end belongs to the server
+- [x] The six findings of step 17, each with a near miss
+- [x] Marks: important, not important, website, accepted, and accepted with changed evidence
+- [x] Same bytes twice, and after a restart. Saved and loaded gives the same
+- [x] The time for 1,000 made-up servers is written down in `../NOTES.md`
 
 **Step 20, comparing.** `compare.py`, the second look at old replies.
 

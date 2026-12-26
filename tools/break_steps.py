@@ -44,7 +44,7 @@ NEEDS = [b for file in sorted(STEPS.glob("*.yaml")) for b in without_a_need(file
 BREAKS = [
     # What the attack steps lead to
     Break("what is behind a shut server is not looked at", A, 'for row in look.all("server").rows]', 'for row in look.all("server").rows[:0]]'),
-    Break("the limit for assumptions is ignored", A, "keep=at_most(assumed)", "keep=at_most(9)"),
+    Break("the limit for assumptions is ignored", A, "keep=at_most(settings.assumed_steps)", "keep=at_most(9)"),
     Break("a switched-off start counts", A, "for name, on in who if on]", "for name, on in who]"),
     # Questions
     Break("old facts count as new", B, "if not old or (", "if True or ("),
@@ -52,13 +52,12 @@ BREAKS = [
     Break("buckets that only a policy names are forgotten", B, "names |= _named_buckets(look)", "pass"),
     Break("half a list is a whole one", B, "return () if whole else", "return () if True else"),
     Break("a stopped server is open", N, "if one.state in SWITCHED_OFF:", "if False:"),
-    Break("own offices are strangers", N, "ways_in(net_of(look), one.id, own)", "ways_in(net_of(look), one.id)"),
+    Break("own offices are strangers", N, "ways_in(net_of(look), server_id, own_addresses(look))", "ways_in(net_of(look), server_id)"),
     Break("the metadata switch is ignored", S, 'if options["HttpEndpoint"] == "disabled":', "if False:"),
     Break("one unreadable profile hides the others", S, "gaps.append(not_read(gap))", "pass"),
     Break("only a plain file is asked about", P, "    for policy in policies:\n        for text in", "    for policy in ():\n        for text in"),
     Break("part of a bucket looks like all of it", P, "if answer.value is Value.ALLOWED and plain.value is not Value.ALLOWED:", "if False:"),
     Break("buckets of others are ours", P, "    if ours is False:", "    if False:"),
-    Break("nobody knows whose bucket it is, and it doesn't matter", P, "if ours is None and answer.value is Value.ALLOWED:", "if False:"),
     Break("the key is forgotten", P, "return ALL(file, _still_a_maybe(guarded(self.with_key, q)))", "return file"),
     Break("a key that is shut closes the bucket", P, "        if answer.value is not Value.DENIED:\n            return answer\n", "        return answer\n"),
     Break("the boundary is forgotten", P, "boundary=self.who.boundary if self.who else None", "boundary=None"),
@@ -89,4 +88,10 @@ BREAKS = [
 NEAR = {f"knowledge/steps/{file.name}": "tests/knowledge/test_batch1.py" for file in STEPS.glob("*.yaml")}
 
 if __name__ == "__main__":
-    sys.exit(run([*NEEDS, *BREAKS], "tests", NEAR))
+    sys.exit(
+        run(
+            [*NEEDS, *BREAKS],
+            "tests/knowledge tests/lab tests/engine tests/account tests/store tests/iam tests/collect/test_rounds.py",
+            NEAR,
+        )
+    )

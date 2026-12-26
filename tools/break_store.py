@@ -4,7 +4,7 @@ import sys
 
 from breaking import Break, run
 
-R, D, K = "store/replies.py", "store/db.py", "store/key.py"
+R, D, K, F = "store/replies.py", "store/db.py", "store/key.py", "store/files.py"
 
 BREAKS = [
     # Which reply counts (plan/02, sections 5 and 6)
@@ -29,14 +29,14 @@ BREAKS = [
     Break("a scan from last week is finished", R, "< CAN_BE_FINISHED else None", "is not None else None"),
     Break("a dead scan stays running", D, "SET status = 'interrupted'", "SET status = 'running'"),
     # Files
-    Break("a damaged file is read as it is", R, "hexdigest() != content_hash:", 'hexdigest() == "":'),
+    Break("a damaged file is read as it is", F, "if hashlib.sha256(raw).hexdigest() == content_hash else None", ""),
     Break(
         "a damaged file is never replaced",
-        R,
+        F,
         "if load(folder, content_hash) is None:",
-        "if not _file(folder, content_hash).exists():",
+        "if not where(folder, content_hash).exists():",
     ),
-    Break("equal contents, two fingerprints", R, "sort_keys=True, ", ""),
+    Break("equal contents, two fingerprints", F, "sort_keys=True, ", ""),
     Break("others may read the files", D, "os.umask(0o077)", "os.umask(0o022)"),
     Break("the data may land in a git repo", D, 'if (parent / ".git").exists():', "if False:"),
     Break("only a .git folder counts, not a file", D, '(parent / ".git").exists()', '(parent / ".git").is_dir()'),

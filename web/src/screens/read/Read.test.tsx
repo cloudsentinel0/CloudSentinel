@@ -17,13 +17,16 @@ const gap = (count: number, refused = true, what = "Policy of acme-a") => ({
   count,
   cause: "Add the permission s3:GetBucketPolicy to your sign-in.",
   permission: refused ? "s3:GetBucketPolicy" : null,
+  means: "",
 });
+const ELSEWHERE = { regions_not_looked: [], services_not_covered: [] };
 const GAPS: Coverage = {
   calls: [line(141, 3), line(4, 0, "Account")],
   not_read: [gap(3)],
   missing_permissions: ["kms:GetKeyPolicy", "s3:GetBucketPolicy"],
+  ...ELSEWHERE,
 };
-const ALL: Coverage = { calls: [line(19, 0)], not_read: [], missing_permissions: [] };
+const ALL: Coverage = { calls: [line(19, 0)], not_read: [], missing_permissions: [], ...ELSEWHERE };
 
 let coverage: object;
 let status: Scan["status"];

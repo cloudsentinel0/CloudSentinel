@@ -12,7 +12,7 @@ from cloudsentinel.analyse import analyse, steps
 from cloudsentinel.aws.caller import Caller
 from cloudsentinel.collect.asks import WITH_CONTENT, Ask, Reply
 from cloudsentinel.collect.catalogue import call
-from cloudsentinel.collect.follow import FIRST, LED_TO, OWN, SHOWN, Follower, first_list, where_listed
+from cloudsentinel.collect.follow import FIRST, LED_TO, SHOWN, Follower, first_list, where_listed
 from cloudsentinel.collect.progress import (
     MOST_THINGS,
     Done,
@@ -30,6 +30,8 @@ from cloudsentinel.collect.redact import VERSION
 from cloudsentinel.collect.together import read_all
 from cloudsentinel.errors import Problem, UserProblem
 from cloudsentinel.ids import split_account_id
+from cloudsentinel.outcome import Conclude, freshness
+from cloudsentinel.report.notices import Ended, HowItEnded
 from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store, from_text, to_text
 from cloudsentinel.store.replies import (
@@ -38,7 +40,6 @@ from cloudsentinel.store.replies import (
     clean_up,
     cut_off,
     end_scan,
-    may_reuse,
     newest,
     save_reply,
     start_scan,
@@ -87,10 +88,11 @@ def run_scan(
     stop: Event,
     clock: Callable[[], datetime],
     think: Think,
+    conclude: Conclude,
     name: str | None = None,
     note: Callable[[Exception], str] = lambda _: "-",
 ) -> str:
-    """Gives the ID of the scan. `name` is the sign-in, "lab". `think` runs the rules.
+    """Gives the ID of the scan. `name` is the sign-in, "lab". `think` runs the rules, `conclude` saves the result.
 
     A problem that the person can solve ends the scan and is told to `progress`. So is a bug, and then it is raised.
     `note` writes a bug down and gives its number.
@@ -120,19 +122,25 @@ def run_scan(
         stop=stop,
         clock=clock,
         started=started,
-        since=goes_on_from or started,
+        since=goes_on_from,
         think=think,
     )
+    ended_early: Problem | None = None
     try:
-        job.run()
-        stopped = stop.is_set()
-        job.end("stopped" if stopped else "done")
+        try:
+            job.run()
+        except UserProblem as problem:
+            if problem.code in CANT_GO_ON:
+                raise
+            ended_early = Problem.of(problem)
+        word: Ended = "partial" if ended_early else "stopped" if stop.is_set() else "done"
+        conclude(scan, HowItEnded(word, hit_limit=job.hit_limit, unsettled=job.unsettled))
+        job.end(word, ended_early)  # after the result, so a scan that is done always has one
     except UserProblem as problem:
-        over = problem.code in CANT_GO_ON
         said = Problem.of(problem)
         with suppress(UserProblem):  # a full disk can't note it either. The next start calls it interrupted
-            job.end("failed" if over else "partial", said)
-        progress(Failed(problem=said) if over else StoppedEarly(problem=said))
+            job.end("failed", said)
+        progress(Failed(problem=said))
         return scan
     except Exception as error:
         said = Problem.bug(note(error))
@@ -144,7 +152,7 @@ def run_scan(
         with suppress(UserProblem):  # the scan itself is saved. Tidying up can wait for the next one
             clean_up(store, settings.keep_scans)
     finally:
-        progress(StoppedEarly() if stopped else Done())
+        progress(Done() if word == "done" else StoppedEarly(problem=ended_early))
     return scan
 
 
@@ -163,7 +171,7 @@ class _Job:
         stop: Event,
         clock: Callable[[], datetime],
         started: datetime,
-        since: datetime,
+        since: datetime | None,
         think: Think,
     ) -> None:
         self._store = store
@@ -177,8 +185,9 @@ class _Job:
         self._stop = stop
         self._clock = clock
         self._started = started
-        self._since = since
         self._think = think
+        self._fresh = freshness(settings, service, started, since)
+        self.unsettled = False  # what is behind the paths changed each time we read it
         self._doubtful: set[Ask] = set()  # lists with something that AWS says isn't there
         self._follower = Follower(
             lambda: self._look().wanted, self._read, limit=settings.max_rounds, stop=stop, progress=progress
@@ -190,13 +199,17 @@ class _Job:
             return
         known = self._newest()
         first = first_list(self._service, self._region)
-        if missing := [a for a in first if a not in known or not self._is_fresh(known[a])]:
+        if missing := [a for a in first if a not in known or not self._fresh(known[a])]:
             self._follower.go(missing, SHOWN)
         else:  # the scan before this one was cut off after its first round
             self._follower.go(self._look().wanted, LED_TO)
         if not self._stop.is_set():
             self._progress(Settling())
             self._settle()
+
+    @property
+    def hit_limit(self) -> bool:
+        return self._follower.hit_limit
 
     def end(self, status: ScanEnd, problem: Problem | None = None) -> None:
         end_scan(
@@ -205,7 +218,7 @@ class _Job:
             status,
             now=self._clock(),
             rounds=self._follower.rounds,
-            hit_limit=self._follower.hit_limit,
+            hit_limit=self.hit_limit,
             error=problem.model_dump_json() if problem else None,
         )
 
@@ -253,17 +266,8 @@ class _Job:
     def _newest(self) -> dict[Ask, Known]:
         return newest(self._store, self._account, self._region)
 
-    def _is_fresh(self, known: Known) -> bool:
-        """Does it count as read now? What this scan asked does, whatever came back."""
-        if (known.refused_at or known.reply.read_at) >= self._started:
-            return True
-        since = self._since
-        if known.reply.ask.service not in OWN[self._service]:
-            since = min(since, self._started - timedelta(minutes=self._settings.max_age_minutes))
-        return may_reuse(known, since=since, redactor_version=VERSION)
-
     def _picture(self) -> Picture[Known]:
-        return Picture(self._newest(), region=self._region, is_fresh=self._is_fresh)
+        return Picture(self._newest(), region=self._region, is_fresh=self._fresh)
 
     def _look(self) -> Look:
         picture = self._picture()
@@ -287,7 +291,7 @@ class _Job:
             old = self._old_behind_paths()
             if self._stop.is_set() or not old:
                 return
-            self._again(old)
+            self.unsettled = self._again(old)
 
     def _was_read(self, ask: Ask) -> bool:
         """By this scan, or by the cut-off one that it finishes. Something older was allowed by a setting."""
@@ -296,7 +300,7 @@ class _Job:
             known is not None
             and known.refused_at is None
             and known.reply.status in WITH_CONTENT
-            and known.reply.read_at >= self._since
+            and known.reply.read_at >= self._fresh.since
         )
 
     def _old_behind_paths(self) -> list[Ask]:
@@ -306,8 +310,8 @@ class _Job:
         behind = self._think(self._picture()).behind_paths
         return [a for a in behind if a in known and (known[a].refused_at or known[a].reply.read_at) < limit]
 
-    def _again(self, asks: Iterable[Ask]) -> None:
-        """Reads them once more, and looks again if anything changed."""
+    def _again(self, asks: Iterable[Ask]) -> bool:
+        """Reads them once more, and looks again if anything changed. Gives whether it did."""
         again = set(asks)
 
         def contents() -> dict[Ask, object]:
@@ -315,5 +319,7 @@ class _Job:
 
         before = contents()
         self._read(again)
-        if not self._stop.is_set() and contents() != before:
+        changed = contents() != before
+        if changed and not self._stop.is_set():
             self._follower.go(self._look().wanted, LED_TO)
+        return changed

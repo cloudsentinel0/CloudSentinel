@@ -1,5 +1,6 @@
 """Encryption keys and buckets, as a role or a stranger meets them."""
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -10,6 +11,7 @@ from variants import (
     CUSTOMERS,
     LOGS,
     NUMBER,
+    ROLE,
     Copy,
     allow,
     bucket_policy,
@@ -23,7 +25,8 @@ from variants import (
 from cloudsentinel.account.buckets import for_strangers, is_ours, key_name, region_of
 from cloudsentinel.account.keys import find_key, grants, key_policies
 from cloudsentinel.account.picture import Picture
-from cloudsentinel.answers import NotRead, Unread
+from cloudsentinel.answers import NotRead, Unread, Value
+from cloudsentinel.collect.asks import Status
 
 ID = "11111111-2222-3333-4444-555555555555"
 KEY = f"arn:aws:kms:us-east-1:{NUMBER}:key/{ID}"
@@ -207,3 +210,21 @@ def test_a_bucket_of_somebody_else_that_our_policy_names() -> None:
     found = look(account)
     assert [w.status.word for w in found.ways if "of-somebody" in str(w.target)] in ([], ["possible"])
     assert bucket_policy(LOGS)
+
+
+def test_half_a_list_of_grants_is_not_the_list() -> None:
+    """The grant that matters may be on the page we didn't get."""
+    account = lab(with_key)
+    ask = account.ask("kms", "ListGrants", KeyId=KEY)
+    whole = seen(account)
+    assert grants(whole, find_key(whole, KEY, ACCOUNT, "us-east-1")) == ()
+    account.replies[ask] = replace(account.replies[ask], status=Status.PARTIAL)
+    half = seen(account)
+    assert type(grants(half, find_key(half, KEY, ACCOUNT, "us-east-1"))) is Unread
+
+
+def test_a_bucket_of_somebody_else_is_a_no() -> None:
+    """The role may read every bucket. This one isn't in our list, so its owner decides, and that isn't us."""
+    found = look(lab(may(allow("s3:GetObject", "*"))))
+    assert found.look.ask("can", (ROLE, "s3:GetObject", "arn:aws:s3:::not-ours")).value is Value.DENIED
+    assert found.look.ask("can", (ROLE, "s3:GetObject", f"arn:aws:s3:::{LOGS}")).value is Value.ALLOWED

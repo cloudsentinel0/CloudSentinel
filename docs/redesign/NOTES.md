@@ -14,8 +14,9 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 16, and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** 17. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10 to 17, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 18, the pages for servers and proof. It needs its own yes. Steps 10 to 17 were approved in one go on 2026-12-25.
+- **Before that:** ask the owner whether `redesign` may be merged into `main`, as a normal merge, so every commit stays visible.
 - **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
   and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
@@ -193,6 +194,18 @@ The plan is right in all of these.
 - **Step 16:** the model had 31 calls for the lab, the product has 36. It also reads the settings of the load balancer, which the model left out.
 - **Step 16, for step 22:** a role that is taken over without its server is still judged as if it could also be used from that server. That can only
   matter to policies with a condition on the network. The policies of VPC endpoints aren't read yet.
+- **Step 17:** a made-up account with 1,000 servers took over two minutes. Nearly every pair of role and bucket is a plain no, and each went through the
+  whole sum of policies. A short way to that no, and not working out the same thing twice, brought it to 4.5 seconds. Both ways are compared on 86
+  accounts, because a quick wrong "no" would be the worst mistake of all.
+- **Step 17:** the tool that breaks rules on purpose said "96 of 96 noticed" at the first try. That was too good: one test always failed in the copy,
+  because a file it reads wasn't copied. So a rule that nobody checked looked noticed too. The lists for the API (step 8 on) and for attack steps
+  (step 16) had the same flaw. Now the tool first runs the tests with nothing broken, and stops if one fails.
+- **Step 17:** the honest count was 84 of 96, and 37 of 46 for step 16. Three of those nine had a test in another folder. For the rest there were no
+  tests: half a list of grants, a policy without its text, a bucket of somebody else, an older version of a policy. The code was right each time, but
+  nothing would have told us if it broke. One rule turned out to be code that could never run, and is gone.
+- **Step 17:** "accepted" can't be a simple tick. The person says yes to what they see now. If the proof changes later, the path comes back and says what
+  is different.
+- **Step 17:** whoever has an AWS account is on the internet too. The list of what is really reachable had left that out, not the program.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -264,3 +277,9 @@ The plan is right in all of these.
   I" a scan of the saved lab asks for what the rules need, in three rounds, and finds exactly the 3 paths, each with its proof. All 44 variants as
   planned, 41 with their final number. Each of the 38 calls refused once: nothing lost silently, nothing new confirmed. 46 rules broken
   on purpose, all noticed. Tested on saved and made-up accounts only, not on real AWS.
+  **Corrected in step 17:** "all noticed" was wrong. The tool had a flaw, and only 37 of the 46 were really noticed near their code.
+- **2026-12-25** **Step 17 done: results.** From the paths to what a person reads: how bad each one is and why, one row for paths that are alike, the state
+  of every server, single findings, what we couldn't read and what to allow, marks ("accepted", "I fixed it", "website", "important"), and the whole
+  result as one file with its proof. A mark works the last result out again without asking AWS. The same account gives the same bytes. 1,000 made-up
+  servers take 4.5 seconds. 2,308 Python tests and 48 in a real Chrome. 96 new rules broken on purpose, all noticed in the end, 12 of them only after
+  more tests. The other lists of the backend ran again with the corrected tool. Saved and made-up accounts only, not real AWS.

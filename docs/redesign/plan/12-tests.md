@@ -90,11 +90,13 @@ tests/
     test_properties.py    what must hold for every network, see 05, section 15 (13, 14, 26)
   engine/
     toy_account.py  test_toy.py  test_order.py  test_more.py  test_search.py  test_ways.py  (15)
-    test_keys.py  test_severity.py  test_findings.py                                        (17)
+    test_keys.py  test_severity.py                                                          (17)
     test_compare.py                                                                         (20)
   knowledge/
     test_loader.py        good files, and 15 broken ones (16)
     test_batch1.py        one working account per attack step, one near miss per condition. 4 steps (16)
+    test_findings.py      every kind of finding, and what only looks like one (17)
+    test_shortcut.py      the short way to a no gives the same answers as the long one (17)
     test_batch2.py  test_batch3.py  test_batch4a.py  test_batch4b.py  test_batch5.py  test_batch6.py
                           7, 15, 5, 15, 8 and 1 more attack steps (22, 23, 24, 25, 26, 27)
   accounts/               the saved accounts, section 4
@@ -173,8 +175,8 @@ pairs:
   - {from: internet, gets: reads, to: acme-customer-records-prod, answer: path}
   - {from: internet, gets: reads, to: acme-payments-backups-prod, answer: path}
   - {from: anyone,   gets: reads, to: acme-payments-backups-prod, answer: path}
+  - {from: anyone,   gets: reads, to: acme-customer-records-prod, answer: path}      # whoever has an AWS account is on the internet too
   - {from: internet, gets: reads, to: acme-edge-logs-prod, answer: no path, why: "the role's policy doesn't name it"}
-  - {from: anyone,   gets: reads, to: acme-customer-records-prod, answer: no path, why: "no public statement"}
   - {from: anyone,   gets: reads, to: acme-edge-logs-prod, answer: no path, why: "no public statement"}
 ```
 

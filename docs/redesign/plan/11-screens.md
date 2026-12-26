@@ -473,7 +473,7 @@ below says when that matters."
 |---|---|---|
 | `path` | Light goes through to the data | **acme-payments-api-prod.** "Two ways to your data". "Open to the internet on three ports. Its role reads customer records and payment backups." |
 | `possible` | Light turns into dots | **build-runner.** "One way, if we're missing something". "The way in is open. We couldn't read the key policy that protects the secret behind it." |
-| `open` | Light gets in and finds nothing | **marketing-site.** "Open, nothing behind it". "Serves a public website on port 443. It has no role and holds no logins." |
+| `open` | Light gets in and finds nothing | **marketing-site.** "Open, nothing behind it". "Open to the internet on port 443. It has no role." |
 | `closed` | Light stops at the door | **reporting-worker.** "Shut, with data behind it". "Its role reads the sales database. Only the missing route to the internet keeps people out." |
 | `quiet` | No light | **queue-consumer.** "Nothing found". "No way in, and its role reaches one queue. CloudSentinel doesn't read SQS yet." (`ServerView.next`) |
 

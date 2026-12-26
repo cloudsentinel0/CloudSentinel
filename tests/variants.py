@@ -159,7 +159,14 @@ def may(*statements: dict[str, Any]) -> Change:
 
 def bucket_policy(bucket: str, *statements: dict[str, Any]) -> Change:
     text = {"Policy": json.dumps(document(*statements))} if statements else None
-    return lambda a: a.put("s3", "GetBucketPolicy", text, Bucket=bucket)
+    public = any(s["Effect"] == "Allow" and s.get("Principal") in ("*", {"AWS": "*"}) for s in statements)
+    flag = {"PolicyStatus": {"IsPublic": public}} if statements else None
+
+    def change(a: Copy) -> None:
+        a.put("s3", "GetBucketPolicy", text, Bucket=bucket)
+        a.put("s3", "GetBucketPolicyStatus", flag, Bucket=bucket)  # as AWS would call it, more or less
+
+    return change
 
 
 def _blocked(on: bool) -> dict[str, Any]:
@@ -251,6 +258,46 @@ def internet_block(*excluded: str) -> Change:
 
 def no_address(a: Copy) -> None:
     a.card["PrivateIpAddresses"][0].pop("Association")
+
+
+def stopped(a: Copy) -> None:
+    a.server["State"] = {"Code": 80, "Name": "stopped"}
+    a.server["StateTransitionReason"] = "User initiated (2026-03-04 10:00:00 GMT)"
+
+
+SECOND = SERVER[:-1] + "2"
+
+
+def second_server(**tags: str) -> Change:
+    """Next to the first one, with the same role, the same groups and an address of its own."""
+
+    def change(a: Copy) -> None:
+        mine = {"InstanceId": SECOND.rpartition("/")[2]}
+        server, card = copy.deepcopy(a.server), copy.deepcopy(a.card)
+        named = [{"Key": k, "Value": v} for k, v in ({"Name": "acme-second"} | tags).items()]
+        server.update(mine, Tags=named, PrivateIpAddress="10.0.1.11", PublicIpAddress="203.0.113.11")
+        card.update(NetworkInterfaceId="eni-0a1b2c3d4e5f60002", PrivateIpAddress="10.0.1.11")
+        card["Attachment"] |= mine
+        address = card["PrivateIpAddresses"][0]
+        address["PrivateIpAddress"] = "10.0.1.11"
+        address["Association"]["PublicIp"] = "203.0.113.11"
+        a.get("ec2", "DescribeInstances")["Reservations"].append({"Instances": [server]})
+        a.get("ec2", "DescribeNetworkInterfaces")["NetworkInterfaces"].append(card)
+
+    return change
+
+
+def tagged(**tags: str) -> Change:
+    return lambda a: a.server["Tags"].extend({"Key": k, "Value": v} for k, v in tags.items())
+
+
+def replaced(a: Copy) -> None:
+    """Another server took the place of the first one: new ID, everything else as before."""
+    old, new = SERVER.rpartition("/")[2], "i-0fedcba9876543210"
+    for ask, r in list(a.replies.items()):
+        if r.content is not None:
+            a.replies[ask] = replace(r, content=json.loads(json.dumps(r.content).replace(old, new)))
+    a._mine.clear()
 
 
 def inner_balancer(a: Copy) -> None:

@@ -15,11 +15,11 @@ from cloudsentinel.account.buckets import (
 from cloudsentinel.account.identities import Identity, identity
 from cloudsentinel.account.keys import aws_key, find_key, grants, key_policies
 from cloudsentinel.account.limits import limits
-from cloudsentinel.account.servers import servers, short
+from cloudsentinel.account.servers import Server, servers, short
 from cloudsentinel.answers import ALL, ANY, Answer, Proof, Unread, Value, guarded, no, unknown, yes
 from cloudsentinel.engine.rules import Open, Options
 from cloudsentinel.iam.calls import Key, checks, may
-from cloudsentinel.iam.decide import Policies
+from cloudsentinel.iam.decide import Policies, about
 from cloudsentinel.iam.document import Policy
 from cloudsentinel.iam.match import like
 from cloudsentinel.iam.request import ANONYMOUS, Caller, Place, Request
@@ -29,13 +29,14 @@ from .base import Look, question
 
 # The service in front of an action -> the kind of thing it works on
 THING_OF: Mapping[str, str] = {"s3": "bucket"}
+WORDS: Mapping[str, str] = {"s3:GetObject": "read files in"}  # for the screen
 PLAIN = "any-file"  # stands for a file that no rule names
 # A login works anywhere. Where it is used only matters to some conditions
 ANYWHERE = (Place.ELSEWHERE, Place.OWN_NETWORK)
 ON_A_SERVER = (*ANYWHERE, Place.SERVER, Place.ENDPOINT)
 
 
-@question("can", "identity", "action", "thing")
+@question("can", "identity", "action", "thing", say="{0} may {1} {2}")
 class Can:
     """X may make this call, with every check that AWS makes for it."""
 
@@ -77,6 +78,8 @@ def _on_files(
         ask = str(look.picture.ask("s3", "ListBuckets"))
         return no(Proof(f"{name} isn't in this account's list of buckets", ask, "/Buckets"))
     asked = _Asked(look, who, name)
+    if who and asked.nothing_could_allow(action, bucket):
+        return no(Proof(f"no identity-based policy allows the {action} action", "", ""))
     files = {
         file: _best(asked.may(Request(caller, action, f"{bucket}/{file}", asked.owner, p)) for p in places)
         for file in _files(asked.written(), bucket)
@@ -86,8 +89,6 @@ def _on_files(
     if answer.value is Value.ALLOWED and plain.value is not Value.ALLOWED:
         parts = ", ".join(file for file, a in files.items() if a.value is Value.ALLOWED)
         answer = yes(*answer.because, Proof(f"only part of the bucket: {parts}", "", ""))
-    if ours is None and answer.value is Value.ALLOWED:
-        return unknown(f"whose bucket {name} is", "neither the list of buckets nor its policy could be read")
     return answer
 
 
@@ -119,6 +120,18 @@ class _Asked:
         for policy in (*own, *rest):
             if type(policy) is not Unread and policy is not None:
                 yield policy
+
+    def nothing_could_allow(self, action: str, thing: str) -> bool:
+        """A sure no without the whole sum. With 1,000 roles and 300 buckets nearly every pair is one.
+
+        Only what we read counts, and only the beginning of a name, up to its first star or variable.
+        """
+        who = self.who
+        if who is None or type(self.policy) is Unread or self.policy:
+            return False
+        named = self.picture.once(("may name", who.arn, action), lambda: _beginnings(who, action))
+        inside = f"{thing}/"
+        return named is not None and not any(n.startswith(inside) or inside.startswith(n) for n in named)
 
     def may(self, q: Request) -> Answer:
         q = replace(q, extra=self.who.carried if self.who else {})
@@ -179,6 +192,21 @@ class _Asked:
         )
 
 
+def _beginnings(who: Identity, action: str) -> frozenset[str] | None:
+    """How the names begin that the Allow statements of its own policies are about. None: we can't tell."""
+    found = set()
+    for policy in who.policies:
+        if type(policy) is Unread:
+            return None
+        for s in policy.statements:
+            if s.effect != "Allow" or not about(s, action):
+                continue
+            if s.odd or not s.resources:  # NotResource names what is left out
+                return None
+            found |= {re.split(r"[*?$]", r, maxsplit=1)[0] for r in s.resources}
+    return frozenset(found)
+
+
 def _still_a_maybe(key: Answer) -> Answer:
     """The bucket already says yes. So a key we can't look at makes a possible path, and no lost trail."""
     return replace(key, missing=tuple(replace(m, blind=False) for m in key.missing))
@@ -198,6 +226,10 @@ def _best(answers: Iterable[Answer]) -> Answer:
 
 
 def _caller(look: Look, one: Identity) -> Caller:
+    return look.picture.once(("caller", one.arn), lambda: _as_caller(look, one))
+
+
+def _as_caller(look: Look, one: Identity) -> Caller:
     around = limits(look.picture, look.account)
     where = _on_a_server(look, one)
     return Caller(
@@ -221,7 +253,21 @@ def _session(role: str, name: str) -> str:
 
 def _on_a_server(look: Look, one: Identity) -> list[str]:
     """The servers that carry this role."""
+    return look.picture.once(("carriers", one.arn), lambda: _carriers(look, one))
+
+
+def _carriers(look: Look, one: Identity) -> list[str]:
     found = servers(look.picture, look.account)
     if type(found) is Unread or not one.profiles:
         return []
-    return [arn for arn, s in found.items() if s.profile in one.profiles]
+    carried = look.picture.once(("servers by profile",), lambda: _by_profile(found.values()))
+    here = {arn for profile in one.profiles for arn in carried.get(profile, ())}
+    return [arn for arn in found if arn in here] if len(here) > 1 else [*here]
+
+
+def _by_profile(found: Iterable[Server]) -> dict[str, list[str]]:
+    by: dict[str, list[str]] = {}
+    for one in found:
+        if one.profile:
+            by.setdefault(one.profile, []).append(one.arn)
+    return by

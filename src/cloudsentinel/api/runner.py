@@ -1,7 +1,7 @@
 """One scan at a time, in its own thread, next to the web server."""
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Protocol
 
@@ -14,9 +14,11 @@ from cloudsentinel.aws.session import Profile, Region
 from cloudsentinel.collect.progress import Done, Event, Failed, Progress, StoppedEarly
 from cloudsentinel.collect.reader import AwsReader
 from cloudsentinel.errors import Problem, UserProblem
+from cloudsentinel.outcome import saving_results
 from cloudsentinel.scan import READY, run_scan, with_rules
 from cloudsentinel.settings import Settings
 from cloudsentinel.store.db import Store
+from cloudsentinel.store.results import paths_per_scan
 from cloudsentinel.store.scans import ScanRow, scans
 
 
@@ -93,6 +95,7 @@ class Runner:
                         stop=run.stop,
                         clock=self._clock,
                         think=with_rules(caller.account, self._settings),
+                        conclude=saving_results(self._store, self._settings, self._clock),
                         name=profile or None,
                         note=self._log.bug,
                     )
@@ -121,10 +124,11 @@ class Runner:
         found = scans(self._store, scan=scan)
         if not found:
             raise not_found()
-        return self._line(found[0])
+        return self._line(found[0], paths_per_scan(self._store))
 
     def lines(self, account: str | None = None) -> list[ScanLine]:
-        return [self._line(row) for row in scans(self._store, account=account)]
+        paths = paths_per_scan(self._store)
+        return [self._line(row, paths) for row in scans(self._store, account=account)]
 
     def events(self, scan: str) -> EventLog:
         """Of a scan that is no longer in memory only the end is left."""
@@ -148,7 +152,7 @@ class Runner:
         if self._run and self._run.thread:
             self._run.thread.join(seconds)
 
-    def _line(self, row: ScanRow) -> ScanLine:
+    def _line(self, row: ScanRow, paths: Mapping[str, int]) -> ScanLine:
         run = self._run
         live = row.status == "running" and run is not None and run.id == row.id
         return ScanLine(
@@ -161,7 +165,7 @@ class Runner:
             ended_at=row.ended_at,
             rounds=run.events.rounds if live and run else row.rounds,
             calls=row.calls,
-            paths=None,
+            paths=paths.get(row.id),
             problem=Problem.model_validate_json(row.error) if row.error else None,
         )
 

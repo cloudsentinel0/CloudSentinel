@@ -38,7 +38,12 @@ def with_user(a: Copy) -> None:
     everything = a.iam
     names = ("of-ana", "of-team")
     everything["Policies"] = [
-        managed(n, ("v1", False, document(allow("*"))), ("v2", True, document(allow(f"s3:Get{n[3:]}"))))
+        managed(
+            n,
+            ("v1", False, document(allow("*"))),
+            ("v2", True, document(allow(f"s3:Get{n[3:]}"))),
+            ("v3", False, document(allow("*"))),
+        )
         for n in names
     ]
     attached = [[{"PolicyName": n, "PolicyArn": f"arn:aws:iam::{NUMBER}:policy/{n}"}] for n in names]

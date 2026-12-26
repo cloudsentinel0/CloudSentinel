@@ -7,7 +7,7 @@ from cloudsentinel.engine.rules import Open, Options
 from .base import Look, not_read, question
 
 
-@question("server_role", "server", "role")
+@question("server_role", "server", "role", say="{0} carries the role {1}")
 class ServerRole:
     """I has an instance profile, and R is the role in it."""
 
@@ -36,7 +36,7 @@ class ServerRole:
         return yes(has, found[1]) if found[0] == role else no(has, found[1])
 
 
-@question("metadata_on", "server")
+@question("metadata_on", "server", say="{0} hands out the credentials of its role")
 class MetadataOn:
     """The metadata service of I is on. Version 1 or 2 makes no difference to somebody who runs commands there."""
 

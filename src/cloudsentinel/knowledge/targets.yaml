@@ -1,0 +1,53 @@
+# What makes a thing important, and which ports say more than "something listens here".
+# Words in names are a setting (`important_words`), so the person can change them.
+
+tags:  # names of a tag and values that count. Signs and capital letters in the name of a tag don't matter
+  - names: [environment, env, stage]
+    values: [prod, production, live]
+  - names: [classification, dataclassification, sensitivity, confidentiality]
+    values: [sensitive, confidential, restricted, pii, pci]
+
+kinds:  # what isn't here is low
+  account: high
+  secret: medium
+  parameter: medium
+  database: medium
+  table: medium
+  bucket: medium
+  disk: medium
+  login: medium
+
+ports:
+  logins: [22, 23, 3389, 5900, 5901, 5985, 5986]
+  admin tools: [2375, 2376, 2379, 6443, 8500, 10250, 15672]
+  databases: [1433, 1521, 3306, 5432, 5439, 5984, 6379, 7000, 7199, 9042, 9200, 9300, 11211, 27017, 27018, 28015]
+
+not_in_a_name: [prod, production, live]  # left out when a name becomes words: "acme-customer-records-prod"
+
+websites: [80, 443]  # open on purpose. A door, but no finding
+
+services:  # how a person calls them. What isn't here is shown as AWS writes it
+  autoscaling: Auto Scaling
+  cloudformation: CloudFormation
+  cloudwatch: CloudWatch
+  dynamodb: DynamoDB
+  ec2: EC2
+  ec2messages: Systems Manager
+  ecr: ECR
+  ecs: ECS
+  eks: EKS
+  elasticfilesystem: EFS
+  iam: IAM
+  kms: KMS
+  lambda: Lambda
+  logs: CloudWatch Logs
+  rds: RDS
+  secretsmanager: Secrets Manager
+  ses: SES
+  sns: SNS
+  sqs: SQS
+  ssm: Systems Manager
+  ssmmessages: Systems Manager
+  sts: STS
+  xray: X-Ray
+covered: [s3]  # services whose things can be the end of a path today

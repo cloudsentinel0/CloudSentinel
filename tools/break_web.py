@@ -189,11 +189,22 @@ BREAKS = [
 ]
 
 
+def _copy_in(folder: str) -> Path:
+    copy = Path(folder).resolve() / "web"
+    shutil.copytree(WEB, copy, ignore=shutil.ignore_patterns("node_modules"))
+    (copy / "node_modules").symlink_to(WEB / "node_modules")
+    return copy
+
+
+def works_unbroken() -> bool:
+    """A test that fails with nothing broken proves nothing."""
+    with tempfile.TemporaryDirectory() as folder:
+        return _vitest(_copy_in(folder), "") == "NOT NOTICED"
+
+
 def noticed(b: Break) -> str | None:
     with tempfile.TemporaryDirectory() as folder:
-        copy = Path(folder).resolve() / "web"
-        shutil.copytree(WEB, copy, ignore=shutil.ignore_patterns("node_modules"))
-        (copy / "node_modules").symlink_to(WEB / "node_modules")
+        copy = _copy_in(folder)
         file = copy / "src" / b.file
         text = file.read_text()
         if text.count(b.old) != 1:
@@ -226,6 +237,8 @@ def _vitest(copy: Path, tests: str) -> str | None:
 
 
 if __name__ == "__main__":
+    if not works_unbroken():
+        sys.exit("the tests fail although nothing is broken")
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(noticed, BREAKS))
     for one, problem in zip(BREAKS, results, strict=True):

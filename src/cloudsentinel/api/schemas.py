@@ -3,8 +3,25 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue
 
+from cloudsentinel.engine.result import (
+    Accepted,
+    BucketView,
+    Change,
+    Comparison,
+    Finding,
+    IdentityView,
+    Level,
+    MarkKind,
+    MarkView,
+    Notice,
+    OpenEnd,
+    Path,
+    ServerView,
+    State,
+    Thing,
+)
 from cloudsentinel.errors import Problem
 
 Service = Literal["ec2", "s3", "iam"]
@@ -79,3 +96,113 @@ class CheckOut(BaseModel):
     regions: list[RegionLine] | None  # None: this sign-in may not list them
     services: list[ServiceLine]
     last_scan: ScanLine | None
+
+
+# ---- a result, in short
+
+
+class ServerLine(BaseModel):
+    id: str  # "i-0a1b2c3d4e5f60001", for the address of its page
+    thing: Thing
+    running: bool
+    state: State
+    title: str
+    say: str
+    paths: list[str]  # path_keys
+    findings: list[str]
+    next: str
+
+
+class PathLine(BaseModel):
+    path_key: str
+    variant_key: str
+    title: str
+    start: Thing
+    target: Thing
+    status: Literal["confirmed", "possible"]
+    severity: Level
+    steps: int
+    assumptions: int
+    through_server: str | None  # as in ServerLine.id
+    change: Change
+    accepted: Accepted | None
+
+
+class GroupLine(BaseModel):
+    """Paths that are alike and become one row. It opens."""
+
+    title: str
+    paths: list[str]  # variant_keys
+
+
+class ResultView(BaseModel):
+    """`Result` with servers and paths in short, so that it stays small with thousands of them."""
+
+    account: str
+    region: str
+    service: str
+    scan_id: str
+    as_of: datetime
+    complete: bool
+    notices: list[Notice]
+    servers: list[ServerLine]
+    paths: list[PathLine]
+    groups: list[GroupLine]
+    buckets: list[BucketView]
+    identities: list[IdentityView]
+    findings: list[Finding]
+    open_ends: list[OpenEnd]
+    marks: list[MarkView]
+    comparison: Comparison | None
+
+
+class ServerPage(BaseModel):
+    region: str
+    as_of: datetime
+    server: ServerView
+    paths: list[Path]
+    findings: list[Finding]
+
+
+class PathSeen(BaseModel):
+    """One scan that saw it."""
+
+    scan: str
+    region: str
+    as_of: datetime
+    status: Literal["confirmed", "possible"]
+    severity: Level
+
+
+class PathPage(BaseModel):
+    path_key: str
+    region: str
+    as_of: datetime
+    paths: list[Path]  # the same way with other evidence is one page
+    gone: str | None  # a saved link still says what happened
+    marks: list[MarkView]
+    history: list[PathSeen]
+
+
+class ReplyPiece(BaseModel):
+    """The place in a saved reply that one proof is about. Logins were taken out before it was saved."""
+
+    id: int
+    ask: str
+    status: str
+    read_at: datetime
+    pointer: str
+    found: JsonValue
+    too_long: bool
+
+
+class MarkIn(BaseModel):
+    """What it was said about is worked out here. The page can't say what the evidence was."""
+
+    subject: Annotated[str, Field(min_length=1, max_length=2_048)]
+    kind: MarkKind
+    note: Annotated[str, Field(max_length=2_000)] = ""
+
+
+class MarkOut(BaseModel):
+    result_changed: bool

@@ -38,7 +38,7 @@ def test_everything_answered() -> None:
         "Names of all buckets, the account-wide switch against public buckets, settings of 3 buckets."
         " No file was opened or listed."
     )
-    assert (answered, missed) == (14, 0)
+    assert (answered, missed) == (18, 0)
 
 
 def test_the_order_is_always_the_one_of_the_call_list() -> None:

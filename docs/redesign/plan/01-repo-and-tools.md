@@ -121,15 +121,25 @@ src/cloudsentinel/
     loader.py             reads and checks them (16)
     questions/            what the steps may ask: base, network, servers, permissions, identities, data, outsiders, builders (16, 22 to 27)
     pass_role.yaml        which service takes which role, and how (27)
-    targets.yaml          what counts as valuable, and the words that hint at it (17)
+    targets.yaml          what counts as valuable, and the words that hint at it (17). `targets.py` reads it
+    findings.py           things worth fixing that are not a path (17)
 
   engine/                 finds and orders paths. Knows nothing about AWS
     rules.py  discover.py  rank.py  ways.py                    (15)
     status.py  choke.py                                        (15)
     keys.py  severity.py  group.py                             (17)
     compare.py            what changed since the last scan (20)
-    findings.py           things worth fixing that are not a path (17)
     result.py             the shape of everything that leaves the backend (17)
+    onward.py             what somebody gets to from one server (17)
+
+  outcome.py              from what is saved to a saved result. A scan ends with it, a mark repeats it (17)
+
+  report/                 the finished result, in sentences (17)
+    conclude.py           puts it together. The same input always gives the same bytes
+    paths.py  servers.py  doors.py  things.py  checks.py
+    gaps.py  notices.py   what we couldn't read, and what makes a result smaller than it could be
+    accepted.py           is what the person said yes to still the same?
+    words.py
 
   fixes/
     base.py               what a fix is (19)

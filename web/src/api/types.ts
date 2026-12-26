@@ -31,8 +31,103 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What We Read */
+        /**
+         * What We Read
+         * @description With what each gap means, once the newest scan has a result.
+         */
         get: operations["what_we_read_api_accounts__account__coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export */
+        get: operations["export_api_accounts__account__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set One
+         * @description Works the last result out again from what is saved. It calls no AWS.
+         */
+        put: operations["set_one_api_accounts__account__marks_put"];
+        post?: never;
+        /** Remove One */
+        delete: operations["remove_one_api_accounts__account__marks_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account}/paths/{path_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Path
+         * @description A path that is gone still answers.
+         */
+        get: operations["path_api_accounts__account__paths__path_key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Result */
+        get: operations["result_api_accounts__account__result_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account}/servers/{server}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server */
+        get: operations["server_api_accounts__account__servers__server__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -70,6 +165,23 @@ export interface paths {
         };
         /** Profiles */
         get: operations["profiles_api_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replies/{reply}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Piece */
+        get: operations["piece_api_replies__reply__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -168,6 +280,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Accepted
+         * @description The person said yes to it. `holds` is False when its evidence changed since then: it counts again.
+         */
+        Accepted: {
+            /** Holds */
+            holds: boolean;
+            /** Note */
+            note: string;
+            /**
+             * On
+             * Format: date-time
+             */
+            on: string;
+            /** Say */
+            say: string;
+        };
         /** AccountLine */
         AccountLine: {
             /** Id */
@@ -179,6 +308,35 @@ export interface components {
             /** Regions */
             regions: components["schemas"]["ScannedRegion"][];
         };
+        /** Behind */
+        Behind: {
+            /** How */
+            how: string;
+            /** Important */
+            important: boolean;
+            thing: components["schemas"]["Thing"];
+        };
+        /** BucketView */
+        BucketView: {
+            /** Findings */
+            findings: string[];
+            /** Next */
+            next: string;
+            /** Paths */
+            paths: string[];
+            /** Say */
+            say: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "path" | "possible" | "open" | "closed" | "quiet";
+            thing: components["schemas"]["Thing"];
+            /** Title */
+            title: string;
+            /** Who */
+            who: components["schemas"]["Behind"][];
+        };
         /** CallLine */
         CallLine: {
             /** Answered */
@@ -187,6 +345,22 @@ export interface components {
             group: string;
             /** Missed */
             missed: number;
+            /** Say */
+            say: string;
+        };
+        /** Check */
+        Check: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "allowed" | "unknown" | "denied";
+            /** Missing */
+            missing: components["schemas"]["Missing"][];
+            /** Proofs */
+            proofs: components["schemas"]["Proof"][];
+            /** Question */
+            question: string;
             /** Say */
             say: string;
         };
@@ -227,10 +401,20 @@ export interface components {
             /** Code */
             code: string;
         };
-        /**
-         * Coverage
-         * @description What a gap means for the result comes in step 17, together with the regions and services we didn't look at.
-         */
+        /** Comparison */
+        Comparison: {
+            /** Before */
+            before: string | null;
+            /** Changed */
+            changed: string[];
+            /** Gone */
+            gone: components["schemas"]["GonePath"][];
+            /** New */
+            new: string[];
+            /** Not Checked */
+            not_checked: string[];
+        };
+        /** Coverage */
         Coverage: {
             /** Calls */
             calls: components["schemas"]["CallLine"][];
@@ -238,6 +422,16 @@ export interface components {
             missing_permissions: string[];
             /** Not Read */
             not_read: components["schemas"]["Gap"][];
+            /**
+             * Regions Not Looked
+             * @default []
+             */
+            regions_not_looked: string[];
+            /**
+             * Services Not Covered
+             * @default []
+             */
+            services_not_covered: string[];
         };
         /**
          * Done
@@ -252,6 +446,26 @@ export interface components {
              */
             kind: "done";
         };
+        /** DoorView */
+        DoorView: {
+            /** Address */
+            address: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "allowed" | "unknown" | "denied";
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Kind */
+            kind: string;
+            /** Maybe */
+            maybe: components["schemas"]["PortView"][];
+            /** Ports */
+            ports: components["schemas"]["PortView"][];
+            /** Shut By */
+            shut_by: string | null;
+        };
         Event: components["schemas"]["Started"] | components["schemas"]["Round"] | components["schemas"]["ReplyCame"] | components["schemas"]["PictureGrew"] | components["schemas"]["Waiting"] | components["schemas"]["Settling"] | components["schemas"]["Done"] | components["schemas"]["StoppedEarly"] | components["schemas"]["Failed"];
         /** Failed */
         Failed: {
@@ -262,18 +476,295 @@ export interface components {
             kind: "failed";
             problem: components["schemas"]["Problem"];
         };
+        /** Finding */
+        Finding: {
+            accepted: components["schemas"]["Accepted"] | null;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "first" | "new" | "same" | "changed" | "came_back" | "newly_visible" | "rule_change";
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Fixes */
+            fixes: string[];
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Say */
+            say: string;
+            severity: components["schemas"]["Severity"];
+            thing: components["schemas"]["Thing"];
+            /** Title */
+            title: string;
+        };
         /** Gap */
         Gap: {
             /** Cause */
             cause: string;
             /** Count */
             count: number;
+            /**
+             * Means
+             * @default
+             */
+            means: string;
             /** Permission */
             permission: string | null;
             /** Refused */
             refused: boolean;
             /** What */
             what: string;
+        };
+        /** GonePath */
+        GonePath: {
+            /** Path Key */
+            path_key: string;
+            /** Proofs */
+            proofs: components["schemas"]["Proof"][];
+            /** Say */
+            say: string;
+            /** Title */
+            title: string;
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "changed" | "rule_change";
+        };
+        /**
+         * GroupLine
+         * @description Paths that are alike and become one row. It opens.
+         */
+        GroupLine: {
+            /** Paths */
+            paths: string[];
+            /** Title */
+            title: string;
+        };
+        /** IdentityView */
+        IdentityView: {
+            /** Findings */
+            findings: string[];
+            /** Next */
+            next: string;
+            /** Paths */
+            paths: string[];
+            /** Reaches */
+            reaches: components["schemas"]["Behind"][];
+            /** Say */
+            say: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "path" | "possible" | "open" | "closed" | "quiet";
+            thing: components["schemas"]["Thing"];
+            /** Title */
+            title: string;
+            /** Ways In */
+            ways_in: components["schemas"]["Check"][];
+        };
+        JsonValue: unknown;
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "internet" | "anyone" | "outsider" | "server" | "role" | "user" | "user_group" | "policy" | "access_key" | "login" | "account" | "bucket" | "secret" | "parameter" | "database" | "table" | "disk" | "snapshot" | "image" | "key" | "function" | "template" | "server_group" | "stack" | "cluster" | "service" | "security_group" | "network" | "load_balancer";
+        /**
+         * MarkIn
+         * @description What it was said about is worked out here. The page can't say what the evidence was.
+         */
+        MarkIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "important" | "not_important" | "accepted" | "i_fixed_it" | "website" | "audit_log";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Subject */
+            subject: string;
+        };
+        /** MarkOut */
+        MarkOut: {
+            /** Result Changed */
+            result_changed: boolean;
+        };
+        /**
+         * MarkView
+         * @description Shown, so that it can be taken back.
+         */
+        MarkView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "important" | "not_important" | "accepted" | "i_fixed_it" | "website" | "audit_log";
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Subject */
+            subject: string;
+        };
+        /** Missing */
+        Missing: {
+            /** Cause */
+            cause: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "step" | "account";
+            /** Settle By */
+            settle_by: string;
+            /** What */
+            what: string;
+        };
+        /** Notice */
+        Notice: {
+            /** Kind */
+            kind: string;
+            /** Settle By */
+            settle_by: string;
+            /** Text */
+            text: string;
+        };
+        /** OpenEnd */
+        OpenEnd: {
+            /** Cause */
+            cause: string;
+            /** Permission */
+            permission: string | null;
+            /** Where */
+            where: string;
+        };
+        /** Path */
+        Path: {
+            accepted: components["schemas"]["Accepted"] | null;
+            /** Also */
+            also: components["schemas"]["Thing"][];
+            /** Assumptions */
+            assumptions: string[];
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "first" | "new" | "same" | "changed" | "came_back" | "newly_visible" | "rule_change";
+            /** Fixes */
+            fixes: string[];
+            /** Oldest Fact */
+            oldest_fact: string | null;
+            /** Pair Key */
+            pair_key: string;
+            /** Path Key */
+            path_key: string;
+            severity: components["schemas"]["Severity"];
+            start: components["schemas"]["Thing"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "confirmed" | "possible";
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            target: components["schemas"]["Thing"];
+            /** Through Server */
+            through_server: string | null;
+            /** Title */
+            title: string;
+            /** Unknowns */
+            unknowns: components["schemas"]["Missing"][];
+            /** Variant Key */
+            variant_key: string;
+        };
+        /** PathLine */
+        PathLine: {
+            accepted: components["schemas"]["Accepted"] | null;
+            /** Assumptions */
+            assumptions: number;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "first" | "new" | "same" | "changed" | "came_back" | "newly_visible" | "rule_change";
+            /** Path Key */
+            path_key: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            start: components["schemas"]["Thing"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "confirmed" | "possible";
+            /** Steps */
+            steps: number;
+            target: components["schemas"]["Thing"];
+            /** Through Server */
+            through_server: string | null;
+            /** Title */
+            title: string;
+            /** Variant Key */
+            variant_key: string;
+        };
+        /** PathPage */
+        PathPage: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Gone */
+            gone: string | null;
+            /** History */
+            history: components["schemas"]["PathSeen"][];
+            /** Marks */
+            marks: components["schemas"]["MarkView"][];
+            /** Path Key */
+            path_key: string;
+            /** Paths */
+            paths: components["schemas"]["Path"][];
+            /** Region */
+            region: string;
+        };
+        /**
+         * PathSeen
+         * @description One scan that saw it.
+         */
+        PathSeen: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Region */
+            region: string;
+            /** Scan */
+            scan: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "confirmed" | "possible";
         };
         /** PictureGrew */
         PictureGrew: {
@@ -286,6 +777,13 @@ export interface components {
             more: number;
             /** Things */
             things: components["schemas"]["SeenThing"][];
+        };
+        /** PortView */
+        PortView: {
+            /** Ports */
+            ports: string;
+            /** Sources */
+            sources: string;
         };
         /**
          * Problem
@@ -317,6 +815,19 @@ export interface components {
             /** Region */
             region: string | null;
         };
+        /** Proof */
+        Proof: {
+            /** Ask */
+            ask: string;
+            /** Pointer */
+            pointer: string;
+            /** Read At */
+            read_at: string | null;
+            /** Reply Id */
+            reply_id: number | null;
+            /** Text */
+            text: string;
+        };
         /** RegionLine */
         RegionLine: {
             /** Name */
@@ -341,6 +852,68 @@ export interface components {
             rows: number | null;
             /** Status */
             status: string;
+        };
+        /**
+         * ReplyPiece
+         * @description The place in a saved reply that one proof is about. Logins were taken out before it was saved.
+         */
+        ReplyPiece: {
+            /** Ask */
+            ask: string;
+            found: components["schemas"]["JsonValue"];
+            /** Id */
+            id: number;
+            /** Pointer */
+            pointer: string;
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /** Status */
+            status: string;
+            /** Too Long */
+            too_long: boolean;
+        };
+        /**
+         * ResultView
+         * @description `Result` with servers and paths in short, so that it stays small with thousands of them.
+         */
+        ResultView: {
+            /** Account */
+            account: string;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Buckets */
+            buckets: components["schemas"]["BucketView"][];
+            comparison: components["schemas"]["Comparison"] | null;
+            /** Complete */
+            complete: boolean;
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Groups */
+            groups: components["schemas"]["GroupLine"][];
+            /** Identities */
+            identities: components["schemas"]["IdentityView"][];
+            /** Marks */
+            marks: components["schemas"]["MarkView"][];
+            /** Notices */
+            notices: components["schemas"]["Notice"][];
+            /** Open Ends */
+            open_ends: components["schemas"]["OpenEnd"][];
+            /** Paths */
+            paths: components["schemas"]["PathLine"][];
+            /** Region */
+            region: string;
+            /** Scan Id */
+            scan_id: string;
+            /** Servers */
+            servers: components["schemas"]["ServerLine"][];
+            /** Service */
+            service: string;
         };
         /** Round */
         Round: {
@@ -420,6 +993,70 @@ export interface components {
             /** Of */
             of: string | null;
         };
+        /** ServerLine */
+        ServerLine: {
+            /** Findings */
+            findings: string[];
+            /** Id */
+            id: string;
+            /** Next */
+            next: string;
+            /** Paths */
+            paths: string[];
+            /** Running */
+            running: boolean;
+            /** Say */
+            say: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "path" | "possible" | "open" | "closed" | "quiet";
+            thing: components["schemas"]["Thing"];
+            /** Title */
+            title: string;
+        };
+        /** ServerPage */
+        ServerPage: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Paths */
+            paths: components["schemas"]["Path"][];
+            /** Region */
+            region: string;
+            server: components["schemas"]["ServerView"];
+        };
+        /** ServerView */
+        ServerView: {
+            /** Behind */
+            behind: components["schemas"]["Behind"][];
+            /** Doors */
+            doors: components["schemas"]["DoorView"][];
+            /** Findings */
+            findings: string[];
+            /** Next */
+            next: string;
+            /** Paths */
+            paths: string[];
+            role: components["schemas"]["Thing"] | null;
+            /** Running */
+            running: boolean;
+            /** Say */
+            say: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "path" | "possible" | "open" | "closed" | "quiet";
+            thing: components["schemas"]["Thing"];
+            /** Title */
+            title: string;
+        };
         /** ServiceLine */
         ServiceLine: {
             /**
@@ -438,6 +1075,20 @@ export interface components {
              */
             kind: "settling";
         };
+        /** Severity */
+        Severity: {
+            /** Impact */
+            impact: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "critical" | "high" | "medium" | "low";
+            /** Likelihood */
+            likelihood: string;
+            /** Reasons */
+            reasons: string[];
+        };
         /** Started */
         Started: {
             /** Account */
@@ -454,6 +1105,31 @@ export interface components {
             /** Service */
             service: string;
         };
+        /** Step */
+        Step: {
+            /** Assumes */
+            assumes: string | null;
+            /** Changes */
+            changes: boolean;
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Destructive */
+            destructive: boolean;
+            /** Gives */
+            gives: string;
+            /** Learn More */
+            learn_more: string[];
+            /** Rule */
+            rule: string;
+            /** Say */
+            say: string;
+            source: components["schemas"]["Thing"];
+            target: components["schemas"]["Thing"];
+            /** Things */
+            things: {
+                [key: string]: components["schemas"]["Thing"];
+            };
+        };
         /**
          * StoppedEarly
          * @description By the person, or by a sign-in that ended. Then `problem` says how to go on.
@@ -467,6 +1143,20 @@ export interface components {
              */
             kind: "stopped";
             problem?: components["schemas"]["Problem"] | null;
+        };
+        /** Thing */
+        Thing: {
+            /** Account */
+            account: string;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["Kind"];
+            /** Name */
+            name: string;
+            /** Region */
+            region: string | null;
+            /** Stable Id */
+            stable_id: string;
         };
         /** Waiting */
         Waiting: {
@@ -551,6 +1241,207 @@ export interface operations {
             };
         };
     };
+    export_api_accounts__account__export_get: {
+        parameters: {
+            query: {
+                region: string;
+                format?: "json" | "md";
+            };
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_one_api_accounts__account__marks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_one_api_accounts__account__marks_delete: {
+        parameters: {
+            query: {
+                subject: string;
+                kind: "important" | "not_important" | "accepted" | "i_fixed_it" | "website" | "audit_log";
+            };
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    path_api_accounts__account__paths__path_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+                path_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    result_api_accounts__account__result_get: {
+        parameters: {
+            query: {
+                region: string;
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultView"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    server_api_accounts__account__servers__server__get: {
+        parameters: {
+            query?: {
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                account: string;
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     check_api_check_post: {
         parameters: {
             query?: never;
@@ -600,6 +1491,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileLine"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    piece_api_replies__reply__get: {
+        parameters: {
+            query?: {
+                pointer?: string;
+            };
+            header?: never;
+            path: {
+                reply: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyPiece"];
                 };
             };
             /** @description Default Response */

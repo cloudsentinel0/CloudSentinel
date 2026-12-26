@@ -401,7 +401,13 @@ def test_no_route_takes_a_key(served: Served) -> None:
     names = re.findall(r'"(?:name|title)": "([^"]+)"', json.dumps(app.openapi()))
     fields = [f for s in app.openapi()["components"]["schemas"].values() for f in s.get("properties", {})]
     assert {"profile", "region", "code"} <= set(fields)
-    assert [n for n in names + fields if re.search("key|secret|password|token", n, re.IGNORECASE)] == []
+    found = {n.lower().replace(" ", "_") for n in names + fields}
+    # In a result a "key" is the name of a path or a finding, a fingerprint of it
+    names_of_paths = {"path_key", "variant_key", "pair_key", "key"}
+    assert {n for n in found if re.search("key|secret|password|token", n)} == names_of_paths
+    taken = json.dumps([s for n, s in app.openapi()["components"]["schemas"].items() if n.endswith("In")])
+    assert "subject" in taken
+    assert not re.search("key|secret|password|token", taken, re.IGNORECASE)
 
 
 def test_no_open_description_of_the_api(client: TestClient) -> None:

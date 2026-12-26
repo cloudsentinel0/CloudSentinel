@@ -27,19 +27,20 @@ class Question:
     takes: tuple[str, ...]  # kinds in order: ("identity", "action", "thing")
     find: Callable[["Look", Open], Options]
     check: Callable[..., Answer]  # check(look, *args)
+    say: str = ""  # "{0} may {1} {2}": true if the answer is yes
 
 
 _ALL: dict[str, Question] = {}
 QUESTIONS: Mapping[str, Question] = _ALL
 
 
-def question(name: str, *takes: str) -> Callable[[Any], Question]:
+def question(name: str, *takes: str, say: str = "") -> Callable[[Any], Question]:
     """For a class with the functions `find(look, args)` and `check(look, *args)`."""
 
     def add(halves: Any) -> Question:
         if name in _ALL:
             raise ValueError(f"there are two questions named {name}")
-        _ALL[name] = Question(name, takes, halves.find, halves.check)
+        _ALL[name] = Question(name, takes, halves.find, halves.check, say)
         return _ALL[name]
 
     return add

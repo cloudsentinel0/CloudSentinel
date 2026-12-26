@@ -230,8 +230,8 @@ with step 26.
   and 23), and reading in rounds gives the same as reading everything.
 
 **17. Results** (M, `plan/07`, `plan/10`)
-- Build: `engine/result.py`, `keys.py`, `severity.py`, `group.py`, `findings.py`, `knowledge/targets.yaml`, `store/results.py`,
-  `store/marks.py`, the result routes and the export.
+- Build: `engine/result.py`, `keys.py`, `severity.py`, `group.py`, `knowledge/findings.py`, `targets.yaml`, `report/`, `outcome.py`,
+  `store/results.py`, `store/marks.py`, the result routes and the export.
 
 **18. Servers, one server, and the proof** (L, `plan/11`)
 - Build: the servers page, the light map, ways in, what is behind it, the proof sheet.
