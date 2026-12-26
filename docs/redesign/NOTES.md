@@ -14,9 +14,10 @@ It must never hold AWS keys, real scan output, real account numbers or personal 
 
 ## Where we are
 
-- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8 and all of step 9 that the mockup shows are built, and all checks pass.
-- **Next step:** the owner's first real scan, from the browser. Then what is left of step 9: the pictures below, and row 1 and 169 of
-  `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 10 waits for its own yes.
+- **Stage:** the owner approved the plan on 2026-12-25. Steps 1 to 8, 10, and all of step 9 that the mockup shows are built, and all checks pass.
+- **Next step:** 11. The owner approved steps 10 to 17 in one go on 2026-12-25, each with its own commit and push.
+- **Later:** the owner has no AWS account at hand now. The first real scan waits for one, and with it the rest of step 9: the pictures below,
+  and row 1 and 169 of `plan/12`. Only then does 9 go into `STEPS_DONE`. Step 18 needs the lab, and its own yes.
 - **Waiting for the owner:** a yes to pictures of what the mockup doesn't show: "Set up read access", the sign-in problems and the map
   during a scan. The pictures are in `mockup/README.md`. Until then a sign-in problem is plain text under the bar.
 
@@ -157,6 +158,14 @@ The plan is right in all of these.
   computed style found it.
 - **Step 9d:** a bar that floats doesn't make the page wider. On a phone a button hung outside the window, and the width test was green. A look at
   the picture found it. The test now measures each element.
+- **Step 10:** what an attacker picks and what we don't know are opposites. For the first, one value that works is enough. For the second, every
+  value must give the same answer. The working model had only a list of keys for this; the product tries the values that the rules name.
+- **Step 10:** picked values must fit together. A call can't carry the tag `team` and say that it carries only `env`.
+- **Step 10:** an attacker can use a stolen login through a VPC endpoint of their own. The plan had left out this place (`plan/04`, section 6).
+- **Step 10:** six broken rules went unnoticed at first, among them "a statement we can't read may also deny". All 139 cases were right all the
+  time, so right cases alone don't prove that every rule has a test.
+- **Step 10:** on a busy computer the checks failed because tests waited too long. `tools/check.py` ran three test runs that each took every core.
+  They share the cores now.
 - **Step 7, still open:** a scan goes on from the one before it, but not from the one before that. If a sign-in ends twice in one scan of a
   very big account, the first part is read again.
 
@@ -207,3 +216,6 @@ The plan is right in all of these.
   copies them all as a policy, the bar with links and times, and tests that visit every page: strange names, keyboard only, axe, no motion, no
   see-through surfaces, 320 px, content policy. Nothing was tried with AWS yet.
   930 Python tests, 254 web tests, 48 tests in a real Chrome. 90 rules of the page and 19 of its backend broken on purpose, all noticed.
+- **2026-12-25** **Step 10 done: permissions, part 1.** `iam/` reads policies, matches actions and things, and judges conditions with three answers.
+  70 of the 139 cases right, 0 wrong; what isn't built yet says "unknown". 20,000 random requests give no sure answer that the working model
+  denies. The broken rules in `tools/break_iam.py` are all noticed.

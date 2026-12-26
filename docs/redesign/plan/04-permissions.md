@@ -58,7 +58,8 @@ class Statement:
     pointer: str
     odd: str | None              # something we don't understand. The statement then counts as "unknown", it is never skipped
 class Policy: name: str; ask: str; variables: bool; statements: tuple[Statement, ...]
-def parse(raw: str | dict, name: str, ask: str) -> Policy
+def parse(raw: str | dict, name: str, ask: str, at: str = "", *, identity: bool = False) -> Policy
+    # `at`: where it stands in the reply. `identity`: only there AWS fills up an ARN that is cut short
 
 # iam/match.py (step 10)
 def action_matches(pattern: str, action: str) -> bool
@@ -68,9 +69,9 @@ def resource_matches(pattern: str, arn: str, request: Request, variables: bool) 
 class Known: values: tuple[str, ...]        # we know what the call carries
 ABSENT                                       # we know that the call doesn't carry it
 CHOSEN                                       # the attacker picks it: one good value is enough
-class Unclear: why: str                     # we can't tell
+class Unclear: why: str; among: tuple      # we can't tell. `among`: but we know that it is one of these
 class Caller: arn: str; kind: Literal["role", "user", "outsider", "anonymous"]; account: str; session_arn: str | None; id: str | None; tags; org: str | None; service_linked: bool
-class Place(StrEnum): SERVER; ENDPOINT; ELSEWHERE        # section 6
+class Place(StrEnum): SERVER; ENDPOINT; ELSEWHERE; OWN_NETWORK; THROUGH_AWS        # section 6. None: not known
 class Request: caller: Caller; action: str; resource: str; owner: str; place: Place; extra: Mapping[str, object]
     def value(self, key: str) -> Known | ABSENT | CHOSEN | Unclear
 
@@ -165,8 +166,17 @@ The stolen login is the same everywhere, but some conditions look at the place o
 | `aws:VpcSourceIp` | absent | private address | absent |
 | `ec2:SourceInstanceARN`, `aws:Ec2InstanceSourceVpc` | known | known | **the same**. They say where the login was issued |
 
-A role that sits on a reachable server is judged from all three places, one "yes" is enough, and the proof names the place
-("only from the server itself"). Every other identity is judged from "another computer" only.
+A fifth place was added in step 10: **a VPC endpoint of the attacker's own**. Anybody can make one in their own account and use a
+stolen login through it. `aws:SourceIp` is then absent, `aws:SourceVpc` and `aws:SourceVpce` are the attacker's, and the private
+address is their choice. So "only through some endpoint" or "only from 10.0.0.0/8" (`aws:VpcSourceIp`) stops nobody. And
+`THROUGH_AWS` is for the call that a service makes for the caller, for example to the key of a bucket.
+
+A role that sits on a reachable server is judged from all these places, one "yes" is enough, and the proof names the place
+("only from the server itself"). Every other identity is judged from the two that need no server: "another computer" and the attacker's
+own endpoint.
+
+"The attacker's own address" is `192.0.2.66`, which is reserved for examples. A rule that allows a very large public range (/16 or
+larger) without this address gives "unknown": an attacker can rent a server in such a range.
 
 Values the call carries:
 

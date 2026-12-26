@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 CODE = ["src", "tests", "tools"]
 NO_TESTS = 5  # pytest's exit code when nothing was selected
+# The three test runs share the computer. If each took all of it, tests would fail because they wait too long
+SHARE = str(max(2, (os.cpu_count() or 6) // 3))
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,8 +31,8 @@ CHECKS = [
     Check("format", ["ruff", "format", "--check", *CODE]),
     Check("lint", ["ruff", "check", *CODE]),
     Check("types", ["mypy"]),
-    Check("quick tests", ["pytest", "-n", "auto", "-m", "not slow"]),
-    Check("slow tests", ["pytest", "-n", "auto", "-m", "slow"], may_be_empty=True),
+    Check("quick tests", ["pytest", "-n", SHARE, "-m", "not slow"]),
+    Check("slow tests", ["pytest", "-n", SHARE, "-m", "slow"], may_be_empty=True),
     Check("web types", ["tsc", "--noEmit"], web=True),
     Check(
         "web types are fresh",
@@ -38,7 +40,7 @@ CHECKS = [
         web=True,
     ),
     Check("web format and lint", ["biome", "ci", "."], web=True),
-    Check("web tests", ["vitest", "run"], web=True),
+    Check("web tests", ["vitest", "run", f"--maxWorkers={SHARE}"], web=True),
 ]
 
 
